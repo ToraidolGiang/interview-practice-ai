@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import useScrollLock from '../hooks/useScrollLock'
 import Icon from './Icon'
 import styles from './Modal.module.css'
 
@@ -13,6 +14,7 @@ export default function Modal({ title, subtitle, busy = false, onClose, children
   const dialogRef = useRef(null)
   const closeHandler = useRef(onClose)
   const busyRef = useRef(busy)
+  useScrollLock()
 
   useEffect(() => {
     closeHandler.current = onClose
@@ -26,6 +28,14 @@ export default function Modal({ title, subtitle, busy = false, onClose, children
     return () => previous?.focus?.()
   }, [])
 
+  // Nút đang focus bị disabled khi busy làm focus rơi về body (mất Escape và vòng Tab):
+  // giữ focus trên hộp thoại, xong (vd lưu lỗi) thì trả về trường đầu tiên
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (busy) dialog?.focus()
+    else if (document.activeElement === dialog) dialog.querySelector('textarea, input, select')?.focus()
+  }, [busy])
+
   function onKeyDown(e) {
     if (e.key === 'Escape') {
       e.stopPropagation()
@@ -33,6 +43,11 @@ export default function Modal({ title, subtitle, busy = false, onClose, children
       return
     }
     if (e.key !== 'Tab') return
+    if (busyRef.current) {
+      e.preventDefault()
+      dialogRef.current.focus()
+      return
+    }
     const items = [...dialogRef.current.querySelectorAll(FOCUSABLE)]
     if (items.length === 0) return
     const first = items[0]

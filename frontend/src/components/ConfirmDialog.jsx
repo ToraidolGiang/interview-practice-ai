@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import useScrollLock from '../hooks/useScrollLock'
 import styles from './ConfirmDialog.module.css'
 
 const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
@@ -12,6 +13,7 @@ export default function ConfirmDialog({ title, message, confirmLabel, busy = fal
   const cancelRef = useRef(null)
   const cancelHandler = useRef(onCancel)
   const busyRef = useRef(busy)
+  useScrollLock()
 
   useEffect(() => {
     cancelHandler.current = onCancel

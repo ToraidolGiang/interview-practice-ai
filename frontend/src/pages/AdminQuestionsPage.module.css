@@ -83,10 +83,13 @@
   color: var(--text-strong);
 }
 
+/* Giữ là ô bảng (không đặt display: flex) để đường kẻ hàng thẳng với các cột còn lại */
 .actions {
-  display: flex;
-  gap: 16px;
   white-space: nowrap;
+}
+
+.actions .link + .link {
+  margin-left: 16px;
 }
 
 .pagination {
@@ -217,8 +220,19 @@
     padding: 6px 0;
   }
 
+  .table .contentText {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .table .meta {
+    flex-basis: 100%;
+    margin-top: -8px;
+  }
+
   .table td {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     border-bottom: 0;
@@ -238,8 +252,9 @@
     min-width: 0;
   }
 
-  .actions {
+  .table .actions {
     justify-content: flex-end;
+    gap: 0;
   }
 }
 

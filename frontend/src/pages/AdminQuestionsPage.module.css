@@ -83,10 +83,13 @@
   color: var(--text-strong);
 }
 
+/* Giữ là ô bảng (không đặt display: flex) để đường kẻ hàng thẳng với các cột còn lại */
 .actions {
-  display: flex;
-  gap: 8px;
   white-space: nowrap;
+}
+
+.actions .link + .link {
+  margin-left: 16px;
 }
 
 .pagination {
@@ -97,32 +100,82 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-bottom: 20px;
-}
-
-.formTitle {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  color: var(--text-strong);
 }
 
 .formGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 16px;
+}
+
+.rubricHint,
+.footNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.rubricHint {
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: var(--radius-sm);
+}
+
+.footNote {
+  margin-top: 20px;
+  color: var(--text-body);
+  background: var(--surface-gray);
+  border-radius: var(--radius-sm);
+}
+
+.rubricHint svg,
+.footNote svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.contentText,
+.industry {
+  display: block;
+}
+
+.industry {
+  color: var(--text-strong);
+}
+
+.meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.linkDanger {
+  color: var(--rose);
 }
 
 .formActions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-}
-
-@media (max-width: 900px) {
-  .formGrid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 600px) {
@@ -167,8 +220,19 @@
     padding: 6px 0;
   }
 
+  .table .contentText {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .table .meta {
+    flex-basis: 100%;
+    margin-top: -8px;
+  }
+
   .table td {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 12px;
     border-bottom: 0;
@@ -188,7 +252,14 @@
     min-width: 0;
   }
 
-  .actions {
+  .table .actions {
     justify-content: flex-end;
+    gap: 0;
   }
+}
+
+/* Loại và Mức là nhãn ngắn: không để xuống dòng giữa chữ (vd "Kỹ / thuật") */
+.table td[data-label='Loại'],
+.table td[data-label='Mức'] {
+  white-space: nowrap;
 }

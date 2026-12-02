@@ -22,3 +22,4 @@ Số vòng: test-fix 0 · review-fix 0 · DESIGN_ISSUE 0
 - 2026-11-20 — Bước 3 xong: impact.md không có rủi ro Cao, không câu hỏi chặn; thêm mặc định D6 (estimatedCost hiển thị số kèm nhãn 'ước tính', hỏi Giang đơn vị tiền) — ghi nhận, chờ duyệt ở Cổng 2
 - 2026-11-20 — Cổng 2 duyệt: thiết kế 9 WP / 4 wave, giữ nguyên mặc định G1-G8, risk normal (review thêm lăng kính bảo mật cho client.js, RequireAdmin) — người dùng duyệt
 - 2026-11-20 — Task xong: review APPROVE (F1-F3 đã sửa và xác nhận), kiểm thủ công trình duyệt phát hiện và sửa lỗi cuộn thừa AdminTabs (chưa qua reviewer); chờ người dùng chạy /devteam:ship
+- 2026-11-20 — đã commit 472d2ae trên nhánh feature/frontend-noi-api-moi, push và tạo PR #22 (https://github.com/ToraidolGiang/interview-practice-ai/pull/22); chưa merge — người dùng chọn Commit + push + tạo PR

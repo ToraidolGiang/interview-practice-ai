@@ -10,7 +10,7 @@ Cột "đã có" lấy bằng chứng từ `design.md`, `tasks.md`, `requirement
 |---|---|---|---|
 | C1 | TTS phía server FPT.AI: FR-TTS-02, 03, 06; CON-04, DEP-04, CMP-07, NFR-PERF-07 | Cắt; thay bằng giọng đọc của trình duyệt (D2) | SRS mục 10.5, CON-04, DEP-04, CMP-07, NFR-PERF-07; Proposal bảng công nghệ (AI Text to Speech) |
 | C2 | Proposal: phân tích "độ tự tin/rõ ràng" khi trả lời | Cắt (#124) | Proposal các chỗ nêu "độ tự tin" (mục tiêu, phạm vi, xử lý backend) |
-| C3 | CMP-04: S3 xoá audio sau 6 tháng | D4: xoá sau khi bảo vệ | SRS CMP-04 hoặc đổi lifecycle (Giang chọn) |
+| C3 | CMP-04: S3 xoá audio sau 6 tháng | D4 (duyệt cổng 2): không ghi thời hạn | SRS CMP-04: bỏ thời hạn 6 tháng |
 | C4 | Proposal: STT "Gemini 3.7 Flash" | Model chốt ở T6 | Proposal bảng công nghệ; SRS nếu nêu tên model |
 | C5 | NFR-PERF-01..05 (95% request trong 1–2 giây) | Không WP nào đo | SRS Bảng 13-1: ghi chưa đo, hoặc thêm phép đo (Giang chọn) |
 | C6 | FR-ANL-02 (lọc theo thời gian), FR-ANL-05 (thống kê mức dùng API) | Chưa xác minh đã có; `requirements.md` cắt "chỉ số thống kê mới" nên nếu chưa có thì thành bị cắt | SRS mục thống kê |

@@ -59,7 +59,7 @@ Database của T23 là database bỏ đi: ghi ngày hết hạn vào `infrastruc
 | B. Đĩa máy chủ (`LocalAudioStorage`, chưa commit) | Không cần tài khoản | Mất file khi ngủ, trái AC-13 | Chỉ cho chạy local và demo dự phòng |
 | C. Lưu trong Postgres | Một chỗ, một bản sao lưu | Viết code mới; ăn 1 GB; mất cùng database | Không |
 
-**Lý do chọn:** A đạt AC-13 mà không viết code. Khi merge T1 phải bảo đảm mặc định vẫn là S3. Bucket riêng, chặn public, IAM chỉ put/get bucket đó, lifecycle theo D4.
+**Lý do chọn:** A đạt AC-13 mà không viết code. Khi merge T1 phải bảo đảm mặc định vẫn là S3. Bucket riêng, chặn public, IAM chỉ put/get bucket đó, không đặt lifecycle tự xoá (D4).
 
 ### QĐ4. Mail quên mật khẩu
 | Phương án | Ưu | Nhược | Chọn? |
@@ -92,7 +92,7 @@ Thứ tự kiểm khi đổi trạng thái: 400 giá trị sai → 404 không t�
 |---|---|
 | Đọc phản hồi bằng `speechSynthesis`: chờ `voiceschanged`, khoá nút kèm giải thích khi không có giọng `vi`, chia câu, `cancel()` khi rời trang | `F/pages/ResultsPage.jsx:342-400`, `F/utils/speech.js` (mới), bỏ `getFeedbackAudio` ở `F/api/practice.js:27` |
 | Gỡ chức năng giả (AC-7): route và link `/upgrade`; form ở Settings/Profile không gọi API (4 trang này không import `../api`) | `F/App.jsx:45-46`, `AppLayout.jsx:119`, `DashboardPage.jsx:246`, `ProfilePage.jsx:154`, `SettingsPage.jsx` |
-| Thông báo trước khi ghi âm: giọng nói được lưu và gửi cho nhà cung cấp AI, thời hạn xoá | `PracticePage.jsx` |
+| Thông báo trước khi ghi âm: giọng nói được lưu và gửi cho nhà cung cấp AI; không nêu thời hạn xoá | `PracticePage.jsx` |
 | Trang Người dùng, chi tiết, hộp xác nhận khoá | mới; dùng `Pagination`, `ConfirmDialog`, `Modal` và `AdminLayout` của PR #23 |
 | Nút "Hiển thị lại"; thông báo 403 khi đăng nhập | `AdminQuestionsPage.jsx`, `LoginPage.jsx:44-45` |
 
@@ -200,7 +200,7 @@ Bước 5 làm lệch AC-9; bước 7 làm lệch AC-25 và phần "xem một ng
 | 20 người/trang, 10 phiên gần đây | `AdminUserService`, `AnalyticsService` | Chưa có UI sửa; sửa code | Giang |
 | 3 phiên đồng thời, 20 lượt/ngày, audio 10–180s/10MB | `application.yml` `app.*` | Chưa có UI sửa; biến môi trường Render | Giang |
 | Câu "Tài khoản đã bị khoá, vui lòng liên hệ quản trị viên" | `AuthService`, `LoginPage` | Chưa có UI sửa; sửa code | PO (Giang) |
-| Câu báo trước ghi âm; xoá file sau khi bảo vệ (D4) | `PracticePage.jsx`, lifecycle S3 | Sửa code; AWS Console | Giang |
+| Câu báo trước ghi âm, không nêu thời hạn xoá (D4) | `PracticePage.jsx` | Sửa code | Giang |
 | Câu giải thích khi không có giọng Việt | `ResultsPage.jsx` | Sửa code | Giang |
 | Ngưỡng 5 người thử, 3/3 lần | requirements | Giang, requirements | Giang |
 | V có khoá Groq và môi trường chạy bộ đo (T31) | tasks | Biến môi trường máy V | Giang |

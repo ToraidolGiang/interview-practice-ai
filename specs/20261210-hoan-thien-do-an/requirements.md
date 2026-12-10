@@ -146,7 +146,7 @@ Thiết bị đích: laptop 1366×768 và điện thoại rộng 390px (D1).
 ## Yêu cầu phi chức năng
 - Hiệu năng: AC-18.
 - Bảo mật và chi phí: AC-8, AC-12, AC-27..29. Giới hạn hiện có là theo từng user (3 phiên đồng thời, 20 lượt/ngày, `tech-debt.md:9`), không chặn được việc tạo nhiều tài khoản để đốt quota (R2); khoá tài khoản là cách xử lý bằng tay.
-- Riêng tư: người dùng được báo trước giọng nói được lưu và gửi cho nhà cung cấp AI; có thời hạn xoá file (D4); admin không đọc nhận xét, không nghe ghi âm (AC-25).
+- Riêng tư: người dùng được báo trước giọng nói được lưu và gửi cho nhà cung cấp AI; không ghi thời hạn xoá audio (D4); admin không đọc nhận xét, không nghe ghi âm (AC-25).
 
 ## Người phụ thuộc
 | Người | Cần làm | Chặn |
@@ -162,7 +162,7 @@ Thiết bị đích: laptop 1366×768 và điện thoại rộng 390px (D1).
 | D1 (duyệt) | Thiết bị đích: laptop 1366×768, điện thoại 390px, Chrome | Không kiểm Safari, màn khác. Ví dụ: iPhone Safari ghi âm lỗi thì ghi là hạn chế | `D1: thêm Safari iOS` |
 | D2 (duyệt) | #121 làm bằng giọng đọc của trình duyệt (đã đề xuất cho Vũ trong `NEXT.md`) | Không tốn phí; giọng tuỳ máy; phải sửa lời gọi endpoint không tồn tại và tài liệu thiết kế có TTS server | `D2: dùng FPT.AI` |
 | D3 (duyệt) | Cỡ chữ và mật độ theo bản UI/UX v0.2 (PR #26) | Màn lệch bản này được sửa; không thiết kế mới | `D3: theo Figma <link>` |
-| D4 (duyệt) | Xoá file ghi âm của người dùng thử sau khi bảo vệ | Không nghe lại được sau đó | `D4: giữ N ngày` |
+| D4 (sửa ở cổng 2) | Không ghi thời hạn xoá audio trong tài liệu và giao diện | Không cấu hình tự xoá | `D4: ghi N ngày` |
 | D5 (sửa 2026-12-10) | Nhóm 2 người: Giang và Tuấn Anh Vũ (`docs/Ke_Hoach_Coding.md` mục 2) | Mọi việc chia cho 2 người; có người thứ ba thì giao bớt (design Q1) | `D5: có 3 người` |
 | D6 (viết lại theo Q3) | Giữ chức năng đã có; riêng quản trị được bổ sung cho khép kín (đợt 1b) | Ngoài đợt 1b chỉ sửa lỗi, không mở rộng. Ví dụ: ẩn nhầm câu hỏi thì bật lại được | `D6: bỏ <mục đợt 1b>` |
 | D7 (mới) | Không làm màn xem audit log | Muốn biết ai đã khoá phải tra database | `D7: làm màn nhật ký` (thêm 1 API, 1 trang) |

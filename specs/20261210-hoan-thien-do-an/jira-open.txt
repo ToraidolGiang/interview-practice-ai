@@ -1,0 +1,37 @@
+total 77 got 77 False
+{('Epic', 'Done'): 1, ('Epic', 'To Do'): 7, ('Task', 'Done'): 14, ('Story', 'Done'): 20, ('Story', 'In Review'): 5, ('Story', 'To Do'): 14, ('Task', 'To Do'): 9, ('Subtask', 'Done'): 7}
+DLPVXVTHA-87 | Epic | To Do | - |  | EP2 - Thiết kế hệ thống
+DLPVXVTHA-88 | Epic | To Do | - |  | EP3 - Setup dự án & hạ tầng
+DLPVXVTHA-89 | Epic | To Do | - |  | EP4 - Coding (Phát triển chức năng)
+DLPVXVTHA-90 | Epic | To Do | - |  | EP5 - Testing (Unit Test & Kiểm thử)
+DLPVXVTHA-91 | Epic | To Do | - |  | EP6 - Deploy & CI/CD
+DLPVXVTHA-92 | Epic | To Do | - |  | EP7 - Mở rộng
+DLPVXVTHA-93 | Epic | To Do | - |  | EP8 - Báo cáo & Bảo vệ đồ án
+DLPVXVTHA-119 | Story | In Review | Trường Giang | DLPVXVTHA-89 | Tích hợp STT tiếng Việt vào backend
+DLPVXVTHA-120 | Story | In Review | Trường Giang | DLPVXVTHA-89 | Xây prompt & logic chấm điểm bằng LLM (tiếng Việt)
+DLPVXVTHA-121 | Story | To Do | Trường Giang | DLPVXVTHA-89 | Tích hợp TTS tiếng Việt đọc phản hồi
+DLPVXVTHA-124 | Story | To Do | Trường Giang | DLPVXVTHA-92 | Phân tích độ tự tin/rõ ràng qua giọng nói
+DLPVXVTHA-125 | Story | To Do | Tuan Anh Vu | DLPVXVTHA-89 | Hiển thị chi tiết phân tích giọng nói trên giao diện
+DLPVXVTHA-126 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-90 | Viết Unit Test cho các API/service chính
+DLPVXVTHA-127 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-90 | Chuẩn bị kịch bản test & tuyển người dùng thử
+DLPVXVTHA-128 | Story | To Do | Tuan Anh Vu | DLPVXVTHA-90 | Thực hiện kiểm thử với người dùng thật
+DLPVXVTHA-129 | Story | To Do | Trường Giang | DLPVXVTHA-90 | Thu thập & phân tích số liệu đánh giá độ chính xác AI (vòng đo 2 - chốt)
+DLPVXVTHA-130 | Story | To Do | Trường Giang | DLPVXVTHA-90 | Sửa lỗi theo phản hồi người dùng
+DLPVXVTHA-131 | Task | To Do | Trường Giang | DLPVXVTHA-91 | Cấu hình Docker cho ứng dụng
+DLPVXVTHA-132 | Story | To Do | Trường Giang | DLPVXVTHA-91 | Deploy hệ thống lên Cloud/Host
+DLPVXVTHA-133 | Task | To Do | Trường Giang | DLPVXVTHA-91 | Hoàn thiện pipeline CI/CD
+DLPVXVTHA-134 | Story | To Do | Tuan Anh Vu | DLPVXVTHA-92 | Thêm ngân hàng câu hỏi tiếng Anh
+DLPVXVTHA-135 | Story | To Do | Tuan Anh Vu | DLPVXVTHA-92 | Mở rộng pipeline STT/LLM/TTS hỗ trợ tiếng Anh
+DLPVXVTHA-138 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-93 | Viết báo cáo đồ án hoàn chỉnh
+DLPVXVTHA-139 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-93 | Chuẩn bị slide thuyết trình
+DLPVXVTHA-140 | Task | To Do | Trường Giang | DLPVXVTHA-93 | Luyện tập demo & Q&A trước bảo vệ
+DLPVXVTHA-143 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-92 | Nghiên cứu OpenAI Realtime/Gemini Live API
+DLPVXVTHA-149 | Task | To Do | Tuan Anh Vu | DLPVXVTHA-89 | Cấu hình đa ngôn ngữ (i18n) cho giao diện (Vi/En)
+DLPVXVTHA-152 | Story | To Do | Trường Giang | DLPVXVTHA-87 | Duyệt và hiệu chỉnh rubric chấm điểm (rubric-v1.0)
+DLPVXVTHA-154 | Story | In Review | Trường Giang | DLPVXVTHA-89 | Chống prompt injection và kiểm tra trích dẫn khi chấm điểm
+DLPVXVTHA-155 | Story | To Do | Trường Giang | DLPVXVTHA-89 | Cho phép sửa transcript và chấm lại
+DLPVXVTHA-156 | Story | In Review | Trường Giang | DLPVXVTHA-89 | Chấm điểm bất đồng bộ với polling (202 + PROCESSING)
+DLPVXVTHA-160 | Story | In Review | Trường Giang |  | API tạo phiên luyện tập và upload audio lên S3
+DLPVXVTHA-161 | Story | To Do | Tuan Anh Vu |  | Giao diện chọn câu hỏi (UC3)
+DLPVXVTHA-162 | Story | To Do | Tuan Anh Vu |  | Giao diện quản trị câu hỏi (UC8)
+DLPVXVTHA-163 | Story | To Do | Trường Giang |  | Thống kê API usage và audit log cho admin

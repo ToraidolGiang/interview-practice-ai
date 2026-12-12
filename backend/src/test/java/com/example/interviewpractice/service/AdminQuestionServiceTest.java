@@ -51,7 +51,7 @@ class AdminQuestionServiceTest {
     void setUp() {
         // Giao dịch thật do Spring quản lý; ở đây chỉ cần TransactionTemplate chạy callback
         TransactionTemplate tx = new TransactionTemplate(mock(PlatformTransactionManager.class));
-        service = new AdminQuestionService(questions, users, auditLogs, sessions, tx);
+        service = new AdminQuestionService(questions, users, new AuditService(auditLogs, users), sessions, tx);
         adminEntity = new User();
         adminEntity.setId(admin.id());
         when(users.getReferenceById(admin.id())).thenReturn(adminEntity);
@@ -285,5 +285,48 @@ class AdminQuestionServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
         verify(auditLogs, never()).save(any());
+    }
+
+    @Test
+    void restoreTurnsHiddenQuestionActiveAndWritesOneAudit() {
+        UUID id = UUID.randomUUID();
+        Question q = existing(id);
+        q.setStatus(Question.Status.HIDDEN);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+
+        AdminQuestionDto dto = service.restore(id, admin);
+
+        assertEquals(Question.Status.ACTIVE, q.getStatus());
+        assertEquals(Question.Status.ACTIVE, dto.status());
+        verify(questions).saveAndFlush(q);
+        AuditLog audit = savedAudit();
+        assertEquals("RESTORE", audit.getAction());
+        assertEquals("QUESTION", audit.getEntityType());
+        assertEquals(id, audit.getEntityId());
+        assertSame(adminEntity, audit.getAdmin());
+    }
+
+    @Test
+    void restoreOfActiveQuestionIsIdempotentAndWritesNoAudit() {
+        UUID id = UUID.randomUUID();
+        Question q = existing(id);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+
+        AdminQuestionDto dto = service.restore(id, admin);
+
+        assertEquals(Question.Status.ACTIVE, dto.status());
+        verify(questions, never()).saveAndFlush(any(Question.class));
+        verify(auditLogs, never()).save(any(AuditLog.class));
+    }
+
+    @Test
+    void restoreUnknownQuestionIs404AndWritesNoAudit() {
+        UUID id = UUID.randomUUID();
+        when(questions.findById(id)).thenReturn(Optional.empty());
+
+        ApiException e = assertThrows(ApiException.class, () -> service.restore(id, admin));
+
+        assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
+        verify(auditLogs, never()).save(any(AuditLog.class));
     }
 }

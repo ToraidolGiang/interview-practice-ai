@@ -55,11 +55,17 @@ phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**`
 - Tài khoản "Hệ thống" không có trong danh sách và trả 404 khi thao tác.
 - Mỗi lần đổi thật ghi AuditLog `LOCK`/`UNLOCK` (entityType `USER`); khóa có hiệu lực ở request kế tiếp (401).
 
+## Đồng thời giữa các admin
+- Khóa/mở khóa và đổi vai trò khoá (FOR UPDATE) cả hàng người thực hiện lẫn hàng đích theo thứ tự id tăng dần
+  trước khi ghi audit (`AdminRowLocks`), nên hai admin thao tác lên nhau không thể deadlock.
+- Lưới an toàn: lỗi khoá dòng/deadlock của DB (`PessimisticLockingFailureException`) trả 409 `CONCURRENT_UPDATE`.
+- Khoá admin vốn bị chặn (`CANNOT_LOCK_ADMIN`) nên không làm giảm số admin ACTIVE; `LAST_ADMIN` áp dụng khi gỡ role.
+
 ## Quản lý vai trò (`roles.manage`)
 - `GET /admin/roles`: mọi role kèm permission của nó (ma trận quyền).
 - `PUT /admin/users/{userId}/roles` body `{"roleCodes": [...]}`: thay toàn bộ tập role của người dùng.
   - 400 nếu `roleCodes` rỗng (người dùng phải còn ít nhất 1 role) hoặc có mã không tồn tại; 404 nếu người dùng
-    không có hoặc là tài khoản "Hệ thống"; 409 `CANNOT_REVOKE_OWN_ADMIN` nếu admin tự bỏ role `ADMIN` của mình.
+    không có hoặc là tài khoản "Hệ thống"; 409 `CANNOT_REVOKE_OWN_ADMIN` nếu admin tự bỏ role `ADMIN` của mình; 409 `LAST_ADMIN` nếu gỡ role `ADMIN` làm hệ thống không còn admin ACTIVE nào (đếm sau khi áp dụng, trong cùng transaction, rollback nếu vi phạm).
   - Đồng bộ cột cũ `users.role`: `ADMIN` nếu có role `ADMIN`, ngược lại `CANDIDATE` (role tuỳ biến tính là CANDIDATE).
   - Audit (cột `audit_logs.detail`, migration V7): mỗi role thêm ghi `ASSIGN_ROLE`, mỗi role bỏ ghi `REVOKE_ROLE`,
     entityType `ROLE_ASSIGNMENT`, entityId là người bị đổi, detail ghi role và tập role trước/sau. Tập không

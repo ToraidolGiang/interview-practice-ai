@@ -873,7 +873,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Tự khoá chính mình (code CANNOT_LOCK_SELF) hoặc khoá admin khác (code CANNOT_LOCK_ADMIN)
+          description: Tự khoá chính mình (code CANNOT_LOCK_SELF) hoặc khoá admin khác (code CANNOT_LOCK_ADMIN), hoặc xung đột khoá dòng với thao tác quản trị khác (code CONCURRENT_UPDATE, thử lại được)
           content:
             application/json:
               schema:
@@ -949,7 +949,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: Admin tự bỏ role ADMIN của chính mình (code CANNOT_REVOKE_OWN_ADMIN)
+          description: Admin tự bỏ role ADMIN của chính mình (code CANNOT_REVOKE_OWN_ADMIN), thao tác sẽ làm hệ thống không còn admin ACTIVE nào (code LAST_ADMIN), hoặc xung đột khoá dòng với thao tác quản trị khác (code CONCURRENT_UPDATE, thử lại được)
           content:
             application/json:
               schema:
@@ -1250,7 +1250,7 @@ components:
           description: >
             Mã lỗi nghiệp vụ, ví dụ UNAUTHORIZED, FORBIDDEN, NOT_FOUND, VALIDATION_ERROR, EMAIL_EXISTS,
             ACCOUNT_LOCKED (429: khoá tạm do sai mật khẩu), ACCOUNT_DISABLED (403: bị admin khoá), CANNOT_LOCK_SELF và
-            CANNOT_LOCK_ADMIN (409: đổi trạng thái người dùng), CANNOT_REVOKE_OWN_ADMIN (409: admin tự bỏ role ADMIN của mình), INVALID_TOKEN, SESSION_NOT_READY, SESSION_PROCESSING, SESSION_ALREADY_SCORED, DUPLICATE_QUESTION,
+            CANNOT_LOCK_ADMIN (409: đổi trạng thái người dùng), CANNOT_REVOKE_OWN_ADMIN (409: admin tự bỏ role ADMIN của mình), LAST_ADMIN (409: gỡ role ADMIN sẽ làm hết admin ACTIVE), CONCURRENT_UPDATE (409: xung đột khoá dòng/deadlock, thử lại), INVALID_TOKEN, SESSION_NOT_READY, SESSION_PROCESSING, SESSION_ALREADY_SCORED, DUPLICATE_QUESTION,
             TOO_MANY_PROCESSING (429: quá nhiều phiên đang chấm), DAILY_LIMIT_EXCEEDED (429: hết hạn mức chấm trong ngày),
             SERVICE_UNAVAILABLE (503: S3 lỗi hoặc hàng đợi chấm đầy), INTERNAL_ERROR
           example: VALIDATION_ERROR

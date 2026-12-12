@@ -147,4 +147,22 @@ class AdminUserServiceTest {
         verify(users, never()).findByIdForUpdate(any());
         verify(audit, never()).record(any(), anyString(), anyString(), any());
     }
+
+    @Test
+    void changeStatus_locksActorAndTargetInAscendingIdOrder() {
+        UUID low = new UUID(1, 1);
+        UUID high = new UUID(1, 2);
+        for (UUID[] pair : new UUID[][] {{low, high}, {high, low}}) {
+            AuthUser actor = new AuthUser(pair[0], "a@example.com", User.Role.ADMIN);
+            org.mockito.Mockito.clearInvocations(users);
+            User target = candidate(User.Status.ACTIVE);
+            when(users.findByIdForUpdate(pair[1])).thenReturn(Optional.of(target));
+
+            service.changeStatus(pair[1], User.Status.LOCKED, actor);
+
+            org.mockito.InOrder order = org.mockito.Mockito.inOrder(users);
+            order.verify(users).findByIdForUpdate(low);
+            order.verify(users).findByIdForUpdate(high);
+        }
+    }
 }

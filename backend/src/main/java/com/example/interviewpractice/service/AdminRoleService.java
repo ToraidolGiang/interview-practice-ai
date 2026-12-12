@@ -62,7 +62,7 @@ public class AdminRoleService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
                     List.of(new ErrorResponse.FieldError("roleCodes", "Role không tồn tại: " + String.join(", ", unknown))));
         }
-        User user = SystemAccount.isSystem(userId) ? null : users.findByIdForUpdate(userId).orElse(null);
+        User user = SystemAccount.isSystem(userId) ? null : AdminRowLocks.lockActorAndTarget(users, admin.id(), userId);
         if (user == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng");
         }
@@ -77,6 +77,10 @@ public class AdminRoleService {
             requested.forEach(code -> user.getRoles().add(found.get(code)));
             user.setRole(requested.contains(Role.ADMIN) ? User.Role.ADMIN : User.Role.CANDIDATE);
             users.saveAndFlush(user);
+            if (before.contains(Role.ADMIN) && !requested.contains(Role.ADMIN) && users.countActiveAdmins() == 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "LAST_ADMIN",
+                        "Không thể thu hồi role ADMIN của quản trị viên ACTIVE cuối cùng");
+            }
             String detail = "before=" + sorted(before) + "; after=" + sorted(requested);
             requested.stream().filter(code -> !before.contains(code)).forEach(
                     code -> auditService.record(admin.id(), "ASSIGN_ROLE", ENTITY_TYPE, userId, "role=" + code + "; " + detail));

@@ -75,7 +75,7 @@ public class AdminUserService {
      */
     @Transactional
     public UserDto changeStatus(UUID userId, User.Status status, AuthUser admin) {
-        User user = SystemAccount.isSystem(userId) ? null : users.findByIdForUpdate(userId).orElse(null);
+        User user = SystemAccount.isSystem(userId) ? null : AdminRowLocks.lockActorAndTarget(users, admin.id(), userId);
         if (user == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng");
         }

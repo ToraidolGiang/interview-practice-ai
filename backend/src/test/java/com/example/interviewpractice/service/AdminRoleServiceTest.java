@@ -84,6 +84,7 @@ class AdminRoleServiceTest {
     void setRoles_replaceAdminWithCustomRole_auditsRevokeAndAssignAndSetsLegacyCandidate() {
         UUID id = UUID.randomUUID();
         User target = userWith(id, User.Role.ADMIN, adminRole);
+        when(users.countActiveAdmins()).thenReturn(1L);
 
         service.setRoles(id, List.of("REVIEWER"), admin);
 
@@ -157,5 +158,35 @@ class AdminRoleServiceTest {
         verify(audit).record(org.mockito.ArgumentMatchers.eq(admin.id()), org.mockito.ArgumentMatchers.eq("ASSIGN_ROLE"),
                 org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(admin.id()),
                 contains("role=REVIEWER"));
+    }
+
+    @Test
+    void setRoles_revokeAdminWouldLeaveNoActiveAdmin_throwsLastAdminWithoutAudit() {
+        UUID id = UUID.randomUUID();
+        userWith(id, User.Role.ADMIN, adminRole);
+        when(users.countActiveAdmins()).thenReturn(0L);
+
+        ApiException e = failure(id, List.of("REVIEWER"), admin);
+
+        assertEquals("LAST_ADMIN", e.getCode());
+        assertEquals(HttpStatus.CONFLICT, e.getStatus());
+        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    void setRoles_locksActorAndTargetInAscendingIdOrder() {
+        UUID low = new UUID(1, 1);
+        UUID high = new UUID(1, 2);
+        for (UUID[] pair : new UUID[][] {{low, high}, {high, low}}) {
+            AuthUser actor = new AuthUser(pair[0], "a@example.com", User.Role.ADMIN);
+            org.mockito.Mockito.clearInvocations(users);
+            userWith(pair[1], User.Role.CANDIDATE, candidateRole);
+
+            service.setRoles(pair[1], List.of("CANDIDATE"), actor);
+
+            org.mockito.InOrder order = org.mockito.Mockito.inOrder(users);
+            order.verify(users).findByIdForUpdate(low);
+            order.verify(users).findByIdForUpdate(high);
+        }
     }
 }

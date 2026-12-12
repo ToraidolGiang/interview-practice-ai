@@ -39,4 +39,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(@Param("id") UUID id);
+
+    // Số admin ACTIVE (có role ADMIN trong user_roles); dùng để không để hệ thống hết admin
+    @Query("select count(distinct u) from User u join u.roles r where r.code = 'ADMIN' and u.status = com.example.interviewpractice.entity.User.Status.ACTIVE")
+    long countActiveAdmins();
 }

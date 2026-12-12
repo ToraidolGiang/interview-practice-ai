@@ -65,3 +65,6 @@ phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**`
     entityType `ROLE_ASSIGNMENT`, entityId là người bị đổi, detail ghi role và tập role trước/sau. Tập không
     đổi: 200, không ghi log. Thay đổi có hiệu lực ở request kế tiếp vì quyền nạp từ CSDL mỗi request.
 - Tạo role mới hoặc đổi permission của role vẫn làm bằng migration (chưa có API), xem mục dưới.
+
+## Lưu ý an toàn khi thêm role tuỳ biến
+`roles.manage` cho phép gán bất kỳ role nào (kể cả ADMIN) cho bất kỳ người dùng, gồm cả chính mình, trừ việc tự bỏ role ADMIN của mình. Hiện chỉ role ADMIN có `roles.manage` và `users.lock`, và chưa có API tạo role hay đổi permission của role (làm bằng migration), nên chưa thành lỗ hổng. Nếu sau này cho phép role tuỳ biến giữ `roles.manage`, phải bổ sung quy tắc: không được gán role có nhiều quyền hơn chính mình.

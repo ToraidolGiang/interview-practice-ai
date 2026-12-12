@@ -45,7 +45,7 @@ ai:
   groq:
     api-key: ${GROQ_API_KEY:}
     base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
-    stt-model: ${GROQ_STT_MODEL:whisper-large-v3-turbo}
+    stt-model: ${GROQ_STT_MODEL:whisper-large-v3}
     llm-model: ${GROQ_LLM_MODEL:openai/gpt-oss-120b}
     check-model: ${GROQ_CHECK_MODEL:openai/gpt-oss-120b}
   fpt:

@@ -125,11 +125,11 @@ class DeliveryCalculatorTest {
 
         @ParameterizedTest
         @CsvSource({
-            "100,5", "135,5", "170,5",
-            "80,4", "99,4", "171,4", "190,4",
-            "60,3", "79,3", "191,3", "210,3",
-            "40,2", "59,2", "211,2", "240,2",
-            "0,1", "39,1", "241,1", "400,1"
+            "140,5", "175,5", "185,5", "200,5", "203,5", "210,5", "230,5",
+            "110,4", "139,4", "231,4", "260,4",
+            "80,3", "109,3", "261,3", "290,3",
+            "50,2", "79,2", "291,2", "320,2",
+            "0,1", "49,1", "321,1", "500,1"
         })
         void theoDai(int wpm, int expected) {
             assertThat(DeliveryCalculator.wpmScore(wpm)).isEqualTo(expected);
@@ -157,11 +157,11 @@ class DeliveryCalculatorTest {
 
         @Test
         void cauTraLoiChuanDat5Diem() {
-            // 260 từ trong 2 phút = 130 WPM, không từ đệm
-            DeliveryMetrics m = calculator.calculate(plainWords(260), 120.0).orElseThrow();
+            // 340 từ trong 2 phút = 170 WPM, không từ đệm
+            DeliveryMetrics m = calculator.calculate(plainWords(340), 120.0).orElseThrow();
 
-            assertThat(m.wordCount()).isEqualTo(260);
-            assertThat(m.wpm()).isEqualTo(130);
+            assertThat(m.wordCount()).isEqualTo(340);
+            assertThat(m.wpm()).isEqualTo(170);
             assertThat(m.fillerCount()).isZero();
             assertThat(m.fillerRate()).isEqualByComparingTo("0");
             assertThat(m.deliveryScore()).isEqualByComparingTo("5.00");
@@ -170,24 +170,24 @@ class DeliveryCalculatorTest {
 
         @Test
         void noiNhanhVaNhieuTuDem() {
-            // 95 từ thường + 5 "ừm" = 100 từ trong 30 giây = 200 WPM (3 điểm); 5/100 = 5% (3 điểm)
+            // 95 từ thường + 5 "ừm" = 100 từ trong 20 giây = 300 WPM (2 điểm); 5/100 = 5% (3 điểm)
             String transcript = plainWords(95) + " ừm ừm ừm ừm ừm";
-            DeliveryMetrics m = calculator.calculate(transcript, 30.0).orElseThrow();
+            DeliveryMetrics m = calculator.calculate(transcript, 20.0).orElseThrow();
 
-            assertThat(m.wpm()).isEqualTo(200);
+            assertThat(m.wpm()).isEqualTo(300);
             assertThat(m.fillerCount()).isEqualTo(5);
             assertThat(m.fillerRate()).isEqualByComparingTo("5.00");
-            assertThat(m.deliveryScore()).isEqualByComparingTo("3.00");
+            assertThat(m.deliveryScore()).isEqualByComparingTo("2.50");
         }
 
         @Test
         void diemLeKhiHaiThanhPhanKhacNhau() {
-            // 100 từ trong 60 giây = 100 WPM (5 điểm); 3 từ đệm / 100 = 3% (4 điểm) => 4.5
-            String transcript = plainWords(97) + " ờ ơ hmm";
+            // 140 từ trong 60 giây = 140 WPM (5 điểm); 3 từ đệm / 140 = 2,14% (4 điểm) => 4.5
+            String transcript = plainWords(137) + " ờ ơ hmm";
             DeliveryMetrics m = calculator.calculate(transcript, 60.0).orElseThrow();
 
-            assertThat(m.wpm()).isEqualTo(100);
-            assertThat(m.fillerRate()).isEqualByComparingTo("3.00");
+            assertThat(m.wpm()).isEqualTo(140);
+            assertThat(m.fillerRate()).isEqualByComparingTo("2.14");
             assertThat(m.deliveryScore()).isEqualByComparingTo("4.50");
         }
 

@@ -129,16 +129,17 @@ public class DeliveryCalculator {
     }
 
     static int wpmScore(int wpm) {
-        if (wpm >= 100 && wpm <= 170) {
+        // "Từ" là token theo khoảng trắng, tức âm tiết tiếng Việt, nên dải cao hơn chuẩn tiếng Anh (rubric mục 5)
+        if (wpm >= 140 && wpm <= 230) {
             return 5;
         }
-        if ((wpm >= 80 && wpm <= 99) || (wpm >= 171 && wpm <= 190)) {
+        if ((wpm >= 110 && wpm <= 139) || (wpm >= 231 && wpm <= 260)) {
             return 4;
         }
-        if ((wpm >= 60 && wpm <= 79) || (wpm >= 191 && wpm <= 210)) {
+        if ((wpm >= 80 && wpm <= 109) || (wpm >= 261 && wpm <= 290)) {
             return 3;
         }
-        if ((wpm >= 40 && wpm <= 59) || (wpm >= 211 && wpm <= 240)) {
+        if ((wpm >= 50 && wpm <= 79) || (wpm >= 291 && wpm <= 320)) {
             return 2;
         }
         return 1;

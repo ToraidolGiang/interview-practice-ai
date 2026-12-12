@@ -22,14 +22,27 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Phiên âm bằng Groq (Whisper, API tương thích OpenAI /audio/transcriptions). Thử lại đúng 1 lần, mỗi lần gọi ghi
- * api_usages. Gợi ý prompt chứa từ đệm tiếng Việt để Whisper ít bỏ chúng (DeliveryCalculator cần từ đệm).
+ * api_usages. Gợi ý prompt chứa từ đệm tiếng Việt (để Whisper ít bỏ chúng) và thuật ngữ IT chung.
  * Không log khóa API hay nội dung transcript.
  */
 @Component
 @ConditionalOnProperty(name = "ai.provider", havingValue = "groq")
 public class GroqSttClient implements SttClient {
 
-    static final String HINT_PROMPT = "Ừm, ờ, à, thì, là, kiểu như, nói chung là.";
+    /** Từ đệm: giúp Whisper giữ lại chúng trong transcript (DeliveryCalculator đếm từ đệm). */
+    static final String FILLER_HINT = "Ừm, ờ, à, thì, là, kiểu như, nói chung là.";
+
+    /**
+     * Thuật ngữ IT chung: Whisper hay chép sai tên công nghệ và ký hiệu độ phức tạp (HashMap thành "HSMAP",
+     * O(n) thành "O n"), làm điểm CORRECTNESS bị kéo xuống. Không đưa từ dễ nhầm với từ thường dùng
+     * (vd "REST" làm "get" bị chép thành "REST"). Chỉ giảm một phần lỗi; cách sửa chính là sửa transcript.
+     */
+    static final String TERM_HINT = "Thuật ngữ: Java, Spring Boot, React, JavaScript, TypeScript, Python, HashMap, "
+            + "API, SQL, PostgreSQL, MongoDB, Redis, Docker, Kubernetes, Git, Pull Request, CI/CD, O(1), O(n), "
+            + "O(log n), thuật toán, cấu trúc dữ liệu, STAR.";
+
+    /** Groq cho prompt tối đa 224 token; chuỗi này giữ dưới ~200 token (ước thận trọng 2-3 token/từ tiếng Việt). */
+    static final String HINT_PROMPT = FILLER_HINT + " " + TERM_HINT;
     static final String LANGUAGE = "vi";
 
     private static final Map<String, String> EXTENSIONS = Map.of(

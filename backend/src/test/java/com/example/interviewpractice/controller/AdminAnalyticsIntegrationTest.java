@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.example.interviewpractice.entity.PracticeSession;
 import com.example.interviewpractice.entity.User;
 import com.example.interviewpractice.security.JwtService;
+import com.example.interviewpractice.service.SystemAccount;
 
 /** UC9 / #163: thống kê cho admin. Dữ liệu đặt ở ngày 2001-05-05 để khoảng from=to cho số liệu chính xác. */
 class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
@@ -138,6 +139,25 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
         assertThat(csv).startsWith("﻿Họ tên,Email");
         assertThat(csv).contains("\"'=HYPERLINK(\"\"x\"\")\",\"" + owner.getEmail() + "\",2,1,80.00,");
         assertThat(result.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("bao-cao-hoat-dong.csv");
+    }
+
+    @Test
+    void systemAccountIsExcludedFromOverviewCsvAndDetail() throws Exception {
+        long real = jdbc.queryForObject("select count(*) from users where id <> ?", Long.class, SystemAccount.ID);
+        long all = jdbc.queryForObject("select count(*) from users", Long.class);
+        assertThat(all).isEqualTo(real + 1);
+
+        mvc.perform(get("/admin/analytics/overview").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalUsers").value(real));
+
+        String csv = mvc.perform(get("/admin/analytics/export").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).doesNotContain("system@interview-practice.local").contains(owner.getEmail());
+
+        mvc.perform(get("/admin/analytics/users/" + SystemAccount.ID).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isNotFound());
     }
 
     @Test

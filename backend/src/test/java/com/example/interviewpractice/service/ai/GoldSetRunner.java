@@ -18,6 +18,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import com.example.interviewpractice.config.AiProperties;
 import com.example.interviewpractice.config.GeminiHttpConfig;
 import com.example.interviewpractice.entity.Question;
+import com.example.interviewpractice.service.scoring.CorrectnessCalculator;
 import com.example.interviewpractice.service.scoring.CriterionScore;
 import com.example.interviewpractice.service.scoring.QuoteValidator;
 
@@ -58,7 +59,8 @@ class GoldSetRunner {
         GeminiLlmClient client = new GeminiLlmClient(new GeminiHttpConfig().geminiLlmRestClient(ai), json, ai,
                 mock(ApiUsageRecorder.class));
         QuoteValidator quotes = new QuoteValidator();
-        LlmScorer scorer = new LlmScorer(client, new LlmResultValidator(json), quotes);
+        LlmScorer scorer = new LlmScorer(client, new LlmResultValidator(json), quotes,
+                new CorrectnessCalculator());
         PromptBuilder prompts = new PromptBuilder();
 
         List<JsonNode> items = Files.readAllLines(Path.of(System.getenv("GOLD_FILE")), StandardCharsets.UTF_8)

@@ -63,8 +63,8 @@ ai:
     timeout: 8s
 
 aws:
-  access-key-id: ${AWS_ACCESS_KEY_ID}
-  secret-access-key: ${AWS_SECRET_ACCESS_KEY}
+  access-key-id: ${AWS_ACCESS_KEY_ID:}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
   region: ${AWS_REGION:ap-southeast-1}
   s3:
     bucket: ${AWS_S3_BUCKET:interview-practice-audio}

@@ -37,6 +37,7 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
         admin = newUser();
         admin.setRole(User.Role.ADMIN);
         admin = users.save(admin);
+        grantRole(admin, "ADMIN");
         adminToken = "Bearer " + jwt.generate(admin);
 
         scored = newSession(owner, PracticeSession.Status.SCORED);

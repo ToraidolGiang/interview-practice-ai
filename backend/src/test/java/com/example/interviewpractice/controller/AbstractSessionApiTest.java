@@ -83,6 +83,12 @@ public abstract class AbstractSessionApiTest {
         return users.save(user);
     }
 
+    /** Gán role (theo mã) cho user qua bảng user_roles; xóa user sẽ tự xóa dòng này (ON DELETE CASCADE). */
+    protected void grantRole(User user, String roleCode) {
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = ?",
+                user.getId(), roleCode);
+    }
+
     protected Question newQuestion(Question.Status status) {
         Question q = new Question();
         q.setContent("Câu hỏi phiên " + UUID.randomUUID());

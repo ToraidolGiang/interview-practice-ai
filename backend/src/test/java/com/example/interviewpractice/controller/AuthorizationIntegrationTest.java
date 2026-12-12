@@ -177,6 +177,25 @@ class AuthorizationIntegrationTest extends AbstractSessionApiTest {
     }
 
     @Test
+    void customRoleWithOnlyQuestionsWriteCanWriteQuestionsButNotReadAnalyticsOrRestore() throws Exception {
+        String customToken = tokenWithCustomRole("questions.write");
+
+        assertThat(statusOf(get("/admin/questions"), customToken)).isEqualTo(200);
+        assertThat(statusOf(get("/admin/analytics/overview"), customToken)).isEqualTo(403);
+        assertThat(statusOf(post("/admin/questions/" + UUID.randomUUID() + "/restore"), customToken)).isEqualTo(403);
+    }
+
+    @Test
+    void adminPathWithoutSpecificRuleIsDeniedEvenForAdmin() throws Exception {
+        // denyAll cuối chuỗi: đường dẫn /admin chưa có quy tắc riêng phải 403, không được lọt qua
+        assertThat(statusOf(get("/admin"), adminToken)).isEqualTo(403);
+        assertThat(statusOf(get("/admin/"), adminToken)).isEqualTo(403);
+        assertThat(statusOf(get("/admin/unknown"), adminToken)).isEqualTo(403);
+        assertThat(statusOf(post("/admin/unknown").contentType(MediaType.APPLICATION_JSON).content("{}"), adminToken))
+                .isEqualTo(403);
+    }
+
+    @Test
     void roleChangeInDatabaseTakesEffectOnNextRequest() throws Exception {
         assertThat(statusOf(get("/admin/analytics/overview"), ownerToken)).isEqualTo(403);
 

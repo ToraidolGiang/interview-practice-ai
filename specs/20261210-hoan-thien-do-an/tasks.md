@@ -37,7 +37,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Phụ thuộc: T1 · AC: AC-2 · UI: không · Ngân sách: ≤15
   - Test phạm vi: `docker build backend` ; BE(GoldSetRunner) nếu có test
   - DoD: image build được; đã kiểm `mvnw` không bị CRLF
-- [ ] T4 (G, S): merge hoặc đóng PR #26, #27 (tài liệu); đồng bộ Jira (ticket đã có code chuyển Done; #124, #134, #135, #143, #149 ghi không làm; tạo ticket cho đợt 1b).
+- [ ] T4 (V, S): merge hoặc đóng PR #26, #27 (tài liệu); đồng bộ Jira (ticket đã có code chuyển Done; #124, #134, #135, #143, #149 ghi không làm; tạo ticket cho đợt 1b).
   - Files: 2 file tài liệu của 2 PR; Jira
   - Đọc trước: `jira-open.txt`; `requirements.md:71-90`
   - Phụ thuộc: T1 · AC: AC-2, AC-3 · UI: không · Ngân sách: ≤20
@@ -171,7 +171,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Files: `M/config/SecurityConfig.java`, `application.yml`, `F/api/client.js`, test CORS
   - Đọc trước: `SecurityConfig.java:33-55`; `client.js:1-8`
   - Phụ thuộc: T23, T13 · AC: AC-11 · UI: không · Ngân sách: ≤20 · Test phạm vi: BE(test CORS), FE
-- [ ] T26 (G, S): job CI build image backend.
+- [ ] T26 (V, S): job CI build image backend.
   - Files: `.github/workflows/ci.yml`
   - Đọc trước: `ci.yml`; `backend/Dockerfile`
   - Phụ thuộc: T3, T14 · AC: AC-15 · UI: không · Ngân sách: ≤10 · Test phạm vi: CI
@@ -206,7 +206,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Files: `GoldSetRunner.java`, `scripts/eval/**`, `specs/20261204-bo-do-hoi-dong-llm/PLAN.md`
   - Đọc trước: `PLAN.md`, `NEXT.md`; `application.yml` (`ai.check`)
   - Phụ thuộc: T1, T3 · AC: AC-17 · UI: không · Ngân sách: ≤30 · Test phạm vi: chạy thử 2 mẫu mỗi cấu hình
-- [ ] T31 (V, S): chạy nốt 30 lượt Groq; gửi khoảng 30 đáp án `review_list.csv` cho người IT rà.
+- [ ] T31 (G chạy, V gửi, S): G chạy nốt 30 lượt Groq trên máy có cache; V gửi khoảng 30 đáp án `review_list.csv` cho người IT rà.
   - Files: `data/eval/**`
   - Phụ thuộc: T1 · AC: AC-16 · UI: không · Ngân sách: ≤10 · Kiểm: bộ cấu tạo 98/98
 - [ ] T32 (V, S): kịch bản test, mẫu đồng ý ghi âm, mời ít nhất 5 người (#127).

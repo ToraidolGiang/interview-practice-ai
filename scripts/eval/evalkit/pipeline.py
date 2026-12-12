@@ -6,10 +6,13 @@ INVALID đầu thì thử lại đúng 1 lần (attempt 2, khóa cache khác). B
 
 from typing import Dict
 
+from . import ablation
+from .budget import BudgetExhausted
 from .cache import Cache, make_key
+from .pacing import DailyQuotaExceeded
 from .port import knowledge, prompt, schema, scorer
 from .port.score import calculate
-from .port.validator import InvalidResult
+from .port.validator import InvalidResult, LlmResult, validate
 from .port.versions import PROMPT_VERSION, RUBRIC_VERSION
 from .providers.base import CallSpec
 from .providers.http import HttpError
@@ -27,7 +30,11 @@ class _Abort(BaseException):
 class SampleGrader:
     def __init__(self, provider_name: str, port, models: Dict[str, str], cache: Cache,
                  repeat: int = 0, refresh: bool = False,
-                 prompt_version: str = PROMPT_VERSION, rubric_version: str = RUBRIC_VERSION):
+                 prompt_version: str = PROMPT_VERSION, rubric_version: str = RUBRIC_VERSION,
+                 ablation_mode: str = ablation.DEFAULT_MODE):
+        if ablation_mode not in ablation.MODES:
+            raise ValueError("cấu hình ablation không hợp lệ: %r" % (ablation_mode,))
+        self.ablation_mode = ablation_mode
         self.provider_name = provider_name
         self.port = port
         self.models = models
@@ -51,6 +58,28 @@ class SampleGrader:
         return CallSpec(self.provider_name, self.models[kind], kind, system, user, sch,
                         temperature, attempt, self.repeat)
 
+    def _score(self, fetch, qtype, points, transcript):
+        """quote/check: luồng backend đầy đủ (scorer.score). direct/points: cùng schema và thử lại đúng 1 lần,
+        nhưng bỏ bước hạ bậc quote; direct còn bỏ cả tính lại CORRECTNESS từ ý."""
+        if self.ablation_mode in (ablation.QUOTE, ablation.CHECK):
+            return scorer.score(fetch, qtype, points, transcript)
+
+        def once(raw):
+            parsed = validate(raw, qtype, points)
+            if self.ablation_mode == ablation.DIRECT:
+                return LlmResult(parsed.off_topic, parsed.injection_suspected, parsed.criteria,
+                                 parsed.feedback_text, parsed.sample_answer, [])
+            crit = scorer.apply_correctness(parsed.criteria, parsed.points, 0)
+            return LlmResult(parsed.off_topic, parsed.injection_suspected, crit,
+                             parsed.feedback_text, parsed.sample_answer, parsed.points)
+
+        try:
+            return once(fetch(1))
+        except (BudgetExhausted, DailyQuotaExceeded):
+            raise
+        except Exception:  # như scorer.score: lượt 1 lỗi thì thử lại đúng 1 lần
+            return once(fetch(2))
+
     def grade(self, sample: dict) -> dict:
         sid, qtype = sample["id"], sample["question_type"]
         question, transcript = sample.get("question") or "", sample.get("transcript") or ""
@@ -69,7 +98,7 @@ class SampleGrader:
                 "points": [], "errors": [], "quoteInvalid": 0, "downgradedToTwo": 0,
                 "correctness": None, "total": None, "attempts": 0, "checkFailed": False}
         try:
-            result = scorer.score(fetch, qtype, points, transcript)
+            result = self._score(fetch, qtype, points, transcript)
         except _Abort as a:
             return dict(base, status="ERROR_" + a.error.code, attempts=len(used))
         except InvalidResult:
@@ -78,7 +107,7 @@ class SampleGrader:
             return dict(base, status="INVALID", attempts=len(used))
 
         errors, check_failed = [], False
-        if qtype == "TECHNICAL" and points:
+        if self.ablation_mode == ablation.CHECK and qtype == "TECHNICAL" and points:
             try:
                 body = self._call(sid, self._spec("check", knowledge.SYSTEM_PROMPT,
                                                   knowledge.user_prompt(question, points, transcript),

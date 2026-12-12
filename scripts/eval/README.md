@@ -55,3 +55,6 @@ Ghi đè cho từng lần chạy bằng biến môi trường `GEMINI_LLM_MODEL`
 
 ## Khóa API
 Không bao giờ ghi vào log, cache, báo cáo, CSV.
+
+## Ablation 4 cấu hình (AC-17)
+`run --ablation {direct,points,quote,check,all}` chọn mức xử lý: chấm thẳng, + đối chiếu ý, + quote, + kiểm lỗi (`check` = chạy đầy đủ). `--subset N` chọn tập con tất định theo loại câu. Kết quả cấu hình khác `check` vào `<out-dir>/ablation/<cấu hình>/`; cache dùng chung nên `all` chỉ tốn lượt HTTP của một lần chạy. Chi tiết: `specs/20261204-bo-do-hoi-dong-llm/design-ablation.md`.

@@ -6,7 +6,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from typing import Dict, Iterable, List, Optional
 
-from . import safety
+from . import ablation as ablation_mod, safety
 from .budget import BudgetExhausted, CallBudget
 from .cache import Cache
 from .pacing import DailyQuotaExceeded, PacedPort
@@ -33,7 +33,8 @@ class _CacheOnlyPort:
 
 def run(samples: List[dict], providers: Dict[str, dict], out_dir, budget: CallBudget,
         concurrency: int = 2, repeat: int = 1, refresh: bool = False, secrets: Iterable[str] = (),
-        limits: Optional[dict] = None, pacers: Optional[dict] = None) -> dict:
+        limits: Optional[dict] = None, pacers: Optional[dict] = None,
+        ablation: str = ablation_mod.DEFAULT_MODE) -> dict:
     """providers: {tên: {"port": LlmPort, "models": {"grade":..., "check":...}}}.
 
     Trả {"exit_code", "state"}. Hết ngân sách: ngừng nhận việc mới, đợi lượt đang chạy, ghi state complete=false, mã 4.
@@ -42,6 +43,8 @@ def run(samples: List[dict], providers: Dict[str, dict], out_dir, budget: CallBu
     bọc port bằng PacedPort. DailyQuotaExceeded chỉ dừng provider đó (reason "daily_quota:<tên>").
     """
     safety.ensure_cache_ignored(out_dir)
+    # Ablation khác mặc định: kết quả/state vào <out_dir>/ablation/<cấu hình>, cache vẫn dùng chung ở out_dir.
+    res_dir = out_dir if ablation == ablation_mod.DEFAULT_MODE else ablation_mod.results_dir(out_dir, ablation)
     secrets = list(secrets)
     caches = {n: Cache(out_dir, n, secrets) for n in providers}
     paced = limits is not None or pacers is not None
@@ -50,11 +53,13 @@ def run(samples: List[dict], providers: Dict[str, dict], out_dir, budget: CallBu
     tasks = []  # (provider, repeat_index, sample_index)
     for name, p in providers.items():
         for r in range(repeat):
-            graders[(name, r)] = SampleGrader(name, ports[name], p["models"], caches[name], r, refresh)
+            graders[(name, r)] = SampleGrader(name, ports[name], p["models"], caches[name], r, refresh,
+                                              ablation_mode=ablation)
             for i in range(len(samples)):
                 tasks.append((name, r, i))
 
-    cache_only = {(n, r): SampleGrader(n, _CacheOnlyPort(n), providers[n]["models"], caches[n], r, refresh)
+    cache_only = {(n, r): SampleGrader(n, _CacheOnlyPort(n), providers[n]["models"], caches[n], r, refresh,
+                            ablation_mode=ablation)
                   for (n, r) in graders}
     stop = threading.Event()
     daily_stopped: Dict[str, threading.Event] = {n: threading.Event() for n in providers}
@@ -121,8 +126,8 @@ def run(samples: List[dict], providers: Dict[str, dict], out_dir, budget: CallBu
             for i in range(len(samples)):
                 res = done.get((name, r, i))
                 if res is not None:
-                    rows.append(dict(res, provider=name, repeat=r))
-        _write_text(safety.resolve_inside(out_dir, "results", name + ".jsonl"),
+                    rows.append(dict(res, provider=name, repeat=r, **({} if ablation == ablation_mod.DEFAULT_MODE else {"ablation": ablation})))
+        _write_text(safety.resolve_inside(res_dir, "results", name + ".jsonl"),
                     "".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows))
         c = Counter(x["status"] for x in rows)
         counts[name] = {"OK": c.get("OK", 0), "INVALID": c.get("INVALID", 0),
@@ -138,6 +143,6 @@ def run(samples: List[dict], providers: Dict[str, dict], out_dir, budget: CallBu
              "done": len(done), "remaining": len(tasks) - len(done),
              "http_calls": budget.used, "max_calls": budget.max_calls, "counts": counts,
              "has_errors": any(error_counts.values()), "error_counts": error_counts}
-    _write_text(safety.resolve_inside(out_dir, "state.json"),
+    _write_text(safety.resolve_inside(res_dir, "state.json"),
                 json.dumps(state, ensure_ascii=False, indent=2) + "\n")
     return {"exit_code": EXIT_INCOMPLETE if incomplete else EXIT_OK, "state": state}

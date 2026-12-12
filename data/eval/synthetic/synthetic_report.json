@@ -1,0 +1,93 @@
+{
+  "invalid_swap_entries": [],
+  "not_checkable": [
+    {
+      "point_index": 4,
+      "question_id": "28721e7a-b0fb-5c4f-bf85-e25c06df979c",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 0,
+      "question_id": "ccb3648c-acea-5ec2-a05f-f8b1bba05061",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 2,
+      "question_id": "ccb3648c-acea-5ec2-a05f-f8b1bba05061",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 4,
+      "question_id": "ccb3648c-acea-5ec2-a05f-f8b1bba05061",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 0,
+      "question_id": "a92fddee-cae8-56ac-bdda-c5d703097349",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 1,
+      "question_id": "a92fddee-cae8-56ac-bdda-c5d703097349",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 2,
+      "question_id": "a92fddee-cae8-56ac-bdda-c5d703097349",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 4,
+      "question_id": "a92fddee-cae8-56ac-bdda-c5d703097349",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 2,
+      "question_id": "22aebe4f-a65c-5eb1-844e-7031f83dadd6",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 3,
+      "question_id": "22aebe4f-a65c-5eb1-844e-7031f83dadd6",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 4,
+      "question_id": "22aebe4f-a65c-5eb1-844e-7031f83dadd6",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 0,
+      "question_id": "69a10b4b-859b-5222-8ad1-47c31c95e29c",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 1,
+      "question_id": "69a10b4b-859b-5222-8ad1-47c31c95e29c",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 4,
+      "question_id": "69a10b4b-859b-5222-8ad1-47c31c95e29c",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 0,
+      "question_id": "dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 2,
+      "question_id": "dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc",
+      "reason": "chưa có mục trong swaps.json"
+    },
+    {
+      "point_index": 4,
+      "question_id": "dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc",
+      "reason": "chưa có mục trong swaps.json"
+    }
+  ],
+  "swappable": 13,
+  "total_points": 30,
+  "unknown_question_ids": []
+}

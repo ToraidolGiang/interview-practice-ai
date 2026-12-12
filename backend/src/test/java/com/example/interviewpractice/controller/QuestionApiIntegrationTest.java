@@ -103,7 +103,10 @@ class QuestionApiIntegrationTest {
         user.setEmail("q-api-" + UUID.randomUUID() + "@example.com");
         user.setPasswordHash("!khong-dang-nhap-bang-mat-khau");
         user.setRole(role);
-        return users.save(user);
+        user = users.save(user);
+        jdbc.update("insert into user_roles (user_id, role_id) select ?, id from roles where code = ?",
+                user.getId(), role.name());
+        return user;
     }
 
     private String body(String content, String industry, String position, String referenceAnswer)

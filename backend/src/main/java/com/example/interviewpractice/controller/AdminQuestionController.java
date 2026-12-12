@@ -28,7 +28,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 
-/** Quản trị câu hỏi (UC8); SecurityConfig chỉ cho ADMIN vào /admin/**. */
+/** Quản trị câu hỏi (UC8); SecurityConfig yêu cầu questions.write (khôi phục: questions.restore). */
 @RestController
 @RequestMapping("/admin/questions")
 public class AdminQuestionController {

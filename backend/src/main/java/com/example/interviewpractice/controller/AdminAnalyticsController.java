@@ -23,7 +23,7 @@ import com.example.interviewpractice.dto.UserActivity;
 import com.example.interviewpractice.exception.ApiException;
 import com.example.interviewpractice.service.AnalyticsService;
 
-/** Thống kê hoạt động cho admin (UC9); SecurityConfig chỉ cho ADMIN vào /admin/**. */
+/** Thống kê hoạt động cho admin (UC9); SecurityConfig yêu cầu permission analytics.read. */
 @RestController
 @RequestMapping("/admin/analytics")
 public class AdminAnalyticsController {

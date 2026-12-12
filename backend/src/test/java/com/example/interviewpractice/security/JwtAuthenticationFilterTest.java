@@ -12,6 +12,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.AfterEach;
@@ -21,6 +22,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import com.example.interviewpractice.config.JwtProperties;
@@ -30,6 +32,7 @@ import com.example.interviewpractice.repository.UserRepository;
 class JwtAuthenticationFilterTest {
 
     private final UserRepository users = mock(UserRepository.class);
+    private final AuthorityLoader authorities = mock(AuthorityLoader.class);
     private JwtService jwtService;
     private JwtAuthenticationFilter filter;
     private User user;
@@ -39,7 +42,7 @@ class JwtAuthenticationFilterTest {
     void setUp() {
         Clock clock = Clock.fixed(Instant.parse("2026-10-27T03:00:00Z"), ZoneOffset.UTC);
         jwtService = new JwtService(new JwtProperties("test-secret-test-secret-test-secret-123456", 24), clock);
-        filter = new JwtAuthenticationFilter(jwtService, users);
+        filter = new JwtAuthenticationFilter(jwtService, users, authorities);
 
         user = new User();
         user.setId(UUID.randomUUID());
@@ -48,6 +51,7 @@ class JwtAuthenticationFilterTest {
         user.setStatus(User.Status.ACTIVE);
         token = jwtService.generate(user);
         when(users.findById(user.getId())).thenReturn(Optional.of(user));
+        when(authorities.load(user.getId())).thenReturn(Set.of(new SimpleGrantedAuthority("ROLE_CANDIDATE")));
     }
 
     @AfterEach
@@ -76,19 +80,17 @@ class JwtAuthenticationFilterTest {
     @Test
     void roleChangedInDatabaseTakesEffectWithOldToken() throws Exception {
         // Token được cấp khi còn là CANDIDATE
-        user.setRole(User.Role.ADMIN);
+        when(authorities.load(user.getId())).thenReturn(Set.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
         Authentication auth = run("Bearer " + token);
 
         assertEquals("ROLE_ADMIN", auth.getAuthorities().iterator().next().getAuthority());
-        assertEquals(User.Role.ADMIN, ((AuthUser) auth.getPrincipal()).role());
     }
 
     @Test
     void roleDemotedInDatabaseTakesEffectWithOldToken() throws Exception {
         user.setRole(User.Role.ADMIN);
         String adminToken = jwtService.generate(user);
-        user.setRole(User.Role.CANDIDATE);
 
         Authentication auth = run("Bearer " + adminToken);
 
@@ -96,10 +98,22 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    void permissionsFromDatabaseBecomeAuthoritiesAndNotFromToken() throws Exception {
+        when(authorities.load(user.getId())).thenReturn(
+                Set.of(new SimpleGrantedAuthority("ROLE_CANDIDATE"), new SimpleGrantedAuthority("questions.read")));
+
+        Authentication auth = run("Bearer " + token);
+
+        assertEquals(Set.of("ROLE_CANDIDATE", "questions.read"),
+                auth.getAuthorities().stream().map(a -> a.getAuthority()).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Test
     void userLockedByAdminIsNotAuthenticatedEvenWithValidToken() throws Exception {
         user.setStatus(User.Status.LOCKED);
 
         assertNull(run("Bearer " + token));
+        verify(authorities, never()).load(any());
     }
 
     @Test

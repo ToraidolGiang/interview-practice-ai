@@ -5,6 +5,7 @@ import java.io.IOException;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -17,11 +18,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.example.interviewpractice.dto.ErrorResponse;
 import com.example.interviewpractice.security.JwtAuthenticationFilter;
+import com.example.interviewpractice.security.Permissions;
 
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Cấu hình bảo mật: API không trạng thái dùng JWT, /auth/** công khai, /admin/** chỉ ADMIN. */
+/**
+ * Cấu hình bảo mật: API không trạng thái dùng JWT, /auth/** công khai, còn lại cần đăng nhập; /admin/**
+ * kiểm theo permission (hằng ở security.Permissions). Kiểm ở filter chain, trước khi controller đọc và
+ * validate body, nên người thiếu quyền luôn nhận 403 thay vì lỗi 400.
+ */
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
@@ -44,7 +50,13 @@ public class SecurityConfig {
                                 "/auth/reset-password").permitAll()
                         // Lỗi 404/500 được chuyển sang /error; không mở thì bị che thành 401
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/admin/questions/*/restore")
+                        .hasAuthority(Permissions.QUESTIONS_RESTORE)
+                        .requestMatchers("/admin/questions", "/admin/questions/**")
+                        .hasAuthority(Permissions.QUESTIONS_WRITE)
+                        .requestMatchers("/admin/analytics/**").hasAuthority(Permissions.ANALYTICS_READ)
+                        // Đường dẫn /admin/ chưa có quy tắc riêng: từ chối mặc định thay vì mở cho mọi người đã đăng nhập
+                        .requestMatchers("/admin/**").denyAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(e -> e
                         .authenticationEntryPoint((req, res, ex) -> writeError(mapper, res, HttpStatus.UNAUTHORIZED,

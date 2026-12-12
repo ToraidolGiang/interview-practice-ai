@@ -109,11 +109,11 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 # Đợt 1b: quản trị (song song đợt 1)
 
 ## Wave 1
-- [ ] T15 (G, M): `AuditService` dùng chung và bật lại câu đã ẩn.
+- [x] T15 (G, M): `AuditService` dùng chung và bật lại câu đã ẩn.
   - Files: `M/service/AuditService.java`, `AdminQuestionService.java`, `M/controller/AdminQuestionController.java`, `MT/.../AdminQuestionServiceTest.java`, test API câu hỏi
   - Đọc trước: `AdminQuestionService.java:80-108,142-149`; `AdminQuestionController.java:56-75`
   - Phụ thuộc: T8 · AC: AC-29, 30, 31 · UI: không · Ngân sách: ≤30 · Test phạm vi: BE(AdminQuestion*)
-- [ ] T16 (G, S): đăng nhập trả 403 `ACCOUNT_DISABLED`.
+- [x] T16 (G, S): đăng nhập trả 403 `ACCOUNT_DISABLED`.
   - Files: `M/service/AuthService.java`, `MT/.../AuthServiceTest.java`
   - Đọc trước: `AuthService.java:84-120`; design mục backend
   - Phụ thuộc: T8 · AC: AC-28 · UI: không · Ngân sách: ≤15 · Test phạm vi: BE(AuthServiceTest,AuthLoginConcurrencyTest)
@@ -123,12 +123,12 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Phụ thuộc: T1 · AC: AC-25, AC-32 · UI: không · Ngân sách: ≤15 · Test phạm vi: BE(AdminAnalyticsIntegrationTest)
 
 ## Wave 2
-- [ ] T18 (G, M): danh sách người dùng, khoá và mở khoá.
+- [x] T18 (G, M): danh sách người dùng, khoá và mở khoá.
   - Files: `M/controller/AdminUserController.java`, `M/service/AdminUserService.java`, `M/repository/UserRepository.java`, `M/dto/AdminUserSummary.java`, `UpdateUserStatusRequest.java`, `MT/.../AdminUserApiIntegrationTest.java`
   - Đọc trước: `AdminQuestionController.java:33-55`; `AnalyticsService.java:101-115`; `UserRepository.java:25-32`; design "Thứ tự kiểm"
   - Phụ thuộc: T15, T17 · AC: AC-24, 26, 27, 29, 30 · UI: không · Ngân sách: ≤30 · Test phạm vi: BE(AdminUserApiIntegrationTest)
   - DoD: có test khoá rồi gọi bằng token cũ nhận 401; kiểm giá trị trạng thái sai trả 400
-- [ ] T19 (G, S): mở rộng chi tiết người dùng bằng DTO riêng.
+- [x] T19 (G, S): mở rộng chi tiết người dùng bằng DTO riêng.
   - Files: `AnalyticsService.java`, `M/dto/UserActivity.java`, `AdminSessionSummary.java`, `AdminAnalyticsIntegrationTest.java`
   - Đọc trước: `AnalyticsService.java:82-100`; `UserActivity.java`; `PracticeSessionResponse.java`
   - Phụ thuộc: T17 · AC: AC-25 · UI: không · Ngân sách: ≤25 · Test phạm vi: BE(AdminAnalyticsIntegrationTest)
@@ -203,7 +203,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 # Đợt 3: đo và kiểm thử (đợt không code, trừ T30, T36)
 
 ## Wave 1 (chạy nền từ đợt 0)
-- [ ] T30 (G, M): thiết kế ablation 4 cấu hình và công tắc trong runner đo; chọn tập con theo quota.
+- [x] T30 (G, M): thiết kế ablation 4 cấu hình và công tắc trong runner đo; chọn tập con theo quota.
   - Files: `GoldSetRunner.java`, `scripts/eval/**`, `specs/20261204-bo-do-hoi-dong-llm/PLAN.md`
   - Đọc trước: `PLAN.md`, `NEXT.md`; `application.yml` (`ai.check`)
   - Phụ thuộc: T1, T3 · AC: AC-17 · UI: không · Ngân sách: ≤30 · Test phạm vi: chạy thử 2 mẫu mỗi cấu hình
@@ -263,3 +263,14 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Phụ thuộc: T36, T39, T40, T29 · AC: AC-14, 22, 23 · UI: không · Ngân sách: ≤10
 
 **Cổng đợt 4:** AC-21..23 đạt; tag demo đã tạo.
+
+## Đợt 5: quy trình (CI/CD, test, RBAC), thêm ngày 2026-12-12
+Lý do: yêu cầu môn học (LMS 68PM2) đánh giá quy trình thực hiện hơn tính hoàn thiện nghiệp vụ; áp dụng CI/CD, Unit test, kiểm thử API, RBAC. Khi thiếu thời gian, ưu tiên tiêu chí này; các WP cũ vẫn làm đầy đủ.
+- [x] T42 (G): RBAC User-Role-Permission (#81, PR #88).
+- [x] T43 (G): quản lý vai trò, audit (#82, PR #90); đồng thời giữa admin (#91, PR #93).
+- [x] T44 (G): Branch Protection đã bật, docs/ci-cd.md (#83, PR #94).
+- [x] CD GHCR + docker-compose + badge (PR #80); JaCoCo trong CI (PR #79); T26 đóng (#53).
+- [ ] T45 (V): Postman Collection + Newman trong CI (#84).
+- [ ] T46 (V): k6 + test 429 (#85).
+- [ ] T47 (V): unit test bổ sung theo JaCoCo (#86).
+- [ ] T48 (V): docs/process.md (#87).

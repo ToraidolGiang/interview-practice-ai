@@ -1,5 +1,6 @@
 package com.example.interviewpractice.service.ai;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -21,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.http.client.MockClientHttpRequest;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
@@ -59,6 +61,33 @@ class GroqSttClientTest {
         server.verify();
         assertEquals("ừm xin chào", text);
         verify(recorder).record(eq(sessionId), eq(Provider.STT), anyLong(), isNull());
+    }
+
+    @Test
+    void formGuiDiCoModelNgonNguNhietDoVaPromptTuDemCungThuatNgu() {
+        server.expect(once(), requestTo(URL))
+                .andExpect(request -> {
+                    String body = ((MockClientHttpRequest) request).getBodyAsString(java.nio.charset.StandardCharsets.UTF_8);
+                    assertThat(body).contains("name=\"model\"").contains("stt-model");
+                    assertThat(body).containsPattern("(?s)name=\"language\".*?\\R\\Rvi\\R");
+                    assertThat(body).containsPattern("(?s)name=\"temperature\".*?\\R\\R0\\R");
+                    assertThat(body).contains("name=\"prompt\"").contains(GroqSttClient.HINT_PROMPT);
+                })
+                .andRespond(withSuccess("{\"text\":\"ok\"}", MediaType.APPLICATION_JSON));
+
+        stt.transcribe(sessionId, new byte[] {1}, "audio/webm");
+
+        server.verify();
+    }
+
+    @Test
+    void promptCoTuDemVaThuatNguIvaKhongVuotGioiHan() {
+        String prompt = GroqSttClient.HINT_PROMPT;
+        assertThat(prompt).contains("Ừm", "kiểu như", "HashMap", "O(n)", "O(1)", "Spring Boot", "CI/CD");
+        // "REST" làm từ thường bị chép nhầm thành "REST", không đưa vào gợi ý
+        assertThat(prompt).doesNotContain("REST");
+        // Groq tối đa 224 token; ước thận trọng 3 token cho mỗi từ (tách theo khoảng trắng) vẫn dưới 224
+        assertThat(prompt.split("\\s+").length * 3).isLessThan(224);
     }
 
     @Test

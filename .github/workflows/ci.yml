@@ -49,6 +49,34 @@ jobs:
           cache: maven
       - name: Build và test
         run: ./mvnw -B verify
+      - name: Tóm tắt độ phủ test
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os, xml.etree.ElementTree as ET
+          p = 'target/site/jacoco/jacoco.xml'
+          if not os.path.exists(p):
+              print('Không có báo cáo JaCoCo.')
+          else:
+              r = ET.parse(p).getroot()
+              print('### Độ phủ test backend (JaCoCo)')
+              print('| Chỉ số | Đã phủ | Tổng | Tỉ lệ |')
+              print('|---|---|---|---|')
+              for t, name in (('LINE', 'Line'), ('BRANCH', 'Branch')):
+                  c = next((x for x in r.findall('counter') if x.get('type') == t), None)
+                  if c is None:
+                      continue
+                  cov, miss = int(c.get('covered')), int(c.get('missed'))
+                  tot = cov + miss
+                  print(f'| {name} | {cov} | {tot} | {cov * 100 / tot if tot else 0:.1f}% |')
+          PY
+      - name: Tải báo cáo JaCoCo
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/target/site/jacoco
+          if-no-files-found: ignore
 
   frontend:
     runs-on: ubuntu-latest

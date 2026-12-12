@@ -120,6 +120,45 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
     }
 
     @Test
+    void userDetailHasRoleStatusAndRecentSessionsWithoutFeedbackOrAudio() throws Exception {
+        jdbc.update("update practice_sessions set feedback = 'NHAN-XET-AI', audio_key = 'khoa-ghi-am/x.webm' "
+                + "where user_id = ?", owner.getId());
+
+        MvcResult result = mvc.perform(get("/admin/analytics/users/" + owner.getId())
+                .header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("CANDIDATE"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].questionContent").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].industry").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].questionType").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].status").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].startedAt").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].feedback").doesNotExist())
+                .andExpect(jsonPath("$.recentSessions[0].audioUrl").doesNotExist())
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("NHAN-XET-AI", "khoa-ghi-am");
+    }
+
+    @Test
+    void userDetailReturnsAtMostTenRecentSessionsAndEmptyListWhenNone() throws Exception {
+        for (int i = 0; i < 11; i++) {
+            newSession(owner, PracticeSession.Status.SCORED);
+        }
+        mvc.perform(get("/admin/analytics/users/" + owner.getId()).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSessions").value(13))
+                .andExpect(jsonPath("$.recentSessions.length()").value(10));
+
+        mvc.perform(get("/admin/analytics/users/" + admin.getId()).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.totalSessions").value(0))
+                .andExpect(jsonPath("$.recentSessions.length()").value(0));
+    }
+
+    @Test
     void unknownUserGets404() throws Exception {
         mvc.perform(get("/admin/analytics/users/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isNotFound());

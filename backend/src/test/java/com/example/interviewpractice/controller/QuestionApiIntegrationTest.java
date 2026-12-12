@@ -159,6 +159,10 @@ class QuestionApiIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(delete("/admin/questions/" + id).header("Authorization", candidateToken))
                 .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/questions/" + id + "/restore").header("Authorization", candidateToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/questions/" + id + "/restore"))
+                .andExpect(status().isUnauthorized());
         assertEquals(1, count("id = ?", id));
     }
 
@@ -365,6 +369,31 @@ class QuestionApiIntegrationTest {
         assertEquals(1, jdbc.queryForObject(
                 "select count(*) from audit_logs where entity_id = ? and action = 'DELETE'", Long.class, id));
         mvc.perform(delete("/admin/questions/" + id).header("Authorization", adminToken))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void restoreBringsHiddenQuestionBackLogsOnceAndIsIdempotent() throws Exception {
+        UUID id = createAndGetId("Câu hỏi bật lại " + UUID.randomUUID());
+        jdbc.update("update questions set status = 'HIDDEN' where id = ?", id);
+        mvc.perform(get("/questions/" + id).header("Authorization", candidateToken))
+                .andExpect(status().isNotFound());
+
+        mvc.perform(post("/admin/questions/" + id + "/restore").header("Authorization", adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
+        mvc.perform(post("/admin/questions/" + id + "/restore").header("Authorization", adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACTIVE"));
+
+        mvc.perform(get("/questions/" + id).header("Authorization", candidateToken))
+                .andExpect(status().isOk());
+        assertEquals(1, jdbc.queryForObject(
+                "select count(*) from audit_logs where entity_id = ? and action = 'RESTORE'", Long.class, id));
+    }
+
+    @Test
+    void restoreUnknownQuestionIs404() throws Exception {
+        mvc.perform(post("/admin/questions/" + UUID.randomUUID() + "/restore")
+                        .header("Authorization", adminToken))
                 .andExpect(status().isNotFound());
     }
 

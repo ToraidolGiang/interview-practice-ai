@@ -71,4 +71,9 @@ public class AdminQuestionController {
     public void delete(@PathVariable UUID id, @AuthenticationPrincipal AuthUser admin) {
         adminQuestionService.delete(id, admin);
     }
+
+    @PostMapping("/{id}/restore")
+    public AdminQuestionDto restore(@PathVariable UUID id, @AuthenticationPrincipal AuthUser admin) {
+        return adminQuestionService.restore(id, admin);
+    }
 }

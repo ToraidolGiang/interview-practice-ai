@@ -14,6 +14,8 @@ FROM eclipse-temurin:21-jre
 RUN useradd --system --no-create-home app
 WORKDIR /app
 COPY --from=build /workspace/target/*.jar app.jar
+# Thư mục lưu audio khi AUDIO_STORAGE=local; tạo sẵn và giao cho user app để volume kế thừa quyền ghi
+RUN mkdir -p /app/data/audio && chown -R app /app/data
 USER app
 EXPOSE 8080
 # Render đặt PORT; chạy đúng 1 instance vì hàng đợi chấm nằm trong bộ nhớ (ADR-001)

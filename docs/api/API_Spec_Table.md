@@ -1,6 +1,6 @@
 # Bảng đặc tả API
 
-Sinh tự động từ `docs/api/openapi.yaml` (phiên bản 0.3.0); không sửa tay file này, hãy sửa OpenAPI rồi sinh lại.
+Sinh tự động từ `docs/api/openapi.yaml` (phiên bản 0.4.0); không sửa tay file này, hãy sửa OpenAPI rồi sinh lại.
 
 ## Quy ước chung
 
@@ -38,10 +38,10 @@ Trạng thái phiên: `CREATED` → `UPLOADED` → `PROCESSING` → `SCORED` | `
 | 20 | POST | `/admin/questions/{id}/restore` | Bật lại câu hỏi đã ẩn — chỉ ADMIN | ADMIN | UC8 | path id | 200 AdminQuestion | 401, 403, 404 |
 | 21 | GET | `/admin/users` | Danh sách người dùng — chỉ ADMIN | ADMIN | UC9 | query q; query status; query page; query size | 200 AdminUserPage | 400, 401, 403 |
 | 22 | PATCH | `/admin/users/{userId}/status` | Khoá hoặc mở khoá tài khoản — chỉ ADMIN | ADMIN | UC9 | path userId; body UserStatusRequest | 200 User | 400, 401, 403, 404, 409 |
-| 22a | GET | `/admin/roles` | Danh sách role và permission — cần permission roles.manage | roles.manage | RBAC | — | 200 RoleDetail[] | 401, 403 |
-| 22b | PUT | `/admin/users/{userId}/roles` | Đặt tập role của người dùng — cần permission roles.manage | roles.manage | RBAC | path userId; body UpdateUserRolesRequest | 200 UserRoles | 400, 401, 403, 404, 409 |
-| 23 | GET    | `/admin/analytics/overview`              | Dashboard tổng quan hoạt động người dùng — chỉ ADMIN (UC9)    | ADMIN             | UC9      | query from; query to                                                                                   | 200 AnalyticsOverview     | 401, 403                          |
-| 24 | GET    | `/admin/analytics/users/{userId}`        | Chi tiết hoạt động của một người dùng — chỉ ADMIN           | ADMIN             | UC9      | path userId                                                                                            | 200 UserActivity          | 401, 403, 404                     |
-| 25 | GET    | `/admin/analytics/export`                | Xuất báo cáo hoạt động dạng Excel/CSV — chỉ ADMIN             | ADMIN             | UC9      | query format; query from; query to                                                                     | 200 binary                | 401, 403                          |
+| 23 | GET | `/admin/roles` | Danh sách role và permission — cần permission roles.manage | roles.manage | RBAC | — | 200 RoleDetail[] | 401, 403 |
+| 24 | PUT | `/admin/users/{userId}/roles` | Đặt tập role của người dùng — cần permission roles.manage | roles.manage | RBAC | path userId; body UpdateUserRolesRequest | 200 UserRoles | 400, 401, 403, 404, 409 |
+| 25 | GET    | `/admin/analytics/overview`              | Dashboard tổng quan hoạt động người dùng — chỉ ADMIN (UC9)    | ADMIN             | UC9      | query from; query to                                                                                   | 200 AnalyticsOverview     | 401, 403                          |
+| 26 | GET    | `/admin/analytics/users/{userId}`        | Chi tiết hoạt động của một người dùng — chỉ ADMIN           | ADMIN             | UC9      | path userId                                                                                            | 200 UserActivity          | 401, 403, 404                     |
+| 27 | GET    | `/admin/analytics/export`                | Xuất báo cáo hoạt động dạng Excel/CSV — chỉ ADMIN             | ADMIN             | UC9      | query format; query from; query to                                                                     | 200 binary                | 401, 403                          |
 
-Tổng: 25 endpoint.
+Tổng: 27 endpoint.

@@ -1,0 +1,23 @@
+{
+  "retry": 3,
+  "backoff_seconds": [2, 4, 8],
+  "timeout_seconds": 60,
+  "concurrency": 2,
+  "prices": {},
+  "forbidden_phrases": [],
+  "bootstrap": {"n": 2000, "seed": 20261204},
+  "pilot": {"n": 5, "retry_allowance": 0.1},
+  "small_n": 30,
+  "review_top_n": 30,
+  "limits": {
+    "groq": {"tokens_per_minute": 8000, "requests_per_minute": null, "concurrency": 1},
+    "gemini": {"tokens_per_minute": null, "requests_per_minute": null, "concurrency": 1, "timeout_seconds": 120}
+  },
+  "limits_common": {
+    "chars_per_token": 3,
+    "est_output_tokens": {"grade": 2000, "check": 1000},
+    "retry_after_cap_seconds": 65,
+    "daily_retry_after_seconds": 600,
+    "daily_patterns": ["per day", "TPD", "RPD", "daily", "requests per day", "tokens per day"]
+  }
+}

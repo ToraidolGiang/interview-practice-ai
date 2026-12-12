@@ -58,6 +58,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/admin/users").hasAuthority(Permissions.USERS_READ)
                         .requestMatchers(HttpMethod.PATCH, "/admin/users/*/status")
                         .hasAuthority(Permissions.USERS_LOCK)
+                        .requestMatchers(HttpMethod.GET, "/admin/roles").hasAuthority(Permissions.ROLES_MANAGE)
+                        .requestMatchers(HttpMethod.PUT, "/admin/users/*/roles")
+                        .hasAuthority(Permissions.ROLES_MANAGE)
                         // Đường dẫn /admin/ chưa có quy tắc riêng: từ chối mặc định thay vì mở cho mọi người đã đăng nhập
                         .requestMatchers("/admin/**").denyAll()
                         .anyRequest().authenticated())

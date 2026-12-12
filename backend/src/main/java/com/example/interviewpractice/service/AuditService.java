@@ -24,11 +24,17 @@ public class AuditService {
     }
 
     public void record(UUID adminId, String action, String entityType, UUID entityId) {
+        record(adminId, action, entityType, entityId, null);
+    }
+
+    /** detail (tối đa 500 ký tự) mô tả thêm thay đổi, vd role trước/sau; null nếu không cần. */
+    public void record(UUID adminId, String action, String entityType, UUID entityId, String detail) {
         AuditLog log = new AuditLog();
         log.setAdmin(users.getReferenceById(adminId));
         log.setAction(action);
         log.setEntityType(entityType);
         log.setEntityId(entityId);
+        log.setDetail(detail);
         auditLogs.save(log);
     }
 }

@@ -23,7 +23,18 @@ Kết quả: **4/4 phiên `SCORED` liên tiếp, 0 lỗi, 0 `FAILED`** (yêu c�
 3. Độ trễ chấm 5–11 s với bài 46–57 s (đạt).
 
 ## AC-10: sửa transcript và chấm lại
-Chưa thực hiện: DB không có lượt chấm lại nào (số lượt `evaluation_attempts` = 4 = số phiên). Cần chạy: sửa transcript phiên d07cf324 hoặc 0cdf9701, chấm lại, so điểm CORRECTNESS trước/sau; thử hết hạn mức ngày.
+Kết quả: **đạt**. Thực hiện qua API trên tài khoản thử riêng (trình duyệt của người điều phối không đăng nhập tài khoản của Giang), dùng lại file ghi âm của phiên 0cdf9701 (câu HashMap), phiên mới 2338db72.
+
+| Lượt | Transcript | Điểm tổng | RELEVANCE | STRUCTURE | DEPTH | CORRECTNESS | Thời gian |
+|---|---|---|---|---|---|---|---|
+| 1 (chấm từ STT) | STT gốc | 48,8 | 3 | 2 | 3 | 3 | 14,2 s |
+| 2 (`/rescore`) | đã sửa đúng thuật ngữ | 83,8 | 5 | 5 | 4 | 4 | 8,1 s |
+
+- `api_usages` của phiên: STT 1 lượt, LLM 4 lượt (chấm + kiểm lỗi, rồi chấm lại + kiểm lỗi): chấm lại **không gọi lại STT**, đúng thiết kế.
+- `evaluation_attempts` có 2 dòng: chấm lại được tính vào hạn mức ngày.
+- Điểm mới bám theo transcript đã sửa (transcript lưu đúng nội dung mới).
+- Cùng một file ghi âm, lượt chấm đầu ra 48,8 còn phiên gốc của Giang ra 56,3: kết quả STT + LLM không hoàn toàn lặp lại giữa các lần chạy (độ lệch khoảng 7 điểm).
+- Thông báo hết hạn mức ngày (`DAILY_LIMIT_EXCEEDED`, 429): chưa thử trực tiếp để tránh đốt quota Groq; đã có test `EvaluationDailyLimitTest` và `RescoreIntegrationTest`.
 
 ## Model chốt
 `openai/gpt-oss-120b` trên Groq, chạy ổn 4/4 lần. Thử `responseSchema` và Gemini để so sánh: chưa làm (phụ thuộc quota, thuộc T31/T33).

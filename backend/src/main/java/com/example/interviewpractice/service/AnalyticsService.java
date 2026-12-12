@@ -50,12 +50,12 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsOverview overview(LocalDate from, LocalDate to) {
-        MapSqlParameterSource range = range(from, to);
-        long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users", Map.of(), Long.class);
+        MapSqlParameterSource range = range(from, to).addValue("system", SystemAccount.ID);
+        long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id <> :system", range, Long.class);
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS active, "
                 + "COUNT(*) FILTER (WHERE status = 'SCORED') AS scored, "
                 + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score "
-                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to", range);
+                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to AND user_id <> :system", range);
 
         long stt = 0;
         long llm = 0;
@@ -82,7 +82,7 @@ public class AnalyticsService {
     public UserActivity userActivity(UUID userId) {
         List<Map<String, Object>> users = jdbc.queryForList("SELECT full_name, email FROM users WHERE id = :id",
                 Map.of("id", userId));
-        if (users.isEmpty()) {
+        if (users.isEmpty() || SystemAccount.isSystem(userId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng");
         }
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, "
@@ -105,7 +105,8 @@ public class AnalyticsService {
                 + "COUNT(s.id) FILTER (WHERE s.status = 'SCORED') AS scored, "
                 + "AVG(s.total_score) FILTER (WHERE s.status = 'SCORED') AS avg_score, MAX(s.started_at) AS last_at "
                 + "FROM users u LEFT JOIN practice_sessions s ON s.user_id = u.id "
-                + "AND s.started_at >= :from AND s.started_at < :to GROUP BY u.id ORDER BY u.email", range(from, to),
+                + "AND s.started_at >= :from AND s.started_at < :to WHERE u.id <> :system GROUP BY u.id ORDER BY u.email",
+                range(from, to).addValue("system", SystemAccount.ID),
                 rs -> {
                     BigDecimal avg = round(rs.getBigDecimal("avg_score"));
                     Timestamp last = rs.getTimestamp("last_at");

@@ -96,11 +96,14 @@ public class AuthService {
                     "Tài khoản tạm khóa do đăng nhập sai quá " + MAX_FAILED_LOGINS + " lần, vui lòng thử lại sau "
                             + minutesCeil(secondsLeft) + " phút");
         }
-        // Tài khoản bị quản trị khóa (hoặc tài khoản hệ thống) không đăng nhập được
-        if (user.getStatus() != User.Status.ACTIVE
-                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             registerFailure(user, now);
             throw badCredentials();
+        }
+        // Chỉ báo khóa khi đã đúng mật khẩu, để sai mật khẩu không lộ tài khoản tồn tại; không cộng lần sai
+        if (user.getStatus() != User.Status.ACTIVE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED",
+                    "Tài khoản đã bị khóa, liên hệ quản trị viên");
         }
 
         user.setFailedLoginCount(0);

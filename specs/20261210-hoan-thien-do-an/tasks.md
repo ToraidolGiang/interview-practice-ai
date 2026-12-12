@@ -31,7 +31,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Kiểm: mỗi mục "đề xuất cắt" trong fr-matrix đã sửa ở đúng tài liệu
 
 ## Wave 2
-- [ ] T3 (G, S): merge nhánh 131 (Dockerfile) và 159 (`GoldSetRunner`).
+- [x] T3 (G, S): merge nhánh 131 (Dockerfile) và 159 (`GoldSetRunner`).
   - Files: `backend/Dockerfile`, `backend/.dockerignore`, `GoldSetRunner.java`
   - Đọc trước: `git log origin/main..` của 2 nhánh
   - Phụ thuộc: T1 · AC: AC-2 · UI: không · Ngân sách: ≤15
@@ -61,7 +61,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Phụ thuộc: T2 · AC: AC-5, 6, 7 · UI: có · Ngân sách: ≤30
   - Kiểm: mỗi route một dòng, có kết quả từng trạng thái
   - Lỗi backend: tạo issue nhãn `backend` ngay khi gặp (không gom đến cuối); Giang (T11) nhận dần.
-- [ ] T8 (G, S): PR hợp đồng.
+- [x] T8 (G, S): PR hợp đồng.
   - Files: `docs/api/openapi.yaml`
   - Đọc trước: `openapi.yaml:66,522,624-860`; design mục "Hợp đồng"; đề xuất PR #27 mục 3–5
   - Phụ thuộc: T1 (chỉ PR tài liệu `docs/api`; đọc thẳng nhánh PR #27, không chờ T4) · AC: AC-24..28, 31 · UI: không · Ngân sách: ≤20
@@ -78,7 +78,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Files: theo bảng lỗi, chỉ trong `M/service` luồng chấm và `M/exception`; không đụng `AuthService`, `AnalyticsService`, `AdminQuestionService`
   - Đọc trước: `EV/dot1-luong-chinh.md`; `docs/knowledge/flows/scoring.md`
   - Phụ thuộc: T6 (bắt đầu ngay); lỗi từ T7 làm tiếp khi có bảng · AC: AC-4, AC-5 · UI: không · Ngân sách: ≤30 · Test phạm vi: BE(lớp bị sửa)
-- [ ] T12 (G, S): test ma trận quyền.
+- [x] T12 (G, S): test ma trận quyền.
   - Files: `MT/AuthorizationIntegrationTest.java` (mới)
   - Đọc trước: `M/config/SecurityConfig.java:39-52`; `QuestionApiIntegrationTest`
   - Phụ thuộc: T1 · AC: AC-8 · UI: không · Ngân sách: ≤20 · Test phạm vi: BE(AuthorizationIntegrationTest)
@@ -117,7 +117,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Files: `M/service/AuthService.java`, `MT/.../AuthServiceTest.java`
   - Đọc trước: `AuthService.java:84-120`; design mục backend
   - Phụ thuộc: T8 · AC: AC-28 · UI: không · Ngân sách: ≤15 · Test phạm vi: BE(AuthServiceTest,AuthLoginConcurrencyTest)
-- [ ] T17 (G, S): loại tài khoản "Hệ thống" khỏi overview, CSV, chi tiết.
+- [x] T17 (G, S): loại tài khoản "Hệ thống" khỏi overview, CSV, chi tiết.
   - Files: `M/service/SystemAccount.java`, `AnalyticsService.java`, `MT/.../AdminAnalyticsIntegrationTest.java`
   - Đọc trước: `AnalyticsService.java:52-115`; `V2__seed_questions.sql:13-14`
   - Phụ thuộc: T1 · AC: AC-25, AC-32 · UI: không · Ngân sách: ≤15 · Test phạm vi: BE(AdminAnalyticsIntegrationTest)

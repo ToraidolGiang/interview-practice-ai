@@ -146,15 +146,25 @@ Trường hợp đặc biệt:
 
 Thông số bên dưới là **giá trị khởi đầu, cấu hình được**, dự kiến chỉnh sau khi có dữ liệu thật.
 
-**Tốc độ nói (WPM)** = số từ trong transcript / thời lượng ghi âm (phút). Từ tiếng Việt tính theo khoảng trắng.
+**Tốc độ nói (WPM)** = số từ trong transcript / thời lượng ghi âm (phút). Từ tiếng Việt tính theo khoảng trắng, tức là mỗi từ là một **âm tiết**, nên số này cao hơn "từ/phút" của tiếng Anh. Màn hình vẫn ghi "từ/phút" cho gọn.
 
 | WPM | `wpmScore` |
 |---|---|
-| 100-170 | 5 |
-| 80-99 hoặc 171-190 | 4 |
-| 60-79 hoặc 191-210 | 3 |
-| 40-59 hoặc 211-240 | 2 |
+| 140-230 | 5 |
+| 110-139 hoặc 231-260 | 4 |
+| 80-109 hoặc 261-290 | 3 |
+| 50-79 hoặc 291-320 | 2 |
 | ngoài các khoảng trên | 1 |
+
+Bằng chứng cho dải này (đối chiếu từ v1.0, dải cũ 100-170 mượn từ chuẩn tiếng Anh 130-160 từ/phút):
+
+| Bằng chứng | Nội dung | Mức tin cậy |
+|---|---|---|
+| Coupé và cộng sự 2019, Science Advances (qua nhmag.com/print/3727) | Tiếng Việt đọc văn bản khoảng 5,25 âm tiết/giây, tức khoảng 315/phút; nói tự nhiên chậm hơn đọc | Một nguồn |
+| Phiên ghi âm thật của người dùng (T6, đợt 1) | 4 phiên nói tự nhiên, WPM 175, 200, 203, 210; dải cũ luôn báo "Hơi nhanh" dù nội dung và nhịp nói bình thường | Quan sát nhỏ (4 mẫu, một người) |
+| Suy luận | Đặt 5 điểm quanh dải nói tự nhiên (140-230), mỗi bậc rộng 30 và đối xứng quanh 185 | Suy luận |
+
+Mức tin cậy chung: một nguồn cộng suy luận, chưa hiệu chỉnh bằng bộ dữ liệu chuẩn (mục 9). Dải này là giá trị khởi đầu, sẽ chỉnh khi có dữ liệu nhiều người nói.
 
 **Từ đệm**: `fillerRate` = số từ đệm trên 100 từ.
 
@@ -218,6 +228,8 @@ Rubric này là giả thuyết cần kiểm chứng (liên quan ticket DLPVXVTHA
 4. Chỉnh anchor, prompt, trọng số, thông số Delivery cho đến khi QWK đạt khoảng 0.6-0.7. Mỗi lần chỉnh tăng version.
 
 ## 10. Lịch sử thay đổi
+
+**Dải WPM mục 5** (thay dải 100-170 bằng 140-230, xem bằng chứng ở mục 5): không đổi `RUBRIC_VERSION` vì tiêu chí do LLM chấm, prompt và công thức không đổi; Delivery tính bằng code và `deliveryScore` lưu riêng theo từng kết quả. Điểm Delivery của các phiên chấm trước thay đổi này không so sánh trực tiếp với sau.
 
 **rubric-v1.1** (không đổi tiêu chí, trọng số, công thức):
 - `RELEVANCE`: mô tả đủ 5 mức, tách câu né tránh khỏi câu lạc đề, không xét đúng sai chuyên môn.

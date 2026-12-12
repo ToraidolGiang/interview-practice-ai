@@ -12,7 +12,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 # Đợt 0: gom việc dở
 
 ## Wave 1
-- [ ] T1 (G, M): ship 29 mục chưa commit ở checkout chính, tách 3 PR: code (Groq, LocalAudioStorage, Gemini/S3/Prompt/Rubric, yml); bộ đo (`scripts/eval`, `data/eval`, spec bộ đo); tài liệu (`docs/api`, `AGENTS.md`). Mục không giữ thì ghi lý do.
+- [ ] T1 (G, M): ship 29 mục chưa commit ở checkout chính, tách 3 PR theo thứ tự: (1) tài liệu (`docs/api`, `AGENTS.md`) làm TRƯỚC trong ngày đầu để mở khoá T8; (2) code (Groq, LocalAudioStorage, Gemini/S3/Prompt/Rubric, yml); (3) bộ đo (`scripts/eval`, `data/eval`, spec bộ đo). Mục không giữ thì ghi lý do.
   - Files: các mục chưa commit ở checkout chính (không phải worktree này)
   - Đọc trước: `facts.md:6-8`; `impact.md` mục "Điểm có thể xung đột"; `git diff --stat`
   - Phụ thuộc: — · AC: AC-1 · UI: không · Ngân sách: ≤30 tool-use
@@ -27,7 +27,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 - [ ] T5 (V, S): khớp tài liệu cam kết với kế hoạch theo `fr-matrix.md`: mục cắt ghi "đã cắt / hướng phát triển"; thêm FR khoá tài khoản (D8); sửa chỗ tài liệu mâu thuẫn nhau.
   - Files: `docs/business/*.docx` được nêu trong `fr-matrix.md`
   - Đọc trước: `specs/20261210-hoan-thien-do-an/fr-matrix.md`
-  - Phụ thuộc: — (Giang duyệt danh sách mục sửa) · AC: AC-21 · UI: không · Ngân sách: ≤25
+  - Phụ thuộc: — (làm theo `fr-matrix.md` đã duyệt ở cổng 2; Giang đối chiếu ở T39 và review PR) · AC: AC-21 · UI: không · Ngân sách: ≤25
   - Kiểm: mỗi mục "đề xuất cắt" trong fr-matrix đã sửa ở đúng tài liệu
 
 ## Wave 2
@@ -60,10 +60,11 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
   - Đọc trước: `F/App.jsx:24-52`; `F/api/client.js`
   - Phụ thuộc: T2 · AC: AC-5, 6, 7 · UI: có · Ngân sách: ≤30
   - Kiểm: mỗi route một dòng, có kết quả từng trạng thái
+  - Lỗi backend: tạo issue nhãn `backend` ngay khi gặp (không gom đến cuối); Giang (T11) nhận dần.
 - [ ] T8 (G, S): PR hợp đồng.
   - Files: `docs/api/openapi.yaml`
   - Đọc trước: `openapi.yaml:66,522,624-860`; design mục "Hợp đồng"; đề xuất PR #27 mục 3–5
-  - Phụ thuộc: T1, T4 · AC: AC-24..28, 31 · UI: không · Ngân sách: ≤20
+  - Phụ thuộc: T1 (chỉ PR tài liệu `docs/api`; đọc thẳng nhánh PR #27, không chờ T4) · AC: AC-24..28, 31 · UI: không · Ngân sách: ≤20
   - Test phạm vi: `cd frontend && node mock/build-mock-spec.mjs`
   - DoD: đủ endpoint và mã lỗi mới; bỏ `feedback/audio`
 
@@ -136,17 +137,17 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 - [ ] T20 (V, M): trang Người dùng (tìm, lọc, phân trang, khoá/mở có xác nhận).
   - Files: `F/pages/AdminUsersPage.jsx` + `.module.css`, `F/api/adminUsers.js`, `F/App.jsx`, `F/layouts/AdminLayout.jsx`
   - Đọc trước: `AdminQuestionsPage.jsx` (sau PR #23); `AdminLayout.jsx`; `ConfirmDialog.jsx`; `openapi.yaml` phần `/admin/users`
-  - Phụ thuộc: T2, T8 (làm với mock, không chờ backend; merge sau T18) · AC: AC-6, 24, 26, 27, 29 · UI: có · Ngân sách: ≤30 · Test phạm vi: FE
+  - Phụ thuộc: T2, T8 (làm với mock, không chờ backend; merge không cần theo thứ tự, trong cùng tuần với T18) · AC: AC-6, 24, 26, 27, 29 · UI: có · Ngân sách: ≤30 · Test phạm vi: FE
 - [ ] T21 (V, S): nút "Hiển thị lại"; thông báo tài khoản bị khoá ở đăng nhập.
   - Files: `F/pages/AdminQuestionsPage.jsx`, `F/api/adminQuestions.js`, `F/pages/LoginPage.jsx`
   - Đọc trước: `LoginPage.jsx:35-55`; `AdminQuestionsPage.jsx` (đoạn nút xoá)
-  - Phụ thuộc: T2, T8 (làm với mock; merge sau T15, T16) · AC: AC-28, AC-31 · UI: có · Ngân sách: ≤20 · Test phạm vi: FE
+  - Phụ thuộc: T2, T8 (làm với mock; merge không cần theo thứ tự, trong cùng tuần với T15, T16) · AC: AC-28, AC-31 · UI: có · Ngân sách: ≤20 · Test phạm vi: FE
 
 ## Wave 4
 - [ ] T22 (V, S): chi tiết người dùng.
   - Files: `F/pages/AdminUserDetail.jsx`, `AdminUsersPage.jsx`, `F/api/adminUsers.js`, `F/App.jsx`
   - Đọc trước: `F/components/Modal.jsx`; `openapi.yaml` phần `/admin/analytics/users/{userId}`
-  - Phụ thuộc: T8, T20 (làm với mock; merge sau T19) · AC: AC-25 · UI: có · Ngân sách: ≤25 · Test phạm vi: FE
+  - Phụ thuộc: T8, T20 (làm với mock; merge không cần theo thứ tự, trong cùng tuần với T19) · AC: AC-25 · UI: có · Ngân sách: ≤25 · Test phạm vi: FE
 
 **Cổng đợt 1b:** test AC-24..32 xanh; kịch bản AC-23 chạy trọn trên local, ghi `EV/dot1b-quan-tri.md`.
 
@@ -180,7 +181,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 - [ ] T27 (G, M): deploy bản chính thức; tạo admin trên database trống; tài khoản demo có phiên đã chấm.
   - Files: `EV/deploy.md`
   - Đọc trước: `docs/Trien_Khai.md`
-  - Phụ thuộc: cổng 1, cổng 1b, T24, T26 · AC: AC-11, 12, 13, 33 · UI: có · Ngân sách: ≤25
+  - Phụ thuộc: cổng 1, cổng 1b, T24 (T26 không chặn; deploy tay) · AC: AC-11, 12, 13, 33 · UI: có · Ngân sách: ≤25
   - Cấu hình: Auto-Deploy = Off cho cả 2 dịch vụ; xoá database thử (Giang đồng ý) rồi mới tạo database chính thức; ghi ngày hết hạn
   - Kiểm: máy ngoài làm AC-4; tải lại đường dẫn con; restart rồi dữ liệu và audio còn; phiên `PROCESSING` không treo; làm lại bước tạo admin không trùng
 - [ ] T28 (G, S, chỉ khi 2525 không đạt): gửi mail qua API HTTPS.
@@ -224,6 +225,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 - [ ] T35 (V, M): người dùng thử luồng thí sinh (#128) ngay sau cổng 1, trên bản deploy thử của T23 (deploy tay lại từ `main`) hoặc bản local; không chờ đợt 1b; không deploy trong buổi; dùng bản deploy thì dump database sau mỗi buổi.
   - Files: `docs/testing/ket-qua-nguoi-dung.md` (không ghi tên thật)
   - Phụ thuộc: cổng 1, T23, T32 · AC: AC-19 · UI: không · Ngân sách: ≤10
+  - Lỗi backend: tạo issue nhãn `backend` ngay khi gặp; Giang (T36) sửa dần, không chờ hết buổi thử.
 
 ## Wave 3
 - [ ] T36 (G backend, V frontend, M): sửa lỗi chặn luồng (#130) và thử lại; mỗi lỗi một PR kèm test tái hiện.

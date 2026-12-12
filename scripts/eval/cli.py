@@ -13,7 +13,7 @@ if str(HERE) not in sys.path:
 
 import json  # noqa: E402
 
-from evalkit import pacing, pilot, runner, safety, secrets, sync_check  # noqa: E402
+from evalkit import ablation, pacing, pilot, runner, safety, secrets, sync_check  # noqa: E402
 from evalkit.budget import CallBudget  # noqa: E402
 from evalkit.config import load_config  # noqa: E402
 from evalkit.output import report as report_mod  # noqa: E402
@@ -52,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
             p.add_argument("--repeat", type=int, default=1)
             p.add_argument("--refresh", action="store_true")
             p.add_argument("--limit", type=int, default=None, help="chỉ chạy N mẫu đầu (chạy thử)")
+            p.add_argument("--ablation", default=None, choices=list(ablation.MODES) + ["all"],
+                           help="ablation AC-17: direct=chấm thẳng, points=+đối chiếu ý, quote=+quote, check=+kiểm lỗi "
+                           "(= chạy đầy đủ), all=cả 4 (check trước để nạp cache, 3 cấu hình còn lại đọc cache). "
+                           "Kết quả vào <out-dir>/ablation/<cấu hình>; không đặt = chạy thường")
+            p.add_argument("--subset", type=int, default=None, help="chạy tập con N mẫu tất định, phân tầng theo loại "
+                           "câu (cùng tập cho mọi cấu hình); chọn N theo quota, không dùng chung với --limit")
             p.add_argument("--input", default=None, help="chấm file jsonl (vd bộ cấu tạo từ `synth`) thay cho gold; "
                            "kết quả/cache vào <out-dir>/%s để không đè kết quả gold" % report_mod.SYNTH_RUN_DIR)
     rp = sub.add_parser("report", help="Sinh report.md + CSV từ results/<provider>.jsonl đã có (không gọi API)")
@@ -123,6 +129,13 @@ def _synth(args, gold_path) -> int:
     return EXIT_OK
 
 
+def _ablation_modes(choice):
+    """Danh sách cấu hình cần chạy. 'all': check trước (đủ lượt gọi, nạp cache), rồi các cấu hình đọc cache."""
+    if choice == "all":
+        return [ablation.CHECK, ablation.QUOTE, ablation.POINTS, ablation.DIRECT]
+    return [choice]
+
+
 def _run_like(args, factory, env, sync, gold_path, env_path) -> int:
     known = []  # khóa đã nạp, dùng để che mọi dòng in ra
 
@@ -137,8 +150,9 @@ def _run_like(args, factory, env, sync, gold_path, env_path) -> int:
         return EXIT_ERROR
     names = [n.strip() for n in args.providers.split(",") if n.strip()]
     bad = [n for n in names if n not in secrets.PROVIDER_KEYS]
-    if not names or bad or (args.command == "run" and (args.repeat < 1 or (args.limit is not None and args.limit < 1))):
-        say("LỖI: tham số không hợp lệ (provider: %s; --repeat >= 1; --limit >= 1)." % ", ".join(secrets.PROVIDER_KEYS), err=True)
+    if not names or bad or (args.command == "run" and (args.repeat < 1 or (args.limit is not None and args.limit < 1)
+                                                  or (args.subset is not None and (args.subset < 1 or args.limit)))):
+        say("LỖI: tham số không hợp lệ (provider: %s; --repeat >= 1; --limit >= 1; --subset >= 1 và không đi cùng --limit)." % ", ".join(secrets.PROVIDER_KEYS), err=True)
         return EXIT_ERROR
 
     code = sync(out=lambda m: say(m, err=True))
@@ -170,6 +184,8 @@ def _run_like(args, factory, env, sync, gold_path, env_path) -> int:
             samples = pilot.select_pilot_samples(gold, cfg.pilot_n, cfg.bootstrap_seed)
         else:
             samples = gold[:args.limit] if args.limit else gold
+            if args.subset:
+                samples = ablation.select_subset(gold, args.subset, cfg.bootstrap_seed)
         max_calls = args.max_calls if args.max_calls is not None else len(samples) * len(names) * 4
         budget = CallBudget(max_calls)
         providers = factory(names, keys, budget, cfg, env)
@@ -178,8 +194,19 @@ def _run_like(args, factory, env, sync, gold_path, env_path) -> int:
             return pilot.run_pilot(samples, providers, out_dir, budget, cfg, len(gold),
                                    sum(1 for s in gold if s["question_type"] == "TECHNICAL"), known, say,
                                    pacers=pacers)
-        res = runner.run(samples, providers, out_dir, budget, cfg.concurrency, args.repeat, args.refresh, known,
-                         limits=cfg.limits, pacers=pacers)
+        modes = _ablation_modes(args.ablation)
+        if args.ablation or args.subset:
+            say("ablation: %d mẫu, cấu hình: %s; cận trên lượt HTTP mới khi cache trống (chưa tính thử lại, 4 cấu "
+                "hình dùng chung cache): %d; trần --max-calls: %s." % (
+                    len(samples), ", ".join(m or "thường" for m in modes),
+                    ablation.estimate_calls(samples, len(names)) * args.repeat, max_calls))
+        for mode in modes:
+            res = runner.run(samples, providers, out_dir, budget, cfg.concurrency, args.repeat, args.refresh, known,
+                             limits=cfg.limits, pacers=pacers, ablation=mode or ablation.DEFAULT_MODE)
+            if mode:
+                say("ablation %s: %s" % (mode, ablation.LABELS[mode]))
+            if res["exit_code"] != runner.EXIT_OK:
+                break
     except (OSError, ValueError) as e:
         say("LỖI vận hành: %s" % e, err=True)
         return EXIT_ERROR

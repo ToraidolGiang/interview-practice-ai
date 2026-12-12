@@ -16,12 +16,12 @@
 | `questions.write` | Tạo, sửa, xóa câu hỏi (`/admin/questions`) | | có |
 | `questions.restore` | Khôi phục câu hỏi (`POST /admin/questions/{id}/restore`) | | có |
 | `analytics.read` | Thống kê, xuất báo cáo (`/admin/analytics/**`) | | có |
-| `users.read` | Xem danh sách người dùng | | có |
-| `users.lock` | Khóa/mở khóa tài khoản | | có |
-| `roles.manage` | Gán/thu hồi role | | có |
+| `users.read` | Danh sách người dùng (`GET /admin/users`) | | có |
+| `users.lock` | Khóa/mở khóa tài khoản (`PATCH /admin/users/{userId}/status`) | | có |
+| `roles.manage` | Xem role và gán/thu hồi role (`GET /admin/roles`, `PUT /admin/users/{userId}/roles`) | | có |
 
-Hiện `/admin/**` chỉ kiểm 3 permission đầu có endpoint (`questions.write`, `questions.restore`,
-`analytics.read`). `users.read`, `users.lock`, `roles.manage` đã seed nhưng chưa có endpoint; `questions.read`
+Hiện `/admin/**` kiểm 6 permission, mỗi permission đều đã có endpoint (`questions.write`, `questions.restore`,
+`analytics.read`, `users.read`, `users.lock`, `roles.manage`); `questions.read`
 và `sessions.own` được nạp vào authority nhưng các endpoint thí sinh hiện chỉ yêu cầu đăng nhập, quyền sở hữu
 phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**` chưa có quy tắc riêng bị từ chối.
 
@@ -48,3 +48,23 @@ phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**`
 - Kiểm ở server; frontend ẩn nút chỉ để tiện dùng, không phải biện pháp bảo mật.
 - Kiểm theo permission, không theo tên role; mã quyền chỉ khai báo ở `Permissions`.
 - Quyền nạp từ CSDL mỗi request, không tin claim trong token.
+
+## Khóa/mở khóa người dùng (`PATCH /admin/users/{userId}/status`)
+- Khóa chính mình: 409 `CANNOT_LOCK_SELF`; khóa người có role `ADMIN` (theo `user_roles`): 409 `CANNOT_LOCK_ADMIN`.
+  Hai kiểm tra này chỉ áp dụng khi yêu cầu `LOCKED`; mở khóa không bị chặn.
+- Tài khoản "Hệ thống" không có trong danh sách và trả 404 khi thao tác.
+- Mỗi lần đổi thật ghi AuditLog `LOCK`/`UNLOCK` (entityType `USER`); khóa có hiệu lực ở request kế tiếp (401).
+
+## Quản lý vai trò (`roles.manage`)
+- `GET /admin/roles`: mọi role kèm permission của nó (ma trận quyền).
+- `PUT /admin/users/{userId}/roles` body `{"roleCodes": [...]}`: thay toàn bộ tập role của người dùng.
+  - 400 nếu `roleCodes` rỗng (người dùng phải còn ít nhất 1 role) hoặc có mã không tồn tại; 404 nếu người dùng
+    không có hoặc là tài khoản "Hệ thống"; 409 `CANNOT_REVOKE_OWN_ADMIN` nếu admin tự bỏ role `ADMIN` của mình.
+  - Đồng bộ cột cũ `users.role`: `ADMIN` nếu có role `ADMIN`, ngược lại `CANDIDATE` (role tuỳ biến tính là CANDIDATE).
+  - Audit (cột `audit_logs.detail`, migration V7): mỗi role thêm ghi `ASSIGN_ROLE`, mỗi role bỏ ghi `REVOKE_ROLE`,
+    entityType `ROLE_ASSIGNMENT`, entityId là người bị đổi, detail ghi role và tập role trước/sau. Tập không
+    đổi: 200, không ghi log. Thay đổi có hiệu lực ở request kế tiếp vì quyền nạp từ CSDL mỗi request.
+- Tạo role mới hoặc đổi permission của role vẫn làm bằng migration (chưa có API), xem mục dưới.
+
+## Lưu ý an toàn khi thêm role tuỳ biến
+`roles.manage` cho phép gán bất kỳ role nào (kể cả ADMIN) cho bất kỳ người dùng, gồm cả chính mình, trừ việc tự bỏ role ADMIN của mình. Hiện chỉ role ADMIN có `roles.manage` và `users.lock`, và chưa có API tạo role hay đổi permission của role (làm bằng migration), nên chưa thành lỗ hổng. Nếu sau này cho phép role tuỳ biến giữ `roles.manage`, phải bổ sung quy tắc: không được gán role có nhiều quyền hơn chính mình.

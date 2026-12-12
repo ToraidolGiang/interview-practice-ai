@@ -5,11 +5,13 @@ info:
     Đặc tả API cho hệ thống luyện phỏng vấn xin việc tích hợp AI (STT + LLM chấm điểm + TTS phản hồi).
     Viết dựa trên Design Class Diagram và Sequence Diagram trong docs/diagrams/, đối chiếu business rule trong
     docs/business/Dac_Ta_Use_Case.docx và rubric chấm điểm trong docs/business/Rubric_Cham_Diem.md.
+    Bản 0.4.0: thêm quản lý vai trò RBAC cho ADMIN (GET /admin/roles, PUT /admin/users/{userId}/roles), mã lỗi
+    CANNOT_REVOKE_OWN_ADMIN.
     Bản 0.3.0: thêm quản lý người dùng cho ADMIN (danh sách, khoá/mở khoá, chi tiết), bật lại câu hỏi đã ẩn,
     mã lỗi 403 ACCOUNT_DISABLED khi đăng nhập, bỏ endpoint feedback/audio (chưa có client TTS).
     Bản 0.2.0: chấm điểm bất đồng bộ (202 + polling), rubric đa chiều theo loại câu hỏi, đặt lại mật khẩu,
     phân trang, response lỗi chuẩn. Backend (Spring Boot) chưa được implement — spec này là nguồn tham chiếu để build controller/service/entity.
-  version: 0.3.0
+  version: 0.4.0
 servers:
   - url: /api
     description: Base path tương đối; domain chính thức chốt khi triển khai trên Render
@@ -27,6 +29,8 @@ tags:
     description: Quản lý ngân hàng câu hỏi (UC8, role ADMIN)
   - name: Admin - Users
     description: Danh sách, khoá và mở khoá tài khoản người dùng (role ADMIN)
+  - name: Admin - Roles
+    description: Xem role và permission, gán/thu hồi role của người dùng (permission roles.manage)
   - name: Admin - Analytics
     description: Theo dõi hoạt động người dùng (UC9, role ADMIN)
 
@@ -874,6 +878,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/roles:
+    get:
+      tags: [Admin - Roles]
+      summary: Danh sách role cùng permission của từng role — cần permission roles.manage
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Mọi role, sắp theo mã
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RoleDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Thiếu permission roles.manage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/{userId}/roles:
+    put:
+      tags: [Admin - Roles]
+      summary: Đặt tập role của người dùng — cần permission roles.manage
+      description: >
+        Thay toàn bộ tập role bằng `roleCodes` (ít nhất một role, mã trùng được gộp). Mỗi role được thêm ghi
+        AuditLog ASSIGN_ROLE, mỗi role bị bỏ ghi REVOKE_ROLE (entityType ROLE_ASSIGNMENT, entityId là userId,
+        detail ghi role và tập trước/sau). Tập không đổi thì trả 200, không ghi nhật ký. Cột `role` của User được
+        đồng bộ: ADMIN nếu có role ADMIN, ngược lại CANDIDATE. Quyền mới có hiệu lực ở request kế tiếp của người đó.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRolesRequest'
+      responses:
+        '200':
+          description: Role của người dùng sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRoles'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Thiếu permission roles.manage
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy người dùng hoặc là tài khoản "Hệ thống"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Admin tự bỏ role ADMIN của chính mình (code CANNOT_REVOKE_OWN_ADMIN)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/analytics/overview:
     get:
       tags: [Admin - Analytics]
@@ -1170,7 +1250,7 @@ components:
           description: >
             Mã lỗi nghiệp vụ, ví dụ UNAUTHORIZED, FORBIDDEN, NOT_FOUND, VALIDATION_ERROR, EMAIL_EXISTS,
             ACCOUNT_LOCKED (429: khoá tạm do sai mật khẩu), ACCOUNT_DISABLED (403: bị admin khoá), CANNOT_LOCK_SELF và
-            CANNOT_LOCK_ADMIN (409: đổi trạng thái người dùng), INVALID_TOKEN, SESSION_NOT_READY, SESSION_PROCESSING, SESSION_ALREADY_SCORED, DUPLICATE_QUESTION,
+            CANNOT_LOCK_ADMIN (409: đổi trạng thái người dùng), CANNOT_REVOKE_OWN_ADMIN (409: admin tự bỏ role ADMIN của mình), INVALID_TOKEN, SESSION_NOT_READY, SESSION_PROCESSING, SESSION_ALREADY_SCORED, DUPLICATE_QUESTION,
             TOO_MANY_PROCESSING (429: quá nhiều phiên đang chấm), DAILY_LIMIT_EXCEEDED (429: hết hạn mức chấm trong ngày),
             SERVICE_UNAVAILABLE (503: S3 lỗi hoặc hàng đợi chấm đầy), INTERNAL_ERROR
           example: VALIDATION_ERROR
@@ -1676,3 +1756,43 @@ components:
       properties:
         status:
           $ref: '#/components/schemas/UserStatus'
+    RoleDetail:
+      type: object
+      properties:
+        code:
+          type: string
+          example: ADMIN
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                example: users.read
+              description:
+                type: string
+    UpdateUserRolesRequest:
+      type: object
+      required: [roleCodes]
+      properties:
+        roleCodes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+          description: Mã role có trong GET /admin/roles
+    UserRoles:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/Role'
+        roleCodes:
+          type: array
+          items:
+            type: string

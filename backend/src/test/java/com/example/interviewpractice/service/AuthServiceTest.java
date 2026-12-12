@@ -168,10 +168,24 @@ class AuthServiceTest {
     }
 
     @Test
-    void adminLockedAccountCannotLogInEvenWithCorrectPassword() {
+    void adminLockedAccountWithCorrectPasswordGetsForbiddenAccountDisabled() {
         user.setStatus(User.Status.LOCKED);
 
-        assertEquals(HttpStatus.UNAUTHORIZED, failLogin(PASSWORD).getStatus());
+        ApiException e = failLogin(PASSWORD);
+
+        assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+        assertEquals("ACCOUNT_DISABLED", e.getCode());
+        assertEquals(0, user.getFailedLoginCount());
+    }
+
+    @Test
+    void adminLockedAccountWithWrongPasswordGetsUnauthorizedLikeNormalAccount() {
+        user.setStatus(User.Status.LOCKED);
+
+        ApiException e = failLogin("sai-mat-khau");
+
+        assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
+        assertEquals("UNAUTHORIZED", e.getCode());
     }
 
     @Test

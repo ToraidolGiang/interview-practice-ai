@@ -1,0 +1,44 @@
+# Chạy backend + Postgres cục bộ: docker compose up --build
+# Giá trị bí mật lấy từ file .env (sao chép từ .env.example). Không ghi khóa thật vào file này.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: interview
+      POSTGRES_USER: postgres
+      # Mật khẩu giả chỉ cho dev cục bộ; đặt POSTGRES_PASSWORD trong .env để đổi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres-dev-only}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d interview"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/interview?user=postgres&password=${POSTGRES_PASSWORD:-postgres-dev-only}
+      JWT_SECRET: ${JWT_SECRET:?Cần đặt JWT_SECRET trong .env}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      FPT_AI_API_KEY: ${FPT_AI_API_KEY:-}
+      # Dùng lưu trữ cục bộ nên không cần AWS; để trống
+      AUDIO_STORAGE: local
+      AUDIO_LOCAL_DIR: /app/data/audio
+      AWS_ACCESS_KEY_ID: ""
+      AWS_SECRET_ACCESS_KEY: ""
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:5173}
+    volumes:
+      - audio:/app/data/audio
+
+volumes:
+  pgdata:
+  audio:

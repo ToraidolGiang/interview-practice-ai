@@ -1,0 +1,55 @@
+name: CD
+
+# CI và CD nằm ở hai file nên không dùng "needs" được.
+# Thay vào đó CD chạy khi workflow "CI" kết thúc trên nhánh main,
+# và job bên dưới chỉ chạy nếu CI thành công.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-backend
+
+jobs:
+  push-backend-image:
+    # Điều kiện thể hiện "needs CI": chỉ đẩy image khi CI xanh
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      # Lấy đúng commit mà CI vừa kiểm tra, không phải đầu nhánh main hiện tại
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Đăng nhập GHCR bằng GITHUB_TOKEN
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sinh tag cho image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          # metadata-action tự chuyển tên image sang chữ thường
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest
+            type=sha,prefix=sha-,format=short
+
+      - name: Build và đẩy image backend
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

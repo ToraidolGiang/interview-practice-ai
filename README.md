@@ -1,5 +1,8 @@
 # Interview Practice AI
 
+[![CI](https://github.com/ToraidolGiang/interview-practice-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ToraidolGiang/interview-practice-ai/actions/workflows/ci.yml)
+[![CD](https://github.com/ToraidolGiang/interview-practice-ai/actions/workflows/cd.yml/badge.svg)](https://github.com/ToraidolGiang/interview-practice-ai/actions/workflows/cd.yml)
+
 Nền tảng luyện phỏng vấn xin việc tích hợp AI (tiếng Việt là ngôn ngữ chính, mở rộng tiếng Anh ở giai đoạn sau).
 
 ## Tech Stack
@@ -71,3 +74,22 @@ npm install
 npm run dev
 ```
 
+
+## Chạy bằng Docker Compose
+
+Dựng backend và PostgreSQL bằng một lệnh (cần Docker):
+
+```bash
+cp .env.example .env   # điền JWT_SECRET (bắt buộc) và khóa AI nếu cần; không commit .env
+docker compose up --build
+```
+
+Backend chạy ở `http://localhost:8080/api`. Audio lưu cục bộ (`AUDIO_STORAGE=local`) trong volume `audio`, dữ liệu DB trong volume `pgdata`. `DATABASE_URL` do compose tự đặt trỏ tới dịch vụ `db`. Dừng và xóa dữ liệu: `docker compose down -v`.
+
+## CI/CD
+
+- **CI** (`.github/workflows/ci.yml`): chạy khi push lên `main` và với mọi Pull Request; build + test backend (Maven, Postgres), lint + build frontend.
+- **CD** (`.github/workflows/cd.yml`): chạy sau khi CI kết thúc trên nhánh `main`; chỉ khi CI thành công mới build Docker image backend và đẩy lên GitHub Container Registry với tag `latest` và `sha-<7 ký tự commit>`.
+- Image: `ghcr.io/toraidolgiang/interview-practice-ai-backend`. CD dùng `GITHUB_TOKEN` có sẵn, không cần secret thêm.
+
+Luồng: push/PR → CI (build, test) → merge vào `main` và CI xanh → CD đẩy image lên GHCR.

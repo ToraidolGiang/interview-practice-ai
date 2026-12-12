@@ -1331,7 +1331,7 @@ components:
         offTopic: false
         injectionSuspected: false
         rubricVersion: rubric-v1.0
-        promptVersion: prompt-v2
+        promptVersion: prompt-v3
         modelVersion: gemini-flash
         feedbackText: Bạn nên bổ sung kết quả đo được ở cuối câu trả lời.
     FieldError:

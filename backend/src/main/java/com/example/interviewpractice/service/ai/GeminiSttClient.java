@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -27,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
  * GEMINI_STT_MODEL để dự phòng) vẫn dùng prompt yêu cầu phiên âm nguyên văn.
  */
 @Component
+@ConditionalOnProperty(name = "ai.provider", havingValue = "gemini", matchIfMissing = true)
 public class GeminiSttClient implements SttClient {
 
     static final String PROMPT = "Hãy phiên âm NGUYÊN VĂN đoạn ghi âm tiếng Việt này. Giữ nguyên các từ đệm như "

@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -28,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
  * hay nội dung phản hồi.
  */
 @Component
+@ConditionalOnProperty(name = "ai.provider", havingValue = "gemini", matchIfMissing = true)
 public class GeminiKnowledgeErrorDetector implements KnowledgeErrorDetector {
 
     /** Số lỗi tối đa nhận về; lỗi thừa bị bỏ để một phản hồi bất thường không làm điểm sụt không giới hạn. */
@@ -94,7 +96,7 @@ public class GeminiKnowledgeErrorDetector implements KnowledgeErrorDetector {
             if (!text.isString()) {
                 throw new LlmException(LlmException.LLM_ERROR, "Phản hồi kiểm lỗi không có nội dung");
             }
-            return parse(text.asString());
+            return parse(jsonMapper, text.asString());
         } catch (RestClientException e) {
             throw new LlmException(LlmException.LLM_ERROR, "Gọi Gemini kiểm lỗi thất bại", e);
         } catch (JacksonException e) {
@@ -104,7 +106,7 @@ public class GeminiKnowledgeErrorDetector implements KnowledgeErrorDetector {
         }
     }
 
-    private List<KnowledgeError> parse(String json) {
+    static List<KnowledgeError> parse(JsonMapper jsonMapper, String json) {
         JsonNode root = jsonMapper.readTree(json);
         JsonNode errors = root.path("errors");
         if (!errors.isArray()) {

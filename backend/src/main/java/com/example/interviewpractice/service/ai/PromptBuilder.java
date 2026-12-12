@@ -49,7 +49,8 @@ public class PromptBuilder {
             Chỉ ghi COVERED khi bạn có thể chỉ ra đoạn transcript nêu đúng ý đó. \
             Điểm CORRECTNESS vẫn phải có, nhưng hệ thống sẽ tính lại từ points.
             Đặt offTopic=true nếu câu trả lời lạc đề hoàn toàn. Không tự tính hay trả tổng điểm.
-            Viết feedbackText (nhận xét ngắn gọn, bằng tiếng Việt) và sampleAnswer (câu trả lời mẫu ngắn).
+            Viết feedbackText (nhận xét ngắn gọn, bằng tiếng Việt).
+            Viết sampleAnswer: câu trả lời mẫu để thí sinh học theo, ngôi thứ nhất, tiếng Việt, khoảng 80 đến 150 từ. \n            Câu mẫu phải đạt điểm 5 ở MỌI tiêu chí của loại câu hỏi này: đi đúng cấu trúc đã nêu ở STRUCTURE, có ví dụ \n            và số liệu minh họa cụ thể (được phép là ví dụ giả định hợp lý), và khắc phục đúng những điểm yếu bạn \n            nêu trong feedbackText. Câu TECHNICAL có đáp án tham chiếu thì phải bao phủ đủ MỌI ý tham chiếu, mỗi ý \n            giải thích ngắn gọn kèm ví dụ ngắn. Không chép lại câu trả lời của thí sinh, không trả lời chung chung.
             Chỉ trả về JSON đúng schema được yêu cầu.""".formatted(RubricConfig.RUBRIC_VERSION);
 
     /** Dựng request chấm cho một phiên; referenceAnswer có thể null (câu hỏi không phải TECHNICAL). */

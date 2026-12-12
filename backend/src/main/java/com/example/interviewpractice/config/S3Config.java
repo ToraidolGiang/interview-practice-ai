@@ -16,7 +16,8 @@ import software.amazon.awssdk.services.s3.S3Client;
  * Đồng thời đăng ký các nhóm cấu hình nền tảng (AI, audio, AWS).
  */
 @Configuration
-@EnableConfigurationProperties({AiProperties.class, AudioProperties.class, AwsProperties.class})
+@EnableConfigurationProperties({AiProperties.class, AudioProperties.class, AwsProperties.class, GroqProperties.class,
+        KnowledgeCheckProperties.class})
 public class S3Config {
 
     @Bean

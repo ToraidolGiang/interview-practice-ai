@@ -43,3 +43,6 @@ frontend/mock/.generated/
 __pycache__/
 .claude/learning/
 .claude/agent-memory-local/
+
+# Audio lưu cục bộ khi AUDIO_STORAGE=local
+backend/data/audio/

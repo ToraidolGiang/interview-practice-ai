@@ -12,7 +12,7 @@ Hàng việc của V theo thứ tự: T2 → T20, T21 (mock theo T8) → T22 →
 # Đợt 0: gom việc dở
 
 ## Wave 1
-- [ ] T1 (G, M): ship 29 mục chưa commit ở checkout chính, tách 3 PR theo thứ tự: (1) tài liệu (`docs/api`, `AGENTS.md`) làm TRƯỚC trong ngày đầu để mở khoá T8; (2) code (Groq, LocalAudioStorage, Gemini/S3/Prompt/Rubric, yml); (3) bộ đo (`scripts/eval`, `data/eval`, spec bộ đo). Mục không giữ thì ghi lý do.
+- [x] T1 (G, M): ship 29 mục chưa commit ở checkout chính, tách 3 PR theo thứ tự: (1) tài liệu (`docs/api`, `AGENTS.md`) làm TRƯỚC trong ngày đầu để mở khoá T8; (2) code (Groq, LocalAudioStorage, Gemini/S3/Prompt/Rubric, yml); (3) bộ đo (`scripts/eval`, `data/eval`, spec bộ đo). Mục không giữ thì ghi lý do.
   - Files: các mục chưa commit ở checkout chính (không phải worktree này)
   - Đọc trước: `facts.md:6-8`; `impact.md` mục "Điểm có thể xung đột"; `git diff --stat`
   - Phụ thuộc: — · AC: AC-1 · UI: không · Ngân sách: ≤30 tool-use

@@ -34,4 +34,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where lower(u.email) = :email")
     Optional<User> findByEmailForUpdate(@Param("email") String email);
+
+    // Khoá dòng theo id để đổi trạng thái/role không ghi đè nhau và không đua với đăng nhập
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from User u where u.id = :id")
+    Optional<User> findByIdForUpdate(@Param("id") UUID id);
 }

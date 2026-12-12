@@ -166,6 +166,35 @@
 					</execution>
 				</executions>
 			</plugin>
+			<!-- Do do phu test. Phien ban 0.8.16 = ban release moi nhat tren Maven Central
+				(repo.maven.apache.org/maven2/org/jacoco/jacoco-maven-plugin/maven-metadata.xml), ho tro Java 21.
+				Chi bao cao, chua dat nguong bat buoc (khong co goal check): nguong se dat sau khi do duoc so that tren CI. -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.16</version>
+				<configuration>
+					<excludes>
+						<!-- Chi co ham main khoi dong Spring, khong co logic de kiem -->
+						<exclude>com/example/interviewpractice/BackendApplication.class</exclude>
+					</excludes>
+				</configuration>
+				<executions>
+					<execution>
+						<id>prepare-agent</id>
+						<goals>
+							<goal>prepare-agent</goal>
+						</goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>report</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
 		</plugins>
 	</build>
 

@@ -10,7 +10,8 @@ const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tab
  * Escape hoặc nút đóng gọi onClose (bỏ qua khi busy); bấm nền không đóng để khỏi mất nội dung đang nhập.
  * Focus vào trường đầu tiên khi mở, Tab xoay vòng trong hộp, trả focus về phần tử trước đó khi đóng.
  */
-export default function Modal({ title, subtitle, busy = false, onClose, children }) {
+// placement: "center" (mặc định, hộp giữa màn) | "right" (ngăn trượt bám mép phải, cao hết màn)
+export default function Modal({ title, subtitle, busy = false, placement = 'center', onClose, children }) {
   const dialogRef = useRef(null)
   const closeHandler = useRef(onClose)
   const busyRef = useRef(busy)
@@ -62,10 +63,10 @@ export default function Modal({ title, subtitle, busy = false, onClose, children
   }
 
   return (
-    <div className={styles.backdrop} onKeyDown={onKeyDown}>
+    <div className={`${styles.backdrop} ${placement === 'right' ? styles.backdropRight : ''}`} onKeyDown={onKeyDown}>
       <div
         ref={dialogRef}
-        className={styles.dialog}
+        className={`${styles.dialog} ${placement === 'right' ? styles.dialogRight : ''}`}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"

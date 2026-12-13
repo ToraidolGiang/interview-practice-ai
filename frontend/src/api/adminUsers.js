@@ -18,3 +18,8 @@ export function listAdminUsers(params) {
 export function updateUserStatus(userId, status) {
   return request(`/admin/users/${encodeURIComponent(userId)}/status`, { method: 'PATCH', body: { status } })
 }
+
+// Chi tiết hoạt động (UC9): số liệu + tối đa 10 phiên gần nhất, không có feedback/audioUrl. 404 nếu là tài khoản "Hệ thống"
+export function getUserActivity(userId) {
+  return request(`/admin/analytics/users/${encodeURIComponent(userId)}`)
+}

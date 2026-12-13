@@ -5,6 +5,23 @@
   color: var(--text-strong);
 }
 
+/* Tên mở ngăn chi tiết: trông như chữ thường, gạch chân khi trỏ */
+.nameBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nameBtn:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
 .email {
   overflow-wrap: anywhere;
 }

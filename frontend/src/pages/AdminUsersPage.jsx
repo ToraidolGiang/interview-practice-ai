@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { listAdminUsers, updateUserStatus } from '../api/adminUsers'
 import { useAuth } from '../auth/AuthContext'
 import Breadcrumb from '../components/Breadcrumb'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import Pagination from '../components/Pagination'
+import AdminUserDetail from './AdminUserDetail'
 import { apiErrorMessage } from '../constants/scoring'
 // Dùng chung bố cục bảng, bộ lọc, thẻ di động với trang Quản lý câu hỏi; file riêng chỉ chứa phần khác
 import base from './AdminQuestionsPage.module.css'
@@ -36,6 +37,14 @@ export default function AdminUsersPage() {
   const [result, setResult] = useState({ key: null, data: null, error: null })
   const [target, setTarget] = useState(null) // { user, next: 'LOCKED' | 'ACTIVE' }
   const [notice, setNotice] = useState(null)
+  const [detailId, setDetailId] = useState(null)
+  // Ổn định để effect tải chi tiết không chạy lại mỗi lần trang render
+  const closeDetail = useCallback(() => setDetailId(null), [])
+  const detailGone = useCallback(() => {
+    setDetailId(null)
+    setNotice(null)
+    setReloadKey((k) => k + 1)
+  }, [])
 
   const key = `${status}|${query}|${page}|${reloadKey}`
 
@@ -166,7 +175,16 @@ export default function AdminUsersPage() {
               </thead>
               <tbody>
                 {data.content.map((u) => (
-                  <UserRow key={u.id} user={u} isSelf={u.id === me?.id} onAsk={ask} />
+                  <UserRow
+                    key={u.id}
+                    user={u}
+                    isSelf={u.id === me?.id}
+                    onAsk={ask}
+                    onOpen={() => {
+                      setNotice(null)
+                      setDetailId(u.id)
+                    }}
+                  />
                 ))}
               </tbody>
             </table>
@@ -189,6 +207,18 @@ export default function AdminUsersPage() {
         Không khoá được tài khoản quản trị viên hay chính mình.
       </p>
 
+      {detailId && (
+        <AdminUserDetail
+          userId={detailId}
+          isSelf={detailId === me?.id}
+          reloadKey={reloadKey}
+          onAsk={ask}
+          onClose={closeDetail}
+          onGone={detailGone}
+        />
+      )}
+
+      {/* Sau ngăn chi tiết trong DOM để hộp xác nhận nằm trên ngăn khi mở từ đó */}
       {target && (
         <StatusDialog
           target={target}
@@ -208,17 +238,22 @@ export default function AdminUsersPage() {
   )
 }
 
-function UserRow({ user: u, isSelf, onAsk }) {
+function UserRow({ user: u, isSelf, onAsk, onOpen }) {
   const locked = u.status === 'LOCKED'
   // Backend chặn khoá admin và tự khoá (409); ẩn nút cho đỡ bấm nhầm, nhưng admin bị khoá vẫn mở được
   const canLock = !locked && u.role !== 'ADMIN' && !isSelf
   return (
     <tr>
       <td data-label="Người dùng" className={styles.userCell}>
-        <span className={base.contentText}>
+        <button
+          type="button"
+          className={`${base.contentText} ${styles.nameBtn}`}
+          onClick={onOpen}
+          aria-label={`Xem chi tiết ${u.fullName}`}
+        >
           {u.fullName}
           {isSelf && <span className={styles.self}> (bạn)</span>}
-        </span>
+        </button>
         <span className={`${base.meta} ${styles.email}`}>{u.email}</span>
       </td>
       <td data-label="Vai trò">

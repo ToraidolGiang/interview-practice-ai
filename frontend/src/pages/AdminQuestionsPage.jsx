@@ -3,6 +3,7 @@ import {
   createAdminQuestion,
   deleteAdminQuestion,
   listAdminQuestions,
+  restoreAdminQuestion,
   updateAdminQuestion,
 } from '../api/adminQuestions'
 import Breadcrumb from '../components/Breadcrumb'
@@ -59,6 +60,8 @@ export default function AdminQuestionsPage() {
   const [form, setForm] = useState(null) // null = đóng; { id, values } = đang thêm (id null) / sửa
   const [toDelete, setToDelete] = useState(null)
   const [notice, setNotice] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const [restoringId, setRestoringId] = useState(null)
 
   const key = `${status}|${keyword}|${page}|${reloadKey}`
 
@@ -94,6 +97,7 @@ export default function AdminQuestionsPage() {
 
   function openForm(question) {
     setNotice(null)
+    setActionError(null)
     setForm(
       question
         ? {
@@ -112,6 +116,23 @@ export default function AdminQuestionsPage() {
     )
   }
 
+  // Không cần hộp xác nhận: thao tác không phá dữ liệu và ẩn lại được bằng nút Xoá
+  async function restore(question) {
+    if (restoringId !== null) return
+    setNotice(null)
+    setActionError(null)
+    setRestoringId(question.id)
+    try {
+      await restoreAdminQuestion(question.id)
+      setNotice('Đã hiển thị lại câu hỏi trong danh sách luyện tập.')
+    } catch (err) {
+      setActionError(writeErrorMessage(err))
+    } finally {
+      setRestoringId(null)
+      setReloadKey((k) => k + 1)
+    }
+  }
+
   function onSaved(message) {
     setForm(null)
     setNotice(message)
@@ -124,7 +145,7 @@ export default function AdminQuestionsPage() {
       <div className={styles.titleRow}>
         <div>
           <h1 className="page-title">Quản lý câu hỏi</h1>
-          <p className="page-sub">Thêm, sửa và xoá câu hỏi trong ngân hàng.</p>
+          <p className="page-sub">Thêm, sửa, xoá và hiển thị lại câu hỏi trong ngân hàng.</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => openForm(null)}>
           <Icon name="plus" size={14} />
@@ -146,6 +167,11 @@ export default function AdminQuestionsPage() {
       {notice && (
         <p role="status" className={`alert alert-success ${styles.alert}`}>
           {notice}
+        </p>
+      )}
+      {actionError && (
+        <p role="alert" className={`alert ${styles.alert}`}>
+          {actionError}
         </p>
       )}
 
@@ -249,16 +275,29 @@ export default function AdminQuestionsPage() {
                       <button type="button" className={styles.link} onClick={() => openForm(q)}>
                         Sửa
                       </button>
-                      <button
-                        type="button"
-                        className={`${styles.link} ${styles.linkDanger}`}
-                        onClick={() => {
-                          setNotice(null)
-                          setToDelete(q)
-                        }}
-                      >
-                        Xoá
-                      </button>
+                      {q.status === 'HIDDEN' ? (
+                        <button
+                          type="button"
+                          className={styles.link}
+                          disabled={restoringId !== null}
+                          aria-busy={restoringId === q.id}
+                          onClick={() => restore(q)}
+                        >
+                          {restoringId === q.id ? 'Đang bật...' : 'Hiển thị lại'}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          className={`${styles.link} ${styles.linkDanger}`}
+                          onClick={() => {
+                            setNotice(null)
+                            setActionError(null)
+                            setToDelete(q)
+                          }}
+                        >
+                          Xoá
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -280,7 +319,8 @@ export default function AdminQuestionsPage() {
       <p className={styles.footNote}>
         <Icon name="info" size={14} />
         Câu hỏi đã được dùng trong lịch sử luyện tập chỉ bị ẩn khỏi danh sách luyện tập, không xoá vĩnh viễn, để giữ
-        nguyên kết quả cũ. Chỉ câu hỏi chưa có lượt luyện mới bị xoá hẳn.
+        nguyên kết quả cũ, và có thể bấm “Hiển thị lại” để thí sinh chọn được lần nữa. Chỉ câu hỏi chưa có lượt luyện mới bị
+        xoá hẳn.
       </p>
 
       {toDelete && (

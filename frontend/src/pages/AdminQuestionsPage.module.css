@@ -164,8 +164,13 @@
   cursor: pointer;
 }
 
-.link:hover {
+.link:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.link:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .linkDanger {

@@ -3,10 +3,12 @@ package com.example.interviewpractice.service;
 import java.time.Clock;
 import java.time.Instant;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.interviewpractice.config.AiProperties;
+import com.example.interviewpractice.config.GroqProperties;
 import com.example.interviewpractice.entity.ScoreCriterion;
 import com.example.interviewpractice.entity.ScoreError;
 import com.example.interviewpractice.entity.ScorePoint;
@@ -29,13 +31,17 @@ public class ScoreResultWriter {
     private final ScoreResultRepository results;
     private final PracticeSessionRepository sessions;
     private final AiProperties ai;
+    private final GroqProperties groq;
+    private final String provider;
     private final Clock clock;
 
     public ScoreResultWriter(ScoreResultRepository results, PracticeSessionRepository sessions, AiProperties ai,
-            Clock clock) {
+            GroqProperties groq, @Value("${ai.provider:gemini}") String provider, Clock clock) {
         this.results = results;
         this.sessions = sessions;
         this.ai = ai;
+        this.groq = groq;
+        this.provider = provider;
         this.clock = clock;
     }
 
@@ -62,7 +68,8 @@ public class ScoreResultWriter {
         result.setSampleAnswer(answer.sampleAnswer());
         result.setRubricVersion(RubricConfig.RUBRIC_VERSION);
         result.setPromptVersion(RubricConfig.PROMPT_VERSION);
-        result.setModelVersion(ai.gemini().llmModel());
+        // Ghi đúng model của nhà cung cấp đang dùng để truy vết chất lượng theo model
+        result.setModelVersion("groq".equals(provider) ? groq.llmModel() : ai.gemini().llmModel());
 
         for (CriterionScore c : answer.criteria()) {
             ScoreCriterion criterion = new ScoreCriterion();

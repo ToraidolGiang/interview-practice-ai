@@ -1,0 +1,31 @@
+﻿question_id,"ý (index, từ 1)",nội dung ý trong reference_answer,n cặp verdict,n bất đồng,tỷ lệ bất đồng
+a92fddee-cae8-56ac-bdda-c5d703097349,1,"Virtual DOM là bản biểu diễn nhẹ của DOM thật dưới dạng object JavaScript, lưu trong bộ nhớ",6,4,0.667
+69a10b4b-859b-5222-8ad1-47c31c95e29c,2,"Tài nguyên được định danh bằng URL, biểu diễn thường là JSON",6,2,0.333
+a92fddee-cae8-56ac-bdda-c5d703097349,5,Giúp lập trình viên viết UI theo kiểu khai báo mà vẫn đạt hiệu năng tốt,6,2,0.333
+dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc,1,"Nên tạo cho cột thường dùng trong WHERE, JOIN, ORDER BY trên bảng lớn",6,2,0.333
+dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc,4,"Làm chậm INSERT, UPDATE, DELETE vì phải cập nhật index",6,2,0.333
+22aebe4f-a65c-5eb1-844e-7031f83dadd6,1,"Overfitting là khi mô hình học quá khớp dữ liệu huấn luyện, kể cả nhiễu, nên dự đoán kém trên dữ liệu mới",6,1,0.167
+22aebe4f-a65c-5eb1-844e-7031f83dadd6,3,"Khắc phục bằng thêm dữ liệu, đơn giản hoá mô hình, chọn bớt đặc trưng",6,1,0.167
+28721e7a-b0fb-5c4f-bf85-e25c06df979c,1,A ánh xạ tên miền tới địa chỉ IPv4 (AAAA cho IPv6),6,1,0.167
+a92fddee-cae8-56ac-bdda-c5d703097349,3,"Khi state thay đổi, React tạo cây Virtual DOM mới và so sánh (diffing) với cây cũ",6,1,0.167
+a92fddee-cae8-56ac-bdda-c5d703097349,4,Chỉ những thay đổi cần thiết được áp vào DOM thật theo lô,6,1,0.167
+ccb3648c-acea-5ec2-a05f-f8b1bba05061,1,"useEffect dùng để chạy side effect sau khi render: gọi API, đăng ký sự kiện, đồng bộ với hệ thống bên ngoài",6,1,0.167
+ccb3648c-acea-5ec2-a05f-f8b1bba05061,3,Có dependency: chạy lại khi một giá trị trong mảng thay đổi; phải khai báo đủ các giá trị được dùng,6,1,0.167
+22aebe4f-a65c-5eb1-844e-7031f83dadd6,2,Phát hiện khi sai số trên tập train thấp nhưng trên tập validation cao,6,0,0.000
+22aebe4f-a65c-5eb1-844e-7031f83dadd6,4,"Dùng regularization (L1, L2, dropout), early stopping",6,0,0.000
+22aebe4f-a65c-5eb1-844e-7031f83dadd6,5,Dùng cross-validation để đánh giá đáng tin cậy hơn,6,0,0.000
+28721e7a-b0fb-5c4f-bf85-e25c06df979c,2,"CNAME đặt bí danh, trỏ một tên miền tới tên miền khác",6,0,0.000
+28721e7a-b0fb-5c4f-bf85-e25c06df979c,3,"MX chỉ định máy chủ nhận email cho tên miền, kèm độ ưu tiên",6,0,0.000
+28721e7a-b0fb-5c4f-bf85-e25c06df979c,4,"PTR dùng cho tra cứu ngược, ánh xạ địa chỉ IP về tên miền",6,0,0.000
+28721e7a-b0fb-5c4f-bf85-e25c06df979c,5,"SOA chứa thông tin quản lý của zone: máy chủ chính, email quản trị, số serial, thời gian làm mới",6,0,0.000
+69a10b4b-859b-5222-8ad1-47c31c95e29c,1,"REST là phong cách kiến trúc cho API dựa trên tài nguyên, dùng các phương thức HTTP chuẩn",6,0,0.000
+69a10b4b-859b-5222-8ad1-47c31c95e29c,3,"Stateless: mỗi request chứa đủ thông tin để xử lý, server không lưu trạng thái phiên của client",6,0,0.000
+69a10b4b-859b-5222-8ad1-47c31c95e29c,4,"Nhờ stateless, dễ mở rộng ngang và cân bằng tải",6,0,0.000
+69a10b4b-859b-5222-8ad1-47c31c95e29c,5,"Các ràng buộc khác: client-server, cacheable, giao diện thống nhất, hệ thống phân lớp",6,0,0.000
+a92fddee-cae8-56ac-bdda-c5d703097349,2,Thao tác trực tiếp với DOM thật tốn kém vì có thể gây tính lại layout và vẽ lại,6,0,0.000
+ccb3648c-acea-5ec2-a05f-f8b1bba05061,2,Không có mảng dependency: chạy sau mỗi lần render; mảng rỗng: chỉ chạy sau lần mount đầu,6,0,0.000
+ccb3648c-acea-5ec2-a05f-f8b1bba05061,4,"Hàm cleanup trả về từ effect chạy trước lần effect kế tiếp và khi unmount, dùng để gỡ listener, huỷ request, xoá timer",6,0,0.000
+ccb3648c-acea-5ec2-a05f-f8b1bba05061,5,Không nên dùng useEffect cho dữ liệu có thể tính trực tiếp khi render,6,0,0.000
+dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc,2,Cột có độ chọn lọc cao (nhiều giá trị khác nhau) hưởng lợi nhiều hơn,6,0,0.000
+dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc,3,Nhược điểm: tốn dung lượng lưu trữ,6,0,0.000
+dcb1fff7-ab5f-54bb-a60b-0a84e436d8bc,5,"Index không dùng tới vẫn tốn chi phí, cần rà soát định kỳ",6,0,0.000

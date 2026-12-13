@@ -19,9 +19,11 @@ import com.example.interviewpractice.dto.LoginResponse;
 import com.example.interviewpractice.dto.RegisterRequest;
 import com.example.interviewpractice.dto.RegisterResponse;
 import com.example.interviewpractice.dto.UserDto;
+import com.example.interviewpractice.entity.Role;
 import com.example.interviewpractice.entity.User;
 import com.example.interviewpractice.exception.ApiException;
 import com.example.interviewpractice.exception.DbConstraints;
+import com.example.interviewpractice.repository.RoleRepository;
 import com.example.interviewpractice.repository.UserRepository;
 import com.example.interviewpractice.security.JwtService;
 
@@ -34,15 +36,17 @@ public class AuthService {
     private static final String EMAIL_UNIQUE_INDEX = "uq_users_email";
 
     private final UserRepository users;
+    private final RoleRepository roles;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final JwtProperties jwtProperties;
     private final Clock clock;
     private final String dummyHash;
 
-    public AuthService(UserRepository users, PasswordEncoder passwordEncoder, JwtService jwtService,
+    public AuthService(UserRepository users, RoleRepository roles, PasswordEncoder passwordEncoder, JwtService jwtService,
             JwtProperties jwtProperties, Clock clock) {
         this.users = users;
+        this.roles = roles;
         this.passwordEncoder = passwordEncoder;
         // Cùng thuật toán và cost với hash thật để thời gian so sánh tương đương
         this.dummyHash = passwordEncoder.encode("khong-ai-dung-mat-khau-nay");
@@ -66,6 +70,9 @@ public class AuthService {
         user.setFullName(request.fullName().trim());
         user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.password()));
+        // Đăng ký luôn nhận role mặc định ít quyền nhất
+        user.getRoles().add(roles.findByCode(Role.CANDIDATE).orElseThrow(
+                () -> new IllegalStateException("Thiếu role mặc định " + Role.CANDIDATE + " trong CSDL")));
         try {
             // saveAndFlush để vi phạm chỉ mục uq_users_email lộ ra tại đây (hai request đăng ký cùng lúc)
             User saved = users.saveAndFlush(user);
@@ -96,11 +103,14 @@ public class AuthService {
                     "Tài khoản tạm khóa do đăng nhập sai quá " + MAX_FAILED_LOGINS + " lần, vui lòng thử lại sau "
                             + minutesCeil(secondsLeft) + " phút");
         }
-        // Tài khoản bị quản trị khóa (hoặc tài khoản hệ thống) không đăng nhập được
-        if (user.getStatus() != User.Status.ACTIVE
-                || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+        if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             registerFailure(user, now);
             throw badCredentials();
+        }
+        // Chỉ báo khóa khi đã đúng mật khẩu, để sai mật khẩu không lộ tài khoản tồn tại; không cộng lần sai
+        if (user.getStatus() != User.Status.ACTIVE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_DISABLED",
+                    "Tài khoản đã bị khóa, liên hệ quản trị viên");
         }
 
         user.setFailedLoginCount(0);

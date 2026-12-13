@@ -3,7 +3,7 @@ package com.example.interviewpractice.config;
 import java.net.http.HttpClient;
 import java.time.Duration;
 
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -11,7 +11,7 @@ import org.springframework.web.client.RestClient;
 
 /** RestClient gọi Gemini; connect/read timeout lấy từ cấu hình (STT: AC-9, LLM: ai.llm.timeout). */
 @Configuration
-@EnableConfigurationProperties(KnowledgeCheckProperties.class)
+@ConditionalOnProperty(name = "ai.provider", havingValue = "gemini", matchIfMissing = true)
 public class GeminiHttpConfig {
 
     @Bean(name = "geminiSttRestClient")

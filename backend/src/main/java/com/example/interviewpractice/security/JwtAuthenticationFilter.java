@@ -1,10 +1,7 @@
 package com.example.interviewpractice.security;
 
 import java.io.IOException;
-import java.util.List;
-
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -29,10 +26,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final UserRepository users;
+    private final AuthorityLoader authorities;
 
-    public JwtAuthenticationFilter(JwtService jwtService, UserRepository users) {
+    public JwtAuthenticationFilter(JwtService jwtService, UserRepository users, AuthorityLoader authorities) {
         this.jwtService = jwtService;
         this.users = users;
+        this.authorities = authorities;
     }
 
     @Override
@@ -45,10 +44,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     // LOCKED do quản trị khóa; khóa tạm vì đăng nhập sai (lockedUntil) không ảnh hưởng token đang dùng
                     .filter(user -> user.getStatus() == User.Status.ACTIVE)
                     .ifPresent(user -> {
-                        // Quyền lấy từ CSDL, không lấy từ claim trong token
+                        // Role và permission lấy từ CSDL (AuthorityLoader), không lấy từ claim trong token
                         var principal = new AuthUser(user.getId(), user.getEmail(), user.getRole());
                         var authentication = new UsernamePasswordAuthenticationToken(principal, null,
-                                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
+                                authorities.load(user.getId()));
                         SecurityContextHolder.getContext().setAuthentication(authentication);
                     });
         }

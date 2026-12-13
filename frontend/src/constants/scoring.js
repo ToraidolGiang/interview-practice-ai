@@ -92,9 +92,9 @@ export function formatPoints(value) {
 }
 
 // Dải WPM tối ưu (5 điểm) trong rubric mục 5
-export const WPM_IDEAL = [100, 170]
+export const WPM_IDEAL = [140, 230]
 // Thang hiển thị tốc độ nói trên màn kết quả (Chậm ... Nhanh)
-export const WPM_SCALE = [40, 240]
+export const WPM_SCALE = [50, 320]
 
 export const FAILED_MESSAGES = {
   ANSWER_TOO_SHORT: 'Câu trả lời quá ngắn (dưới 15 từ) nên không thể chấm. Hãy ghi âm lại câu trả lời đầy đủ hơn.',
@@ -135,10 +135,10 @@ export function scoreBand(total) {
 
 // Điểm phụ của Delivery theo Rubric_Cham_Diem.md mục 5 (giá trị khởi đầu, khớp DeliveryCalculator)
 export function wpmScore(wpm) {
-  if (wpm >= 100 && wpm <= 170) return 5
-  if ((wpm >= 80 && wpm <= 99) || (wpm >= 171 && wpm <= 190)) return 4
-  if ((wpm >= 60 && wpm <= 79) || (wpm >= 191 && wpm <= 210)) return 3
-  if ((wpm >= 40 && wpm <= 59) || (wpm >= 211 && wpm <= 240)) return 2
+  if (wpm >= 140 && wpm <= 230) return 5
+  if ((wpm >= 110 && wpm <= 139) || (wpm >= 231 && wpm <= 260)) return 4
+  if ((wpm >= 80 && wpm <= 109) || (wpm >= 261 && wpm <= 290)) return 3
+  if ((wpm >= 50 && wpm <= 79) || (wpm >= 291 && wpm <= 320)) return 2
   return 1
 }
 

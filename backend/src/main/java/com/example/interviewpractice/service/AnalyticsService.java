@@ -11,16 +11,15 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.interviewpractice.dto.AdminRecentSession;
 import com.example.interviewpractice.dto.AnalyticsOverview;
 import com.example.interviewpractice.dto.ErrorResponse;
-import com.example.interviewpractice.dto.PracticeSessionResponse;
 import com.example.interviewpractice.dto.UserActivity;
 import com.example.interviewpractice.exception.ApiException;
 import com.example.interviewpractice.repository.PracticeSessionRepository;
@@ -50,12 +49,12 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public AnalyticsOverview overview(LocalDate from, LocalDate to) {
-        MapSqlParameterSource range = range(from, to);
-        long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users", Map.of(), Long.class);
+        MapSqlParameterSource range = range(from, to).addValue("system", SystemAccount.ID);
+        long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id <> :system", range, Long.class);
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS active, "
                 + "COUNT(*) FILTER (WHERE status = 'SCORED') AS scored, "
                 + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score "
-                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to", range);
+                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to AND user_id <> :system", range);
 
         long stt = 0;
         long llm = 0;
@@ -80,20 +79,25 @@ public class AnalyticsService {
 
     @Transactional(readOnly = true)
     public UserActivity userActivity(UUID userId) {
-        List<Map<String, Object>> users = jdbc.queryForList("SELECT full_name, email FROM users WHERE id = :id",
+        List<Map<String, Object>> users = jdbc.queryForList("SELECT full_name, email, role, status, created_at FROM users WHERE id = :id",
                 Map.of("id", userId));
-        if (users.isEmpty()) {
+        if (users.isEmpty() || SystemAccount.isSystem(userId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng");
         }
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, "
                 + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score, MAX(started_at) AS last_at "
                 + "FROM practice_sessions WHERE user_id = :id", Map.of("id", userId));
-        List<PracticeSessionResponse> recent = sessions
-                .findByUserIdOrderByStartedAtDesc(userId, PageRequest.of(0, RECENT_SESSIONS)).getContent().stream()
-                .map(PracticeSessionResponse::from).toList();
-        return new UserActivity(userId, (String) users.get(0).get("full_name"), (String) users.get(0).get("email"),
-                ((Number) s.get("total")).longValue(), round((BigDecimal) s.get("avg_score")),
-                toInstant(s.get("last_at")), recent);
+        List<AdminRecentSession> recent = jdbc.query("SELECT s.id, q.content, q.industry, q.question_type, s.status, "
+                + "s.total_score, s.started_at FROM practice_sessions s JOIN questions q ON q.id = s.question_id "
+                + "WHERE s.user_id = :id ORDER BY s.started_at DESC LIMIT :limit",
+                new MapSqlParameterSource("id", userId).addValue("limit", RECENT_SESSIONS),
+                (rs, i) -> new AdminRecentSession(rs.getObject("id", UUID.class), rs.getString("content"),
+                        rs.getString("industry"), rs.getString("question_type"), rs.getString("status"),
+                        rs.getBigDecimal("total_score"), rs.getTimestamp("started_at").toInstant()));
+        Map<String, Object> u = users.get(0);
+        return new UserActivity(userId, (String) u.get("full_name"), (String) u.get("email"), (String) u.get("role"),
+                (String) u.get("status"), toInstant(u.get("created_at")), ((Number) s.get("total")).longValue(),
+                round((BigDecimal) s.get("avg_score")), toInstant(s.get("last_at")), recent);
     }
 
     /** CSV báo cáo theo người dùng trong khoảng ngày; có BOM để Excel đọc đúng tiếng Việt, ô được chống formula injection. */
@@ -105,7 +109,8 @@ public class AnalyticsService {
                 + "COUNT(s.id) FILTER (WHERE s.status = 'SCORED') AS scored, "
                 + "AVG(s.total_score) FILTER (WHERE s.status = 'SCORED') AS avg_score, MAX(s.started_at) AS last_at "
                 + "FROM users u LEFT JOIN practice_sessions s ON s.user_id = u.id "
-                + "AND s.started_at >= :from AND s.started_at < :to GROUP BY u.id ORDER BY u.email", range(from, to),
+                + "AND s.started_at >= :from AND s.started_at < :to WHERE u.id <> :system GROUP BY u.id ORDER BY u.email",
+                range(from, to).addValue("system", SystemAccount.ID),
                 rs -> {
                     BigDecimal avg = round(rs.getBigDecimal("avg_score"));
                     Timestamp last = rs.getTimestamp("last_at");

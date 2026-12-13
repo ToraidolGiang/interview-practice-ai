@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.example.interviewpractice.config.AwsProperties;
@@ -18,6 +19,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 /** Lưu audio trên S3 (bucket riêng tư, không đặt ACL công khai); khóa dạng audio/{userId}/{sessionId}/{uuid}.{ext}. */
 @Component
+@ConditionalOnProperty(name = "app.audio.storage", havingValue = "s3", matchIfMissing = true)
 public class S3AudioStorage implements AudioStorage {
 
     // Đuôi file do server chọn theo MIME đã được whitelist, không lấy từ tên file client

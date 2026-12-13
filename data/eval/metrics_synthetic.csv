@@ -1,0 +1,7 @@
+﻿provider,phép đo,n biến thể,n ý,cụm,TP,FP,FN,precision,precision_lo,precision_hi,recall,recall_lo,recall_hi,f1,f1_lo,f1_hi
+gemini,drop_detection,30,150,6,30,0,0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+gemini,swap_detection,13,65,6,13,0,0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+gemini,false_alarm_full,6,,6,0,,,0.0,0.0,0.0,,,,,
+groq,drop_detection,10,50,2,10,0,0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+groq,swap_detection,6,30,2,6,0,0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0
+groq,false_alarm_full,3,,3,0,,,0.0,0.0,0.0,,,,,

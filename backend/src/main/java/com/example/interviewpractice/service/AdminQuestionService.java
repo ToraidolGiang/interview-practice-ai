@@ -13,11 +13,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.example.interviewpractice.dto.AdminQuestionDto;
 import com.example.interviewpractice.dto.PageResponse;
 import com.example.interviewpractice.dto.QuestionUpsertRequest;
-import com.example.interviewpractice.entity.AuditLog;
 import com.example.interviewpractice.entity.Question;
 import com.example.interviewpractice.exception.ApiException;
 import com.example.interviewpractice.exception.DbConstraints;
-import com.example.interviewpractice.repository.AuditLogRepository;
 import com.example.interviewpractice.repository.PracticeSessionRepository;
 import com.example.interviewpractice.repository.QuestionRepository;
 import com.example.interviewpractice.repository.QuestionSpecifications;
@@ -34,15 +32,15 @@ public class AdminQuestionService {
 
     private final QuestionRepository questions;
     private final UserRepository users;
-    private final AuditLogRepository auditLogs;
+    private final AuditService auditService;
     private final PracticeSessionRepository sessions;
     private final TransactionTemplate tx;
 
-    public AdminQuestionService(QuestionRepository questions, UserRepository users, AuditLogRepository auditLogs,
+    public AdminQuestionService(QuestionRepository questions, UserRepository users, AuditService auditService,
             PracticeSessionRepository sessions, TransactionTemplate tx) {
         this.questions = questions;
         this.users = users;
-        this.auditLogs = auditLogs;
+        this.auditService = auditService;
         this.sessions = sessions;
         this.tx = tx;
     }
@@ -73,6 +71,21 @@ public class AdminQuestionService {
         apply(question, request);
         save(question);
         audit(admin, "UPDATE", question.getId());
+        return AdminQuestionDto.from(question);
+    }
+
+    /**
+     * Bật lại câu đã ẩn (HIDDEN thành ACTIVE) và ghi AuditLog "RESTORE". Câu đang ACTIVE: trả 200 nguyên trạng,
+     * không ghi log (idempotent). Không tồn tại: 404.
+     */
+    @Transactional
+    public AdminQuestionDto restore(UUID id, AuthUser admin) {
+        Question question = questions.findById(id).orElseThrow(AdminQuestionService::notFound);
+        if (question.getStatus() == Question.Status.HIDDEN) {
+            question.setStatus(Question.Status.ACTIVE);
+            questions.saveAndFlush(question);
+            audit(admin, "RESTORE", id);
+        }
         return AdminQuestionDto.from(question);
     }
 
@@ -140,12 +153,7 @@ public class AdminQuestionService {
     }
 
     private void audit(AuthUser admin, String action, UUID questionId) {
-        AuditLog log = new AuditLog();
-        log.setAdmin(users.getReferenceById(admin.id()));
-        log.setAction(action);
-        log.setEntityType(ENTITY_TYPE);
-        log.setEntityId(questionId);
-        auditLogs.save(log);
+        auditService.record(admin.id(), action, ENTITY_TYPE, questionId);
     }
 
     private static String blankToNull(String value) {

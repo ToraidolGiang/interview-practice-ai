@@ -101,7 +101,7 @@ class PracticeSessionResultIntegrationTest extends AbstractSessionApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sessionId").value(session.getId().toString()))
                 .andExpect(jsonPath("$.rubricVersion").value("rubric-v1.0"))
-                .andExpect(jsonPath("$.promptVersion").value("prompt-v2"))
+                .andExpect(jsonPath("$.promptVersion").value("prompt-v3"))
                 .andExpect(jsonPath("$.modelVersion").isNotEmpty())
                 .andExpect(jsonPath("$.delivery.fillerListVersion").value("filler-vi-v1"))
                 .andExpect(jsonPath("$.delivery.wpm").value(128))

@@ -33,3 +33,4 @@ Nợ frontend:
 - Các câu thông báo lỗi mới còn là giả định chờ PO (`specs/20261120-frontend-noi-api-moi/assumptions.md`).
 
 Cập nhật lần cuối: 2026-11-20
+- **STT chép sai thuật ngữ IT (2026-12-12, #37):** Groq Whisper chép HashMap thành "HSMAP", O(n) thành "O n". Đã đổi mặc định sang `whisper-large-v3` và thêm danh sách thuật ngữ vào prompt (WER ước lượng trung bình 4 file thật 0,30 xuống 0,25), nhưng chỉ giảm một phần lỗi, không loại bỏ; từ dễ nhầm như "REST" bị bỏ khỏi danh sách vì làm "get" bị chép thành "REST". Cách khắc phục chính vẫn là chức năng sửa transcript rồi chấm lại (AC-10).

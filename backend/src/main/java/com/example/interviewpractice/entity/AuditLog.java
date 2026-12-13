@@ -18,7 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Nhật ký thao tác quản trị (thêm/sửa/xóa câu hỏi); khớp bảng audit_logs trong V1__init.sql. */
+/** Nhật ký thao tác quản trị (câu hỏi, người dùng, vai trò); khớp bảng audit_logs trong V1__init.sql. */
 @Entity
 @Table(name = "audit_logs")
 @Getter
@@ -41,6 +41,9 @@ public class AuditLog {
     private String entityType;
 
     private UUID entityId;
+
+    @Column(length = 500)
+    private String detail;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)

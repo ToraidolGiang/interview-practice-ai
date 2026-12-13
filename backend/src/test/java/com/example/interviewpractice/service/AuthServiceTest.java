@@ -38,8 +38,10 @@ import com.example.interviewpractice.dto.LoginRequest;
 import com.example.interviewpractice.dto.LoginResponse;
 import com.example.interviewpractice.dto.RegisterRequest;
 import com.example.interviewpractice.dto.RegisterResponse;
+import com.example.interviewpractice.entity.Role;
 import com.example.interviewpractice.entity.User;
 import com.example.interviewpractice.exception.ApiException;
+import com.example.interviewpractice.repository.RoleRepository;
 import com.example.interviewpractice.repository.UserRepository;
 import com.example.interviewpractice.security.JwtService;
 
@@ -51,12 +53,15 @@ class AuthServiceTest {
     private final PasswordEncoder encoder = spy(new BCryptPasswordEncoder(4));
     private final JwtProperties properties = new JwtProperties("test-secret-test-secret-test-secret-123456", 24);
     private final UserRepository users = mock(UserRepository.class);
+    private final RoleRepository roles = mock(RoleRepository.class);
     private Clock clock;
     private AuthService service;
     private User user;
 
     @BeforeEach
     void setUp() {
+        Role candidateRole = mock(Role.class);
+        when(roles.findByCode(Role.CANDIDATE)).thenReturn(Optional.of(candidateRole));
         useClock(NOW);
         user = new User();
         user.setId(UUID.randomUUID());
@@ -68,7 +73,7 @@ class AuthServiceTest {
 
     private void useClock(Instant instant) {
         clock = Clock.fixed(instant, ZoneOffset.UTC);
-        service = new AuthService(users, encoder, new JwtService(properties, clock), properties, clock);
+        service = new AuthService(users, roles, encoder, new JwtService(properties, clock), properties, clock);
     }
 
     private ApiException failLogin(String password) {
@@ -92,7 +97,8 @@ class AuthServiceTest {
                 u.getFullName().equals("Trần B")
                         && !u.getPasswordHash().equals(PASSWORD)
                         && encoder.matches(PASSWORD, u.getPasswordHash())
-                        && u.getRole() == User.Role.CANDIDATE));
+                        && u.getRole() == User.Role.CANDIDATE
+                        && u.getRoles().size() == 1));
     }
 
     @Test
@@ -168,10 +174,24 @@ class AuthServiceTest {
     }
 
     @Test
-    void adminLockedAccountCannotLogInEvenWithCorrectPassword() {
+    void adminLockedAccountWithCorrectPasswordGetsForbiddenAccountDisabled() {
         user.setStatus(User.Status.LOCKED);
 
-        assertEquals(HttpStatus.UNAUTHORIZED, failLogin(PASSWORD).getStatus());
+        ApiException e = failLogin(PASSWORD);
+
+        assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+        assertEquals("ACCOUNT_DISABLED", e.getCode());
+        assertEquals(0, user.getFailedLoginCount());
+    }
+
+    @Test
+    void adminLockedAccountWithWrongPasswordGetsUnauthorizedLikeNormalAccount() {
+        user.setStatus(User.Status.LOCKED);
+
+        ApiException e = failLogin("sai-mat-khau");
+
+        assertEquals(HttpStatus.UNAUTHORIZED, e.getStatus());
+        assertEquals("UNAUTHORIZED", e.getCode());
     }
 
     @Test

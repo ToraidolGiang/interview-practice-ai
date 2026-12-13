@@ -35,11 +35,19 @@ password-reset:
   resend-cooldown: 60s
 
 ai:
+  # Nhà cung cấp AI cho STT/chấm điểm/kiểm lỗi: gemini (mặc định) hoặc groq
+  provider: ${AI_PROVIDER:gemini}
   gemini:
-    api-key: ${GEMINI_API_KEY}
+    api-key: ${GEMINI_API_KEY:}
     base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com}
     stt-model: ${GEMINI_STT_MODEL:gemini-3.5-transcribe}
     llm-model: ${GEMINI_LLM_MODEL:gemini-3.8-flash}
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+    stt-model: ${GROQ_STT_MODEL:whisper-large-v3}
+    llm-model: ${GROQ_LLM_MODEL:openai/gpt-oss-120b}
+    check-model: ${GROQ_CHECK_MODEL:openai/gpt-oss-120b}
   fpt:
     api-key: ${FPT_AI_API_KEY}
   stt:
@@ -55,14 +63,17 @@ ai:
     timeout: 8s
 
 aws:
-  access-key-id: ${AWS_ACCESS_KEY_ID}
-  secret-access-key: ${AWS_SECRET_ACCESS_KEY}
+  access-key-id: ${AWS_ACCESS_KEY_ID:}
+  secret-access-key: ${AWS_SECRET_ACCESS_KEY:}
   region: ${AWS_REGION:ap-southeast-1}
   s3:
     bucket: ${AWS_S3_BUCKET:interview-practice-audio}
 
 app:
   audio:
+    # s3 (mặc định) hoặc local (dev, không cần AWS; file lưu ở local-dir)
+    storage: ${AUDIO_STORAGE:s3}
+    local-dir: ${AUDIO_LOCAL_DIR:./data/audio}
     max-bytes: 10485760
     min-seconds: 10
     max-seconds: 180

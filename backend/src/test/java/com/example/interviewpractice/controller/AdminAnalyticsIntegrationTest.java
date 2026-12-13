@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.example.interviewpractice.entity.PracticeSession;
 import com.example.interviewpractice.entity.User;
 import com.example.interviewpractice.security.JwtService;
+import com.example.interviewpractice.service.SystemAccount;
 
 /** UC9 / #163: thống kê cho admin. Dữ liệu đặt ở ngày 2001-05-05 để khoảng from=to cho số liệu chính xác. */
 class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
@@ -36,6 +37,7 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
         admin = newUser();
         admin.setRole(User.Role.ADMIN);
         admin = users.save(admin);
+        grantRole(admin, "ADMIN");
         adminToken = "Bearer " + jwt.generate(admin);
 
         scored = newSession(owner, PracticeSession.Status.SCORED);
@@ -119,6 +121,45 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
     }
 
     @Test
+    void userDetailHasRoleStatusAndRecentSessionsWithoutFeedbackOrAudio() throws Exception {
+        jdbc.update("update practice_sessions set feedback = 'NHAN-XET-AI', audio_key = 'khoa-ghi-am/x.webm' "
+                + "where user_id = ?", owner.getId());
+
+        MvcResult result = mvc.perform(get("/admin/analytics/users/" + owner.getId())
+                .header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("CANDIDATE"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].questionContent").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].industry").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].questionType").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].status").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].startedAt").isNotEmpty())
+                .andExpect(jsonPath("$.recentSessions[0].feedback").doesNotExist())
+                .andExpect(jsonPath("$.recentSessions[0].audioUrl").doesNotExist())
+                .andReturn();
+        assertThat(result.getResponse().getContentAsString()).doesNotContain("NHAN-XET-AI", "khoa-ghi-am");
+    }
+
+    @Test
+    void userDetailReturnsAtMostTenRecentSessionsAndEmptyListWhenNone() throws Exception {
+        for (int i = 0; i < 11; i++) {
+            newSession(owner, PracticeSession.Status.SCORED);
+        }
+        mvc.perform(get("/admin/analytics/users/" + owner.getId()).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalSessions").value(13))
+                .andExpect(jsonPath("$.recentSessions.length()").value(10));
+
+        mvc.perform(get("/admin/analytics/users/" + admin.getId()).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.totalSessions").value(0))
+                .andExpect(jsonPath("$.recentSessions.length()").value(0));
+    }
+
+    @Test
     void unknownUserGets404() throws Exception {
         mvc.perform(get("/admin/analytics/users/" + UUID.randomUUID()).header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isNotFound());
@@ -138,6 +179,25 @@ class AdminAnalyticsIntegrationTest extends AbstractSessionApiTest {
         assertThat(csv).startsWith("﻿Họ tên,Email");
         assertThat(csv).contains("\"'=HYPERLINK(\"\"x\"\")\",\"" + owner.getEmail() + "\",2,1,80.00,");
         assertThat(result.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION)).contains("bao-cao-hoat-dong.csv");
+    }
+
+    @Test
+    void systemAccountIsExcludedFromOverviewCsvAndDetail() throws Exception {
+        long real = jdbc.queryForObject("select count(*) from users where id <> ?", Long.class, SystemAccount.ID);
+        long all = jdbc.queryForObject("select count(*) from users", Long.class);
+        assertThat(all).isEqualTo(real + 1);
+
+        mvc.perform(get("/admin/analytics/overview").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalUsers").value(real));
+
+        String csv = mvc.perform(get("/admin/analytics/export").header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isOk()).andReturn().getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(csv).doesNotContain("system@interview-practice.local").contains(owner.getEmail());
+
+        mvc.perform(get("/admin/analytics/users/" + SystemAccount.ID).header(HttpHeaders.AUTHORIZATION, adminToken))
+                .andExpect(status().isNotFound());
     }
 
     @Test

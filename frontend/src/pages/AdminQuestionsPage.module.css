@@ -84,7 +84,9 @@
 }
 
 /* Giữ là ô bảng (không đặt display: flex) để đường kẻ hàng thẳng với các cột còn lại */
+/* Đủ chỗ cho "Sửa" + "Hiển thị lại" để cột không đổi rộng (bảng xô lệch) khi trang có hoặc không có câu đã ẩn */
 .actions {
+  min-width: 9.5em;
   white-space: nowrap;
 }
 

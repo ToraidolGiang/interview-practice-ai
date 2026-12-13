@@ -8,6 +8,7 @@ import styles from './AdminLayout.module.css'
 
 const NAV_ITEMS = [
   { to: '/admin/questions', label: 'Quản lý câu hỏi' },
+  { to: '/admin/users', label: 'Người dùng' },
   { to: '/admin/analytics', label: 'Thống kê' },
 ]
 

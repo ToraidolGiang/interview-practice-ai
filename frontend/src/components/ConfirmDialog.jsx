@@ -5,10 +5,19 @@ import styles from './ConfirmDialog.module.css'
 const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /**
- * Hộp thoại xác nhận hành động phá huỷ (role=alertdialog). Render có điều kiện: có mặt = đang mở.
+ * Hộp thoại xác nhận hành động (role=alertdialog; confirmTone "danger" mặc định, "primary" cho thao tác không phá huỷ). Render có điều kiện: có mặt = đang mở.
  * Focus vào nút Huỷ khi mở, Escape đóng, Tab xoay vòng trong hộp, trả focus về phần tử trước đó khi đóng.
  */
-export default function ConfirmDialog({ title, message, confirmLabel, busy = false, error, onConfirm, onCancel }) {
+export default function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  confirmTone = 'danger',
+  busy = false,
+  error,
+  onConfirm,
+  onCancel,
+}) {
   const dialogRef = useRef(null)
   const cancelRef = useRef(null)
   const cancelHandler = useRef(onCancel)
@@ -88,7 +97,12 @@ export default function ConfirmDialog({ title, message, confirmLabel, busy = fal
           <button ref={cancelRef} type="button" className="btn btn-outline" onClick={onCancel} disabled={busy}>
             Huỷ
           </button>
-          <button type="button" className="btn btn-danger" onClick={onConfirm} disabled={busy}>
+          <button
+            type="button"
+            className={`btn ${confirmTone === 'primary' ? 'btn-primary' : 'btn-danger'}`}
+            onClick={onConfirm}
+            disabled={busy}
+          >
             {busy ? 'Đang xử lý...' : confirmLabel}
           </button>
         </div>

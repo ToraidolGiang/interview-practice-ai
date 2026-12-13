@@ -1,0 +1,20 @@
+import { request } from './client'
+
+function toQuery(params) {
+  const search = new URLSearchParams()
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== null && value !== '') search.set(key, value)
+  }
+  const query = search.toString()
+  return query ? `?${query}` : ''
+}
+
+// params: { q (họ tên hoặc email), status (ACTIVE|LOCKED), page, size }. Backend không trả tài khoản "Hệ thống"
+export function listAdminUsers(params) {
+  return request(`/admin/users${toQuery(params)}`)
+}
+
+// status: ACTIVE | LOCKED. Trả User sau khi đổi; 409 CANNOT_LOCK_SELF / CANNOT_LOCK_ADMIN / CONCURRENT_UPDATE
+export function updateUserStatus(userId, status) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/status`, { method: 'PATCH', body: { status } })
+}

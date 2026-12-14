@@ -8,6 +8,11 @@ curl -fsSL "https://github.com/docker/compose/releases/latest/download/docker-co
   -o /usr/local/lib/docker/cli-plugins/docker-compose
 chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 usermod -aG docker ec2-user
+# Docker 25 của Amazon Linux thiếu buildx; compose build cần buildx >= 0.17
+BX=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/docker/buildx/releases/latest | sed 's#.*/##')
+curl -fsSL "https://github.com/docker/buildx/releases/download/${BX}/buildx-${BX}.linux-amd64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-buildx
+chmod +x /usr/local/lib/docker/cli-plugins/docker-buildx
 # Swap 2 GB: build Maven/npm trên máy nhỏ dễ thiếu RAM
 if [ ! -f /swapfile ]; then
   dd if=/dev/zero of=/swapfile bs=1M count=2048

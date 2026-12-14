@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 
 if [ "${1:-}" = "--install-cron" ]; then
   line="17 19 * * * $(pwd)/backup-postgres.sh >> /var/log/interview-backup.log 2>&1"  # 19:17 UTC = 02:17 giờ VN
-  ( sudo crontab -l 2>/dev/null | grep -v backup-postgres.sh; echo "$line" ) | sudo crontab -
+  ( sudo crontab -l 2>/dev/null | grep -v backup-postgres.sh || true; echo "$line" ) | sudo crontab -
   echo "Đã cài cron: $line"; exit 0
 fi
 

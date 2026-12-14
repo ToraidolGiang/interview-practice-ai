@@ -86,3 +86,9 @@ Nhận xét AI nêu đúng phần thiếu (`max_features`). Lần chấm lại k
 
 Biến thể không có `sampleAnswer` (~800 token ra): mặc định 5808, 8313, **26199**, 8270 (trung vị 8,3 s); `low` 5409, 4426, 13249, 5817 (trung vị 5,6 s).
 Giới hạn: n = 4 mỗi ô, schema và prompt đơn giản hơn bản thật (trong ứng dụng thật quan sát 9–15 s, cao hơn 7–10 s đo ở đây; chưa rõ nguyên nhân), một thời điểm, một vùng, chưa đo kiểm lỗi bằng đúng prompt. Chỉ dùng để chọn hướng, không để cam kết số.
+
+## Sau tối ưu (PR #101: thinkingLevel low, timeout chấm 30 s, kiểm lỗi 15 s), 2026-12-14
+Chấm lại phiên cb1d6624 (lượt 3, lời nói sai) trên bản deploy mới, transcript giữ nguyên, chỉ thêm câu "Em xin cảm ơn." để nút lưu bật:
+- Lượt chấm chính 9,3 s, lượt kiểm lỗi 2,6 s, **không timeout**, trạng thái `SCORED`.
+- Lượt kiểm lỗi giờ ghi được 1 lỗi kiến thức (độ sâu càng lớn thì mô hình càng đơn giản; thực tế càng phức tạp và dễ quá khớp); trước đó `score_errors` rỗng. Điểm 35,0 → 38,8 (có thêm trừ lỗi hợp lý, nội dung 29,2 → 33,3; phần chênh còn do LLM chấm lại không tất định).
+Giới hạn: một lần chấm, chưa đủ để kết luận độ trễ trung vị; cần T34 (14 mẫu).

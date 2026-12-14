@@ -47,14 +47,20 @@ public class GeminiLlmClient implements LlmClient {
 
     @Override
     public LlmRawResult score(LlmRequest request) {
+        Map<String, Object> generationConfig = new LinkedHashMap<>();
+        generationConfig.put("temperature", ai.llm().temperature());
+        generationConfig.put("responseMimeType", "application/json");
+        generationConfig.put("responseSchema", responseSchema(RubricConfig.llmCodes(request.questionType()),
+                request.referencePoints().size()));
+        // Chấm theo đáp án tham chiếu từng ý không cần suy nghĩ sâu: mức thấp giảm độ trễ và đuôi chậm
+        String thinking = ai.llm().thinkingLevel();
+        if (thinking != null && !thinking.isBlank()) {
+            generationConfig.put("thinkingConfig", Map.of("thinkingLevel", thinking));
+        }
         Map<String, Object> body = Map.of(
                 "systemInstruction", Map.of("parts", List.of(Map.of("text", request.systemPrompt()))),
                 "contents", List.of(Map.of("role", "user", "parts", List.of(Map.of("text", request.userPrompt())))),
-                "generationConfig", Map.of(
-                        "temperature", ai.llm().temperature(),
-                        "responseMimeType", "application/json",
-                        "responseSchema", responseSchema(RubricConfig.llmCodes(request.questionType()),
-                                request.referencePoints().size())));
+                "generationConfig", generationConfig);
 
         long start = System.nanoTime();
         BigDecimal usageUnit = null;

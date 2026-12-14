@@ -49,7 +49,7 @@ class GeminiLlmClientTest {
         AiProperties ai = new AiProperties(
                 new AiProperties.Gemini("secret-key", "http://gemini.test", "stt-model", "llm-model"),
                 new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(15), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(15), 0.2, null));
         client = new GeminiLlmClient(builder.build(), new JsonMapper(), ai, recorder);
     }
 
@@ -81,6 +81,38 @@ class GeminiLlmClientTest {
         assertEquals(JSON_OUT, raw.json());
         server.verify();
         verify(recorder).record(eq(sessionId), eq(Provider.LLM), anyLong(), eq(BigDecimal.valueOf(99)));
+    }
+
+    private GeminiLlmClient clientWithThinking(String level) {
+        RestClient.Builder builder = RestClient.builder().baseUrl("http://gemini.test");
+        server = MockRestServiceServer.bindTo(builder).build();
+        AiProperties ai = new AiProperties(
+                new AiProperties.Gemini("secret-key", "http://gemini.test", "stt-model", "llm-model"),
+                new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
+                new AiProperties.Llm(Duration.ofSeconds(30), 0.2, level));
+        return new GeminiLlmClient(builder.build(), new JsonMapper(), ai, recorder);
+    }
+
+    @Test
+    void guiThinkingLevelKhiDuocCauHinh() {
+        GeminiLlmClient c = clientWithThinking("low");
+        server.expect(once(), requestTo(URL))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("low"))
+                .andRespond(withSuccess(responseWith("{}"), MediaType.APPLICATION_JSON));
+        c.score(request(Question.Type.BEHAVIORAL));
+        server.verify();
+    }
+
+    @Test
+    void khongGuiThinkingConfigKhiThinkingLevelRongHoacNull() {
+        for (String level : new String[] {null, " "}) {
+            GeminiLlmClient c = clientWithThinking(level);
+            server.expect(once(), requestTo(URL))
+                    .andExpect(jsonPath("$.generationConfig.thinkingConfig").doesNotExist())
+                    .andRespond(withSuccess(responseWith("{}"), MediaType.APPLICATION_JSON));
+            c.score(request(Question.Type.BEHAVIORAL));
+            server.verify();
+        }
     }
 
     @Test

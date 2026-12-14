@@ -20,7 +20,10 @@ public record AiProperties(Gemini gemini, Fpt fpt, Stt stt, Llm llm) {
     public record Stt(Duration timeout) {
     }
 
-    /** Thời gian chờ tối đa và nhiệt độ sinh cho một lần gọi LLM chấm điểm. */
-    public record Llm(Duration timeout, double temperature) {
+    /**
+     * Thời gian chờ tối đa, nhiệt độ sinh và mức suy nghĩ (thinkingLevel, rỗng = để mặc định của model)
+     * cho một lần gọi LLM chấm điểm.
+     */
+    public record Llm(Duration timeout, double temperature, String thinkingLevel) {
     }
 }

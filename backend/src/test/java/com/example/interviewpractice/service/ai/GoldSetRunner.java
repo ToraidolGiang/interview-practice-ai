@@ -53,7 +53,7 @@ class GoldSetRunner {
                 new AiProperties.Gemini(System.getenv("GEMINI_API_KEY"), "https://generativelanguage.googleapis.com",
                         model, model),
                 new AiProperties.Fpt("unused"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(60), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(60), 0.2, null));
         JsonMapper json = new JsonMapper();
         // Không có CSDL nên bỏ ghi api_usages
         GeminiLlmClient client = new GeminiLlmClient(new GeminiHttpConfig().geminiLlmRestClient(ai), json, ai,

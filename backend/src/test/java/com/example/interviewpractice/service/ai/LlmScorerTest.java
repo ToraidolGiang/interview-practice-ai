@@ -285,4 +285,30 @@ class LlmScorerTest {
         assertThat(result.points()).isEmpty();
         assertThat(result.criteria()).extracting(CriterionScore::score).containsExactly(4, 4, 4, 5);
     }
+
+    // Mười ý đều được khen COVERED nhưng quote bịa: checkPoints hạ hết về PARTIAL (điểm 3, không có quote hợp lệ nào),
+    // QuoteValidator hạ CORRECTNESS về 2. Sau đó một lỗi kiến thức hợp lệ làm penalize tính lại: 4,5/10 -> 1 + round(1,8) = 3.
+    // CORRECTNESS >= 3 mà không có trích dẫn thì trái quy tắc Rubric mục 6.
+    @Test
+    void penalizeKhongDuocDuaCorrectnessLenTuBaDiemKhiKhongCoQuoteHopLe() {
+        List<String> ref = java.util.stream.IntStream.rangeClosed(1, 10).mapToObj(i -> "Ý số " + i).toList();
+        LlmRequest technical = new LlmRequest(UUID.randomUUID(), Question.Type.TECHNICAL, "s", "u", ref);
+        String points = java.util.stream.IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> "{\"index\":" + i + ",\"verdict\":\"COVERED\",\"quote\":\"bịa số " + i + " hoàn toàn\",\"note\":\"n\"}")
+                .collect(java.util.stream.Collectors.joining(","));
+        when(client.score(technical)).thenReturn(new LlmRawResult(technicalJson("5", points)));
+
+        LlmResult base = scorer.score(technical, TECH_TRANSCRIPT);
+        CriterionScore before = base.criteria().stream().filter(c -> c.code().name().equals("CORRECTNESS"))
+                .findFirst().orElseThrow();
+        assertThat(before.score()).isEqualTo(2);
+        assertThat(before.quoteInvalid()).isTrue();
+
+        LlmResult penalized = scorer.penalize(base, List.of(new KnowledgeError(1, "độ sâu tối đa", "e")));
+        CriterionScore after = penalized.criteria().stream().filter(c -> c.code().name().equals("CORRECTNESS"))
+                .findFirst().orElseThrow();
+
+        assertThat(after.score() < 3 || after.quote() != null).as("CORRECTNESS %s điểm, quote %s", after.score(),
+                after.quote()).isTrue();
+    }
 }

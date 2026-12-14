@@ -115,9 +115,13 @@ public class LlmScorer {
                 .map(PointScore::quote)
                 .findFirst()
                 .orElse(null);
+        // Điểm từ ngưỡng cần quote mà không có quote hợp lệ nào thì hạ như QuoteValidator; làm ngay đây vì penalize
+        // tính lại điểm sau bước kiểm quote và có thể đưa điểm lên lại
+        boolean unsupported = quote == null && score >= QuoteValidator.MIN_SCORE_REQUIRING_QUOTE;
+        int finalScore = unsupported ? QuoteValidator.DOWNGRADED_SCORE : score;
         return criteria.stream()
                 .map(c -> c.code() == Code.CORRECTNESS
-                        ? new CriterionScore(c.code(), score, c.reasoning(), quote, false)
+                        ? new CriterionScore(c.code(), finalScore, c.reasoning(), quote, unsupported)
                         : c)
                 .toList();
     }

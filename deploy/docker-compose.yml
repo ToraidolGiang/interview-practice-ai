@@ -23,6 +23,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Biến tùy chọn (AI_LLM_*, AI_CHECK_TIMEOUT, SPRING_MAIL_*, MAIL_FROM) chỉ cần có trong .env; mục environment bên dưới được ưu tiên
+    env_file: .env
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/interview
       SPRING_DATASOURCE_USERNAME: interview

@@ -14,4 +14,5 @@ if [ ! -f /swapfile ]; then
   chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
   echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
-sudo -u ec2-user git clone https://github.com/ToraidolGiang/interview-practice-ai.git /home/ec2-user/app
+BRANCH="${BRANCH:-main}"
+sudo -u ec2-user git clone --branch "$BRANCH" https://github.com/ToraidolGiang/interview-practice-ai.git /home/ec2-user/app

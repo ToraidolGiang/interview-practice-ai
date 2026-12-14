@@ -24,8 +24,9 @@ Chưa kiểm: chi phí S3 thực tế; mã hoá mặc định của bucket.
 | Bí mật | `~/app/deploy/.env` (quyền 600, không commit) | `DOMAIN`, `POSTGRES_PASSWORD`, `JWT_SECRET` tự sinh; khoá AI và AWS do Giang nhập tay |
 
 Đã kiểm (2026-12-14): `GET /` 200 qua HTTPS hợp lệ, đường dẫn con SPA 200, `/api/*` qua proxy trả 401 khi chưa đăng nhập, backend áp 7 migration và khởi động 16 giây, khoá S3 mới ghi, đọc, xoá được object trong bucket.
-Chưa kiểm: luồng ghi âm, chấm điểm bằng AI thật, upload gần 10 MB, gửi mail quên mật khẩu, tạo admin đầu tiên, sao lưu và khôi phục Postgres, hành vi sau khi khởi động lại máy.
-Chưa có sao lưu Postgres: dữ liệu nằm trong volume Docker trên ổ của máy.
+Đã kiểm thêm (2026-12-14/15): ghi âm và chấm điểm bằng AI thật (3 phiên), upload 9,9 MB qua Caddy, tải CSV admin, tạo admin đầu tiên, sao lưu và khôi phục thử Postgres. Chi tiết: `specs/20261210-hoan-thien-do-an/EV/spike-deploy.md`.
+Chưa kiểm: gửi mail quên mật khẩu (chưa có SMTP), hành vi sau khi khởi động lại máy.
+Sao lưu Postgres: cron hằng ngày 02:17 giờ VN, 7 bản xoay vòng ở `s3://interview-ai-audio-giang/backups/`; xem `docs/Trien_Khai.md` mục 5.
 
 Access key IAM: key cũ (tạo 2026-11-04) đã vô hiệu hoá (Inactive) ngày 2026-12-14; key mới tạo cùng ngày đang dùng. Chưa xoá key cũ.
 
@@ -44,4 +45,4 @@ Bản deploy build từ `main`: giao diện `/admin/users` và vỏ QUẢN TRỊ
 ## Lưu ý khi cập nhật bản deploy (rút ra 2026-12-14)
 - Thư mục `~/app` trên EC2 phải ở nhánh có thư mục `deploy/` (hiện `feature/deploy-ec2`). Chuyển sang nhánh dựa trên `main` khi `deploy/` chưa được merge sẽ dùng nhầm `docker-compose.yml` gốc: project `app`, DB trống (user `postgres`) mà không báo lỗi. Dữ liệu thật nằm ở volume `deploy_pgdata` và không mất nếu quay về `deploy/` rồi `docker compose up -d`.
 - Cập nhật mã: `git fetch`, checkout nhánh deploy, `cherry-pick` hoặc merge commit cần thiết, rồi `cd deploy && docker compose build backend && docker compose up -d`.
-- Cấu hình chấm điểm chỉnh qua `.env`: `AI_LLM_TIMEOUT` (mặc định 30s), `AI_CHECK_TIMEOUT` (15s), `AI_LLM_THINKING_LEVEL` (low).
+- Cấu hình chấm điểm chỉnh qua `.env` (backend đọc nhờ `env_file`): `AI_LLM_TIMEOUT` (mặc định 30s), `AI_CHECK_TIMEOUT` (15s), `AI_LLM_THINKING_LEVEL` (low).

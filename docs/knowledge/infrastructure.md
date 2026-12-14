@@ -40,3 +40,8 @@ Không dùng nữa cho dự án này: workspace chỉ có `tido_contract` của 
 3. Quyền có hiệu lực ở request kế tiếp, không cần đăng nhập lại.
 Chỉ đổi `users.role` thì giao diện cho vào trang admin nhưng API trả 403 (đã gặp). `design.md` của task hoàn thiện đồ án ghi cách tạo admin chỉ có bước `users.role`, cần sửa theo mục này.
 Bản deploy build từ `main`: giao diện `/admin/users` và vỏ QUẢN TRỊ (PR #23, #98) chưa có cho đến khi các PR đó được merge.
+
+## Lưu ý khi cập nhật bản deploy (rút ra 2026-12-14)
+- Thư mục `~/app` trên EC2 phải ở nhánh có thư mục `deploy/` (hiện `feature/deploy-ec2`). Chuyển sang nhánh dựa trên `main` khi `deploy/` chưa được merge sẽ dùng nhầm `docker-compose.yml` gốc: project `app`, DB trống (user `postgres`) mà không báo lỗi. Dữ liệu thật nằm ở volume `deploy_pgdata` và không mất nếu quay về `deploy/` rồi `docker compose up -d`.
+- Cập nhật mã: `git fetch`, checkout nhánh deploy, `cherry-pick` hoặc merge commit cần thiết, rồi `cd deploy && docker compose build backend && docker compose up -d`.
+- Cấu hình chấm điểm chỉnh qua `.env`: `AI_LLM_TIMEOUT` (mặc định 30s), `AI_CHECK_TIMEOUT` (15s), `AI_LLM_THINKING_LEVEL` (low).

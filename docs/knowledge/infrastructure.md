@@ -1,0 +1,33 @@
+# Hạ tầng (không ghi khoá, mật khẩu, token)
+
+Cập nhật 2026-12-14. Nguồn: đọc trực tiếp AWS Console/CloudShell và Render Dashboard bằng tài khoản của Giang.
+
+## AWS (tài khoản ToraidolGiang, region ap-southeast-1)
+| Mục | Giá trị | Ghi chú |
+|---|---|---|
+| Bucket audio | `interview-ai-audio-giang` | Tạo 2026-11-04. Block all public access: bật đủ 4 mục; không có bucket policy; Bucket owner enforced; không lifecycle (đúng D4); đã có vài file audio thử |
+| IAM user | `interview-ai` | 1 access key Active (tạo 2026-11-04). Secret nằm ở `.env` local (gitignore) và phải tự dán vào biến môi trường Render |
+| Quyền | inline policy `interview-ai-s3-policy` | Chỉ `s3:PutObject`, `s3:GetObject`, `s3:DeleteObject` trên `arn:aws:s3:::interview-ai-audio-giang/*`. Delete cần vì `S3AudioStorage` có `deleteObject` |
+| Biến backend | `AWS_REGION`, `AWS_S3_BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AUDIO_STORAGE=s3` | Mặc định `application.yml`: region ap-southeast-1, storage s3 |
+
+Chưa kiểm: chi phí S3 thực tế; mã hoá mặc định của bucket.
+
+## EC2 (bản deploy thử, 2026-12-14; Singapore)
+| Mục | Giá trị | Ghi chú |
+|---|---|---|
+| Máy | `t3.small` (2 vCPU, 2 GB), Amazon Linux 2023, gp3 20 GB, tên `interview-ai` | Chạy liên tục khoảng 15–17 USD/tháng; dừng instance thì chỉ còn tiền ổ đĩa và Elastic IP không gắn |
+| Địa chỉ | Elastic IP `13.215.109.160`, tên miền `13-215-109-160.sslip.io` | Chứng chỉ Let's Encrypt do Caddy tự xin và gia hạn; HTTPS bắt buộc để trình duyệt cho ghi âm |
+| Security group | `interview-ai-web`: 80 và 443 mở cho mọi nơi; 22 chỉ cho IP của Giang `/32` | Đổi mạng thì phải thêm IP mới vào cổng 22 |
+| SSH | `ssh -i ~/.ssh/aws-keypair.pem ec2-user@13.215.109.160` | Key pair `aws-keypair`, file `.pem` nằm ở máy Giang |
+| IAM role của máy | `interview-ai-ec2`: `AmazonSSMManagedInstanceCore` và đọc `/interview-ai/*` của SSM Parameter Store | Chưa dùng Parameter Store; `deploy/write-env.sh` hỗ trợ nếu muốn đổi sang cách đó |
+| Triển khai | `~/app/deploy`: `docker compose up -d --build` (Caddy, backend, Postgres 16) | Mã nguồn lấy từ nhánh `feature/deploy-ec2` cho đến khi merge vào `main`. Cài đặt máy: `deploy/bootstrap-ec2.sh` |
+| Bí mật | `~/app/deploy/.env` (quyền 600, không commit) | `DOMAIN`, `POSTGRES_PASSWORD`, `JWT_SECRET` tự sinh; khoá AI và AWS do Giang nhập tay |
+
+Đã kiểm (2026-12-14): `GET /` 200 qua HTTPS hợp lệ, đường dẫn con SPA 200, `/api/*` qua proxy trả 401 khi chưa đăng nhập, backend áp 7 migration và khởi động 16 giây, khoá S3 mới ghi, đọc, xoá được object trong bucket.
+Chưa kiểm: luồng ghi âm, chấm điểm bằng AI thật, upload gần 10 MB, gửi mail quên mật khẩu, tạo admin đầu tiên, sao lưu và khôi phục Postgres, hành vi sau khi khởi động lại máy.
+Chưa có sao lưu Postgres: dữ liệu nằm trong volume Docker trên ổ của máy.
+
+Access key IAM: key cũ (tạo 2026-11-04) đã vô hiệu hoá (Inactive) ngày 2026-12-14; key mới tạo cùng ngày đang dùng. Chưa xoá key cũ.
+
+## Render
+Không dùng nữa cho dự án này: workspace chỉ có `tido_contract` của dự án khác.

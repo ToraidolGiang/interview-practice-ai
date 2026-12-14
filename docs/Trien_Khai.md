@@ -77,6 +77,14 @@ Dùng khi chuyển Postgres ra ngoài máy (ví dụ RDS) hoặc sang máy khác
 
 ## 8. Giới hạn đã biết
 - Một máy, một Postgres: máy hỏng thì dựa vào sao lưu (tối đa mất 1 ngày dữ liệu).
-- Mail quên mật khẩu chưa bật (chưa có SMTP). Cổng 587, 465 và 2525 ra ngoài được từ EC2; cổng 25 bị chặn.
+- Mail quên mật khẩu đã bật qua Gmail SMTP (cổng 587), đã gửi và nhận thư thật ngày 2026-12-14 (xem mục 9). Từ EC2 cổng 587, 465 và 2525 ra ngoài được; cổng 25 bị chặn. Gmail giới hạn khoảng 500 thư mỗi ngày; thư có thể rơi vào Spam.
 - `t3.small` tính tiền theo giờ chạy; dừng instance khi không dùng và nhớ Elastic IP gắn vào máy dừng vẫn tính phí.
 - Chưa kiểm khởi động lại máy (`restart: unless-stopped` và `crond` tự lên).
+
+## 9. Bật mail quên mật khẩu (Gmail SMTP)
+1. Tài khoản Gmail gửi thư bật xác minh 2 bước, vào https://myaccount.google.com/apppasswords tạo mật khẩu ứng dụng (16 ký tự, Google hiện một lần; mất thì xoá rồi tạo lại).
+2. Ghi vào `deploy/.env` trên máy chủ (người có tài khoản tự nhập, không dán vào chat, không commit): `SPRING_MAIL_HOST=smtp.gmail.com`, `SPRING_MAIL_PORT=587`, `SPRING_MAIL_USERNAME=<gmail gửi>`, `SPRING_MAIL_PASSWORD=<mật khẩu ứng dụng>`, `MAIL_FROM=<cùng gmail>`. `MAIL_FROM` phải trùng tài khoản đăng nhập SMTP.
+3. Mỗi khoá chỉ nên có một dòng trong `.env`; chạy lệnh ghi nhiều lần sẽ tạo dòng trùng (compose lấy dòng cuối). Kiểm: `grep -c '^SPRING_MAIL_PASSWORD=' .env` phải ra 1. Dọn trùng giữ dòng cuối: `tac .env | awk -F= '!seen[$1]++' | tac > .env.new && mv .env.new .env && chmod 600 .env`.
+4. `sudo docker compose up -d --force-recreate backend`, rồi gửi yêu cầu quên mật khẩu cho một tài khoản đã đăng ký và kiểm hộp thư. Lỗi `AuthenticationFailedException` trong `docker compose logs backend` nghĩa là sai tên đăng nhập hoặc mật khẩu ứng dụng.
+5. Không đặt các biến này thì link đặt lại mật khẩu chỉ ghi ra log (không gửi được cho người dùng).
+

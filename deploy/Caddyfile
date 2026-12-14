@@ -1,0 +1,22 @@
+# DOMAIN là tên miền trỏ về IP máy chủ (ví dụ <ip-gạch-ngang>.sslip.io); Caddy tự xin và gia hạn chứng chỉ.
+# Backend có context-path /api nên chuyển nguyên đường dẫn.
+{$DOMAIN} {
+	encode gzip
+	# Upload ghi âm tối đa gần 10 MB
+	request_body {
+		max_size 12MB
+	}
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			# Chấm điểm một lượt có thể kéo dài; không cắt kết nối sớm
+			transport http {
+				response_header_timeout 120s
+			}
+		}
+	}
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

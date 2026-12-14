@@ -15,7 +15,7 @@ URL: https://13-215-109-160.sslip.io (chứng chỉ Let's Encrypt hợp lệ).
 | Gọi lúc backend ngủ | không áp dụng | EC2 không ngủ; khởi động nguội chỉ có khi khởi động lại container (backend lên trong 15,4 s, 16 s lần đầu) |
 | Luồng chính thật | 3 phiên ghi âm (EV/dot1-luong-chinh.md) | `SCORED`, audio trên S3 |
 | Mail (cổng SMTP) | TCP connect từ EC2 trong 5 s | smtp.gmail.com 587 và 465 kết nối được; smtp.sendgrid.net 2525 và 587 kết nối được; smtp.gmail.com 25 không kết nối được |
-| Mail tới hộp thư thật | chưa làm | cần tài khoản SMTP/SES và hộp thư thật (T28) |
+| Mail tới hộp thư thật | `POST /api/auth/forgot-password` cho một tài khoản đã đăng ký, SMTP `smtp.gmail.com:587` (STARTTLS) | **đạt**: thư "Đặt lại mật khẩu InterviewAI" tới hộp thư (Giang xác nhận đã thấy), không có lỗi trong log; xem T28 bên dưới |
 
 Tài khoản thử (`spike-*@example.invalid`) và dữ liệu thử (phiên, file S3, bản ghi audit) đã xoá sau khi kiểm; còn lại 2 tài khoản gốc.
 
@@ -26,7 +26,7 @@ Tài khoản thử (`spike-*@example.invalid`) và dữ liệu thử (phiên, fi
 
 ## Kết luận
 - **QĐ1:** đạt bằng proxy cùng origin (tương đương A, không sửa code, không cần CORS). T25 (CORS) không cần.
-- **QĐ4 (mail):** đường ra tới cổng 587 và 2525 thông; kết luận A (SMTP) khả thi về mạng. Chưa chứng minh gửi được thư thật; AC-12 phần "link quên mật khẩu trỏ đúng URL công khai" đã đúng về cấu hình (`FRONTEND_BASE_URL=https://$DOMAIN`) nhưng chưa thử bằng thư thật.
+- **QĐ4 (mail):** **A đạt**: SMTP cổng 587 gửi được thư thật từ EC2 (Gmail, mật khẩu ứng dụng); không cần sửa mã nên **T28 (API HTTPS) không làm**. Lần thử đầu lỗi `AuthenticationFailedException` do mật khẩu ghi sai độ dài; sau khi ghi lại đúng thì gửi được. Chưa kiểm hạn mức (khoảng 500 thư/ngày) và việc thư vào Spam. Link trong thư: Giang thấy thư nhưng bản ghi này chưa chép lại đích của link; AC-12 phần link trỏ đúng URL công khai dựa trên cấu hình `FRONTEND_BASE_URL=https://$DOMAIN`.
 - **AC-12:** bí mật chỉ ở `.env` trên máy chủ (quyền 600, không commit); `JWT_SECRET` và `POSTGRES_PASSWORD` tự sinh, không có mật khẩu mặc định.
 - **AC-11:** URL HTTPS công khai chạy luồng chính và tải lại đường dẫn con; chưa có máy ngoài nhóm thử.
 

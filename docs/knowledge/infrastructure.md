@@ -31,3 +31,12 @@ Access key IAM: key cũ (tạo 2026-11-04) đã vô hiệu hoá (Inactive) ngày
 
 ## Render
 Không dùng nữa cho dự án này: workspace chỉ có `tido_contract` của dự án khác.
+
+## Tạo admin đầu tiên (đã làm 2026-12-14)
+1. Đăng ký tài khoản qua giao diện (đăng ký chỉ nhận role `CANDIDATE`).
+2. Đổi **cả hai** nơi, vì quyền nạp từ `user_roles` (V6), không từ cột `users.role`:
+   `UPDATE users SET role='ADMIN' WHERE email='...';` và
+   `UPDATE user_roles SET role_id=(SELECT id FROM roles WHERE code='ADMIN') WHERE user_id=(SELECT id FROM users WHERE email='...');`
+3. Quyền có hiệu lực ở request kế tiếp, không cần đăng nhập lại.
+Chỉ đổi `users.role` thì giao diện cho vào trang admin nhưng API trả 403 (đã gặp). `design.md` của task hoàn thiện đồ án ghi cách tạo admin chỉ có bước `users.role`, cần sửa theo mục này.
+Bản deploy build từ `main`: giao diện `/admin/users` và vỏ QUẢN TRỊ (PR #23, #98) chưa có cho đến khi các PR đó được merge.

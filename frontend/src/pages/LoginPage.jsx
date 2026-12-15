@@ -124,7 +124,7 @@ export default function LoginPage() {
             Ghi nhớ đăng nhập
           </Checkbox>
 
-          <SubmitButton icon="login" loading={submitting} disabled={failure === 'locked'}>
+          <SubmitButton icon="login" loading={submitting} disabled={failure === 'locked' || failure === 'disabled'}>
             Đăng nhập
           </SubmitButton>
           <Divider>Hoặc đăng nhập với</Divider>

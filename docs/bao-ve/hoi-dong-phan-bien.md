@@ -12,7 +12,7 @@ Quy tắc trả lời: nói **giới hạn trước khi bị hỏi**; số liệ
 |---|---|---|
 | Dùng công cụ AI có kỷ luật, tiết kiệm token | Làm việc trực tiếp trên thư mục bằng Claude Code (không dùng web chat); `CLAUDE.md`/`AGENTS.md` ở gốc repo; tài liệu phân tích, thiết kế, tri thức trong `docs/`, `specs/` (35 file theo từng task: yêu cầu, thiết kế, ảnh hưởng, review); giao việc tìm kiếm, đọc tài liệu cho mô hình rẻ hơn | `CLAUDE.md` bản đầy đủ (T38) chưa xong; phần prototype Figma: **[Giang tự điền cách đã làm]** |
 | CI/CD | `ci.yml` (test backend với Postgres, JaCoCo, lint và build frontend, build image Docker), `cd.yml` (CI xanh thì đẩy image lên GHCR), branch protection bắt buộc `backend` và `frontend` xanh | CD chỉ đẩy image; **deploy lên EC2 vẫn làm tay** theo `docs/Trien_Khai.md`; branch protection đặt 0 approval bắt buộc |
-| Unit test | Khoảng 470 phương thức test trong 68 lớp test backend (đếm `@Test`, 2026-12-15); test tích hợp dùng Testcontainers; báo cáo độ phủ JaCoCo trong CI | **Frontend chưa có test** (T14 còn mở); test tích hợp cần Docker nên không chạy được trên máy khi Docker tắt; T47 (bổ sung test theo JaCoCo) còn mở |
+| Unit test | Khoảng 470 phương thức test trong 68 lớp test backend (đếm `@Test`, 2026-12-15); test tích hợp chạy với Postgres thật (CI cấp service container Postgres 16); báo cáo độ phủ JaCoCo trong CI | **Frontend chưa có test** (T14 còn mở); test tích hợp cần một Postgres thật nên không chạy được trên máy khi Docker (nơi chạy Postgres) tắt; T47 (bổ sung test theo JaCoCo) còn mở |
 | RBAC | Mô hình User–Role–Permission (`V6__rbac.sql`), 8 permission, ma trận quyền có test, API gán/thu hồi role có audit | Admin đầu tiên tạo bằng SQL thủ công (có tài liệu) |
 | Đọc hiểu, phân tích, đánh giá code | Bài đọc hiểu code chấm điểm (`doc-hieu-code.md`); review chéo giữa hai thành viên có ví dụ cụ thể (mục 6); bộ đo đánh giá hệ thống chấm bằng 144 mẫu | Phần đọc hiểu của Tuấn Anh (T40 phần 2) và bài đánh giá code ghi trong kế hoạch của Tuấn Anh |
 
@@ -44,7 +44,7 @@ Ví dụ để kể:
 2. **Test bắt chỗ sửa làm lỏng chốt chặn**: sau review, em thêm 2 test (3/4 tiêu chí quote bịa vẫn bị huỷ; trường hợp đối chứng 2/4 vẫn nhận) và **kiểm test mới thật sự fail khi bỏ phần sửa**: nếu test không fail khi mã sai thì test vô nghĩa.
 3. **Test ma trận quyền**: kiểm mỗi endpoint admin với bốn trường hợp (không token, thí sinh, admin, role chỉ có đúng permission đó): được phép thì 200, bị từ chối thì 403/401.
 4. **Test không phụ thuộc mạng**: gọi Gemini được thay bằng máy chủ giả, nên test nhanh và lặp lại được.
-Phản biện: "Độ phủ bao nhiêu? Có đủ không?" Đỡ: CI sinh báo cáo JaCoCo; em không dùng con số độ phủ để tự khen. Chỗ yếu đã biết: frontend chưa có test, một số lớp service độ phủ thấp (T47 sẽ bổ sung), test tích hợp cần Docker.
+Phản biện: "Độ phủ bao nhiêu? Có đủ không?" Đỡ: CI sinh báo cáo JaCoCo; em không dùng con số độ phủ để tự khen. Chỗ yếu đã biết: frontend chưa có test, một số lớp service độ phủ thấp (T47 sẽ bổ sung), test tích hợp cần Postgres thật (trên máy phải bật Docker để chạy Postgres).
 Phản biện: "Test cho phần AI chấm thì kiểm gì khi LLM không tất định?" Đỡ: test mã tất định xung quanh LLM (tính điểm, kiểm quote, làm tròn) và cho LLM giả trả đầu ra cố định; còn **chất lượng chấm** đo riêng bằng bộ đo 144 mẫu (mục 8), vì đó là bài toán đánh giá, không phải unit test.
 
 ## 5. Phân quyền RBAC
@@ -88,7 +88,7 @@ Phản biện 4: "Chấm bao lâu?" Đỡ: đo 14 lượt trên bản deploy: 14
 ## 9. Điều nên chủ động nêu (nói trước khi thầy hỏi)
 1. Chuẩn so sánh chỉ một người chấm không chuyên; gold là dữ liệu tổng hợp; mẫu theo loại câu chỉ 25.
 2. Model đã đo bộ ablation (`gemini-3.5-flash`) khác model đang chạy (`gemini-3.8-flash`); chưa đo lại.
-3. Frontend chưa có test; một số lớp service độ phủ thấp; test tích hợp cần Docker.
+3. Frontend chưa có test; một số lớp service độ phủ thấp; test tích hợp cần Postgres thật (trên máy phải bật Docker để chạy Postgres).
 4. CD dừng ở đẩy image; deploy EC2 làm tay; một máy, một Postgres.
 5. Có sự cố vận hành và bài học: (a) đổi nhầm nhánh trên máy làm chạy DB trống, dữ liệu vẫn nguyên ở volume cũ; (b) sao lưu hỏng âm thầm vì script đọc tệp cấu hình sai khi mật khẩu có dấu cách, phát hiện nhờ log, đã sửa (PR #107). Bài học: sao lưu cần cảnh báo khi thất bại, hiện mới có log.
 6. Chưa kiểm: khởi động lại máy, gửi thư cho nhiều người nhận, chống tấn công cài lệnh bằng bộ mẫu riêng.

@@ -125,13 +125,13 @@
       return '<a class="res" href="#/lib/' + encodeURIComponent(d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
     });
     h += group('PDF (mở ở tab mới của Chrome)', lib.pdf, function (d) {
-      return '<a class="res" target="_blank" rel="noopener" href="' + esc(d.href || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
+      return '<a class="res" target="_blank" rel="noopener" href="' + esc(d.asset || d.href || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
     });
     h += group('Sơ đồ (bấm để phóng to)', lib.img, function (d) {
-      return '<a class="res" href="#" data-lb="' + esc(d.href || d.path) + '" data-path="' + esc(d.path) + '" data-cap="' + esc(d.title || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
+      return '<a class="res" href="#" data-lb="' + esc(d.asset || d.href || d.path) + '" data-path="' + esc(d.path) + '" data-cap="' + esc(d.title || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
     });
     h += group('Word (tải về, mở bằng Word)', lib.docx, function (d) {
-      return '<a class="res" download href="' + esc(d.href || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
+      return '<a class="res" download href="' + esc(d.asset || d.href || d.path) + '"><span>' + esc(d.title || d.path) + '</span><small>' + esc(d.path) + '</small></a>';
     });
     return h + '</div>';
   }
@@ -294,7 +294,7 @@
     if ((el = t.closest('[data-noop]'))) { e.preventDefault(); return; }
     if ((el = t.closest('a.cite[data-cite]'))) { e.preventDefault(); openCite(el.getAttribute('data-cite')); return; }
     if ((el = t.closest('[data-lb]'))) { e.preventDefault(); openLb(el.getAttribute('data-lb'), el.getAttribute('data-cap'), el.getAttribute('data-path')); return; }
-    if ((el = t.closest('.lesson img'))) { openLb(el.currentSrc || el.src, el.alt || (el.parentNode.querySelector('figcaption') || {}).textContent, el.getAttribute('data-path')); return; }
+    if ((el = t.closest('.lesson img'))) { e.preventDefault(); openLb(el.currentSrc || el.src, el.alt || (el.parentNode.querySelector('figcaption') || {}).textContent, el.getAttribute('data-path')); return; }
     if ((el = t.closest('[data-hl]'))) {
       var box = el.closest('.doccode'), c = cites[box.getAttribute('data-cite')], g = c.groups[+el.getAttribute('data-hl')];
       var first = null;

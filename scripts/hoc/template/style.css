@@ -134,3 +134,5 @@ a.cite:hover,a.cite.on{background:var(--pri);color:#fff}
   .tbl{overflow:visible}
   .dc-what,.dc-why,.dc-ex{background:#fff;border:1px solid #bbb}
 }
+
+@media (max-width:600px){a.cite{position:relative}a.cite::after{content:"";position:absolute;left:-2px;right:-2px;top:-8px;bottom:-8px}}

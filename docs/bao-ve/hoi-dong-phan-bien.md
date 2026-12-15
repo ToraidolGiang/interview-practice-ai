@@ -108,7 +108,7 @@ Phản biện: "Đã có sự cố nào do vận hành?" Đỡ (kể thẳng): (
 
 **Hỏi: Chi phí?** `t3.small` chạy liên tục khoảng 15–17 USD mỗi tháng (**ước tính, chưa xác minh với hoá đơn**); dừng máy khi không dùng. Giá và hạn mức nhà cung cấp AI chưa xác minh nên báo cáo không đưa chi phí AI.
 
-**Hỏi: Mail quên mật khẩu hoạt động ra sao?** Gmail SMTP cổng 587 với mật khẩu ứng dụng; thư thật đã gửi và nhận. Hạn chế: Gmail giới hạn khoảng 500 thư/ngày, thư có thể vào Spam, chưa thử nhiều người nhận. Nếu không cấu hình thì link chỉ ghi ra log.
+**Hỏi: Mail quên mật khẩu hoạt động ra sao?** Gmail SMTP cổng 587 với mật khẩu ứng dụng; thư thật đã gửi và nhận. Hạn chế: Gmail giới hạn khoảng 500 thư/ngày (con số này từ hiểu biết chung, chưa tra lại tài liệu Google), thư có thể vào Spam, chưa thử nhiều người nhận. Nếu không cấu hình thì link chỉ ghi ra log.
 
 ## 8. RBAC và dữ liệu
 
@@ -141,7 +141,7 @@ Hạn chế: test tích hợp dùng Testcontainers cần Docker, chạy được
 3. Vì sao điểm trình bày chỉ 10%? (Tách khỏi nội dung để lỗi STT không kéo điểm nội dung; tốc độ nói 140–230 từ/phút lý tưởng.)
 4. Người dùng gian lận bằng cách đọc đáp án mẫu? (Đáp án tham chiếu chỉ có ở endpoint admin, tách DTO; nhưng nội dung câu hỏi công khai, nên người biết đáp án vẫn nói được. Giới hạn bản chất.)
 5. Giới hạn dùng? (20 lượt chấm mỗi ngày và 3 phiên đồng thời mỗi người; không chặn được tạo nhiều tài khoản để đốt quota: rủi ro đã nêu.)
-6. Sửa transcript có lạm dụng được không? (Có thể sửa để "chữa" nội dung; hệ thống chỉ cho sửa chữ và ghi nhận chấm lại; điểm vẫn chấm theo transcript đã sửa, nên đây là công cụ cho lỗi STT, không phải bằng chứng thi.)
+6. Sửa transcript có lạm dụng được không? (Có thể sửa để "chữa" nội dung; giao diện dặn chỉ sửa từ bị nhận sai; điểm chấm lại theo transcript đã sửa nên đây là công cụ cho lỗi STT, không phải bằng chứng thi. **Chưa kiểm** hệ thống có lưu vết bản transcript gốc hay không; đọc mã trước khi khẳng định.)
 7. Sao lưu có đáng tin chưa? (Đã khôi phục thử thật; nhưng lỗi `source .env` cho thấy phải có cảnh báo khi thất bại.)
 8. Làm sao biết model nào chấm điểm cũ? (`model_version`, `prompt_version`, `rubric_version` lưu mỗi kết quả; chấm lại ghi đè bản cũ.)
 9. Điều gì xảy ra khi Gemini hết quota (429)? (Có lúc 429 liên tục khi chạy đo 144 mẫu; phương án phụ Groq qua `AI_PROVIDER`; hạn mức ngày Groq cũng cạn một lần.)

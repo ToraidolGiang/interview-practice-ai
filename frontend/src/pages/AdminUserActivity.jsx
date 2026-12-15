@@ -51,6 +51,14 @@ export default function AdminUserActivity({ onToast }) {
     setReloadKey((k) => k + 1)
   }, [])
 
+  const rolesSaved = useCallback(
+    (message) => {
+      onToast(message, 'Thao tác đã được ghi vào Nhật ký thao tác.')
+      setReloadKey((k) => k + 1)
+    },
+    [onToast],
+  )
+
   const key = `${status}|${query}|${page}|${reloadKey}`
 
   useEffect(() => {
@@ -206,6 +214,7 @@ export default function AdminUserActivity({ onToast }) {
           onAsk={(user, next) => setTarget({ user, next })}
           onClose={closeDetail}
           onGone={detailGone}
+          onRolesSaved={rolesSaved}
         />
       )}
 

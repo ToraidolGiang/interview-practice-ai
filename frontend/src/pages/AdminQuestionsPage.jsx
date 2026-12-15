@@ -16,6 +16,8 @@ import Toast, { makeToast } from '../components/Toast'
 import { apiErrorMessage } from '../constants/scoring'
 import { INDUSTRIES, LEVELS, levelOf, QUESTION_TYPES, questionTypeLabel } from '../constants/taxonomy'
 import styles from './AdminQuestionsPage.module.css'
+import QuestionImportDialog from './QuestionImportDialog'
+import QuestionInsightsPanel from './QuestionInsightsPanel'
 
 const PAGE_SIZE = 20
 const DEBOUNCE_MS = 400
@@ -36,6 +38,7 @@ const RUBRIC_HINT = {
 }
 const EMPTY_FILTERS = { industry: '', position: '', level: '', questionType: '', status: '' }
 const nf = new Intl.NumberFormat('en-US')
+const scoreFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const EMPTY_FORM = {
   content: '',
@@ -76,6 +79,7 @@ export default function AdminQuestionsPage() {
   const [toast, setToast] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [restoringId, setRestoringId] = useState(null)
+  const [importing, setImporting] = useState(false)
   const hideToast = useCallback(() => setToast(null), [])
 
   const key = `${JSON.stringify(filters)}|${keyword}|${page}|${reloadKey}`
@@ -178,17 +182,30 @@ export default function AdminQuestionsPage() {
             </p>
           )}
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            setActionError(null)
-            setForm({ question: null })
-          }}
-        >
-          <Icon name="plus" size={14} />
-          Thêm câu hỏi
-        </button>
+        <div className={styles.titleActions}>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setActionError(null)
+              setImporting(true)
+            }}
+          >
+            <Icon name="download" size={14} className={styles.uploadIcon} />
+            Nhập CSV
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setActionError(null)
+              setForm({ question: null })
+            }}
+          >
+            <Icon name="plus" size={14} />
+            Thêm câu hỏi
+          </button>
+        </div>
       </div>
 
       {actionError && (
@@ -196,6 +213,14 @@ export default function AdminQuestionsPage() {
           {actionError}
         </p>
       )}
+
+      <QuestionInsightsPanel
+        reloadKey={reloadKey}
+        onOpen={(q) => {
+          setActionError(null)
+          setForm({ question: q })
+        }}
+      />
 
       <section className={`card ${styles.filters} ${styles.filtersWide}`} aria-label="Bộ lọc câu hỏi">
         <label className="field">
@@ -286,6 +311,7 @@ export default function AdminQuestionsPage() {
                   <th scope="col">Độ khó</th>
                   <th scope="col">Trạng thái</th>
                   <th scope="col">Lượt luyện</th>
+                  <th scope="col">Điểm TB</th>
                   <th scope="col" className={styles.actionsHead}>
                     Thao tác
                   </th>
@@ -356,6 +382,24 @@ export default function AdminQuestionsPage() {
         />
       )}
 
+      {importing && (
+        <QuestionImportDialog
+          onClose={() => setImporting(false)}
+          onImported={(count, skipped) => {
+            setImporting(false)
+            setToast(
+              makeToast(
+                `Đã nhập ${nf.format(count)} câu hỏi`,
+                skipped > 0
+                  ? `Bỏ qua ${nf.format(skipped)} dòng lỗi. Thao tác đã được ghi vào Nhật ký thao tác.`
+                  : 'Thao tác đã được ghi vào Nhật ký thao tác.',
+              ),
+            )
+            reload()
+          }}
+        />
+      )}
+
       <Toast toast={toast} onDone={hideToast} />
     </div>
   )
@@ -404,6 +448,10 @@ function QuestionRow({ question: q, restoring, restoreDisabled, onEdit, onRemove
       </td>
       <td data-label="Lượt luyện" className={styles.count}>
         {nf.format(q.practiceCount ?? 0)}
+        {q.failedCount > 0 && <span className={styles.failed}>{nf.format(q.failedCount)} lỗi</span>}
+      </td>
+      <td data-label="Điểm TB" className={styles.count}>
+        {q.averageScore == null ? '—' : scoreFmt.format(q.averageScore)}
       </td>
       <td className={styles.actions}>
         <button type="button" className={styles.link} onClick={onEdit}>

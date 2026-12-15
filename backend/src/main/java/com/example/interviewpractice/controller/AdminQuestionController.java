@@ -1,8 +1,10 @@
 package com.example.interviewpractice.controller;
 
+import java.io.IOException;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -12,17 +14,22 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.interviewpractice.dto.AdminQuestionDto;
 import com.example.interviewpractice.dto.PageResponse;
+import com.example.interviewpractice.dto.QuestionImportResult;
+import com.example.interviewpractice.dto.QuestionInsights;
 import com.example.interviewpractice.dto.QuestionStats;
 import com.example.interviewpractice.dto.QuestionUpsertRequest;
 import com.example.interviewpractice.entity.Question;
 import com.example.interviewpractice.repository.QuestionSpecifications;
 import com.example.interviewpractice.security.AuthUser;
 import com.example.interviewpractice.service.AdminQuestionService;
+import com.example.interviewpractice.service.QuestionImportService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -35,9 +42,12 @@ import jakarta.validation.constraints.Size;
 public class AdminQuestionController {
 
     private final AdminQuestionService adminQuestionService;
+    private final QuestionImportService questionImportService;
 
-    public AdminQuestionController(AdminQuestionService adminQuestionService) {
+    public AdminQuestionController(AdminQuestionService adminQuestionService,
+            QuestionImportService questionImportService) {
         this.adminQuestionService = adminQuestionService;
+        this.questionImportService = questionImportService;
     }
 
     @GetMapping
@@ -57,6 +67,27 @@ public class AdminQuestionController {
             @Max(value = 100, message = "size phải từ 1 đến 100") int size) {
         return adminQuestionService.search(new AdminQuestionService.Filter(status, keyword, blankToNull(industry),
                 blankToNull(position), level, questionType), page, size);
+    }
+
+    /**
+     * Nhập câu hỏi từ file CSV UTF-8 (phần "file" của multipart). dryRun=true (mặc định) chỉ kiểm tra từng dòng;
+     * dryRun=false lưu các dòng hợp lệ, bỏ qua dòng lỗi.
+     */
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public QuestionImportResult importCsv(@RequestPart("file") MultipartFile file,
+            @RequestParam(defaultValue = "true") boolean dryRun, @AuthenticationPrincipal AuthUser admin)
+            throws IOException {
+        byte[] bytes = file.getBytes();
+        return dryRun ? questionImportService.preview(bytes) : questionImportService.importFile(bytes, admin);
+    }
+
+    /** Câu hỏi cần chú ý: luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất. */
+    @GetMapping("/insights")
+    public QuestionInsights insights(
+            @RequestParam(defaultValue = "5")
+            @Min(value = 1, message = "limit phải từ 1 đến 20")
+            @Max(value = 20, message = "limit phải từ 1 đến 20") int limit) {
+        return adminQuestionService.insights(limit);
     }
 
     /** Số câu tổng, đang hiển thị, đã ẩn (không phụ thuộc bộ lọc). */

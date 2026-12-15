@@ -39,3 +39,15 @@ export function deleteAdminQuestion(id) {
 export function restoreAdminQuestion(id) {
   return request(`/admin/questions/${encodeURIComponent(id)}/restore`, { method: 'POST' })
 }
+
+// { mostPracticed, lowestScore, mostFailed: AdminQuestion[], minScoredForLowest }
+export function getQuestionInsights(limit = 5) {
+  return request(`/admin/questions/insights?limit=${encodeURIComponent(limit)}`)
+}
+
+// dryRun=true chỉ kiểm tra; false thì lưu các dòng hợp lệ. 400 INVALID_IMPORT_FILE có message tiếng Việt dành cho người dùng
+export function importQuestionsCsv(file, dryRun) {
+  const body = new FormData()
+  body.append('file', file)
+  return request(`/admin/questions/import?dryRun=${dryRun ? 'true' : 'false'}`, { method: 'POST', body })
+}

@@ -63,7 +63,14 @@ const questions = [
 }))
 
 const adminQuestions = [
-  ...questions.slice(0, 3).map((q, i) => ({ ...q, referenceAnswer: null, updatedAt: null, practiceCount: [1894, 0, 412][i] })),
+  ...questions.slice(0, 3).map((q, i) => ({
+    ...q,
+    referenceAnswer: null,
+    updatedAt: null,
+    practiceCount: [1894, 0, 412][i],
+    averageScore: [71.3, null, 58.6][i],
+    failedCount: [12, 0, 3][i],
+  })),
   {
     ...questions[0],
     id: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c20',
@@ -73,6 +80,8 @@ const adminQuestions = [
     referenceAnswer: 'READ COMMITTED chỉ thấy dữ liệu đã commit tại mỗi câu lệnh; REPEATABLE READ giữ snapshot cố định trong transaction; nêu non-repeatable read, phantom read.',
     updatedAt: '2026-10-27T07:05:00Z',
     practiceCount: 940,
+    averageScore: 64.2,
+    failedCount: 7,
   },
   {
     ...questions[3],
@@ -81,6 +90,8 @@ const adminQuestions = [
     referenceAnswer: null,
     updatedAt: '2026-10-26T09:40:00Z',
     practiceCount: 112,
+    averageScore: 49.8,
+    failedCount: 2,
   },
 ]
 
@@ -128,6 +139,23 @@ export const SCHEMA_EXAMPLES = {
     failedSessions: 23,
   },
   QuestionStats: { total: 1240, active: 1198, hidden: 42 },
+  QuestionInsights: {
+    mostPracticed: [adminQuestions[0], adminQuestions[3], adminQuestions[2]],
+    lowestScore: [adminQuestions[4], adminQuestions[2], adminQuestions[3]],
+    mostFailed: [adminQuestions[0], adminQuestions[3], adminQuestions[2]],
+    minScoredForLowest: 3,
+  },
+  QuestionImportResult: {
+    totalRows: 2,
+    validRows: 1,
+    errorRows: 1,
+    imported: 0,
+    dryRun: true,
+    rows: [
+      { line: 2, content: 'Kể về lần bạn bất đồng với quản lý, bạn xử lý thế nào?', industry: 'Nhân sự', position: 'Chung', level: 'MEDIUM', questionType: 'BEHAVIORAL', status: 'ACTIVE', errors: [] },
+      { line: 3, content: 'Index trong CSDL dùng để làm gì?', industry: 'IT', position: 'Backend Developer', level: 'EASY', questionType: 'TECHNICAL', status: 'ACTIVE', errors: ['Câu Kỹ thuật cần đáp án tham chiếu'] },
+    ],
+  },
   AnalyticsBreakdown: {
     daily: [812, 905, 768, 941, 1020, 694, 790].map((sessions, i) => ({ date: `2026-10-${String(19 + i).padStart(2, '0')}`, sessions })),
     criteria: [

@@ -23,3 +23,13 @@ export function updateUserStatus(userId, status) {
 export function getUserActivity(userId) {
   return request(`/admin/analytics/users/${encodeURIComponent(userId)}`)
 }
+
+// [{ code, name, permissions: [{ code, description }] }]
+export function listRoles() {
+  return request('/admin/roles')
+}
+
+// Thay toàn bộ tập role; 409 CANNOT_REVOKE_OWN_ADMIN / LAST_ADMIN / CONCURRENT_UPDATE
+export function setUserRoles(userId, roleCodes) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/roles`, { method: 'PUT', body: { roleCodes } })
+}

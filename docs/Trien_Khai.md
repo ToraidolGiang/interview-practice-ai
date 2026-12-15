@@ -23,7 +23,9 @@ Bản deploy chạy trên một máy EC2 bằng `docker compose`: Caddy (HTTPS, 
 | `AI_LLM_TIMEOUT`, `AI_CHECK_TIMEOUT`, `AI_LLM_THINKING_LEVEL` | Không | Mặc định `30s`, `15s`, `low` (lý do: `specs/20261210-hoan-thien-do-an/EV/dot1-luong-chinh.md`). `AI_LLM_THINKING_LEVEL=` để trống thì dùng mặc định của model |
 | `SPRING_MAIL_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `MAIL_FROM` | Không | Chỉ đặt khi bật mail. Không đặt thì link đặt lại mật khẩu chỉ ghi ra log backend và người dùng không nhận được thư |
 
-Backend tự đọc các biến này nhờ `env_file: .env` trong `deploy/docker-compose.yml`. Biến cố định trong compose: `AUDIO_STORAGE=s3`, `DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`.
+Backend tự đọc các biến này nhờ `env_file: .env` trong `deploy/docker-compose.yml`.
+
+**Lưu ý `AI_LLM_THINKING_LEVEL`.** Giá trị mặc định `low` chỉ đúng với model Gemini dùng `thinkingLevel` (như `gemini-3.8-flash`; `minimal` bị từ chối). Nếu đổi `GEMINI_LLM_MODEL` sang model không hỗ trợ `thinkingLevel` (ví dụ dòng 2.5 dùng `thinkingBudget`), Gemini sẽ trả 400 cho mọi lượt chấm: đặt `AI_LLM_THINKING_LEVEL=` (để trống) trong `.env` rồi `docker compose up -d`. `AI_LLM_TIMEOUT` cũng áp dụng cho Groq (chung `ai.llm.timeout`). Biến cố định trong compose: `AUDIO_STORAGE=s3`, `DATABASE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`.
 
 **Ba biến kết nối database.** `DATABASE_URL` là JDBC URL không chứa đăng nhập: `jdbc:postgresql://db:5432/interview`. Tên đăng nhập và mật khẩu nằm ở `SPRING_DATASOURCE_USERNAME` và `SPRING_DATASOURCE_PASSWORD`. Chuỗi dạng `postgres://user:pass@host/db` của nhà cung cấp khác không dùng thẳng được; phải tách ra ba biến.
 
@@ -69,7 +71,7 @@ Dùng khi chuyển Postgres ra ngoài máy (ví dụ RDS) hoặc sang máy khác
 
 ## 7. Deploy tay và rollback
 - Không có CD tự động: không có Auto-Deploy, mọi lần cập nhật làm tay (đủ cho đồ án; CI chỉ kiểm build và test).
-- **Cập nhật:** `cd ~/app && git fetch && git checkout <nhánh deploy> && git pull`; `cd deploy && sudo docker compose build backend && sudo docker compose up -d`. Đổi mã frontend thì build cả `web`: `sudo docker compose build && sudo docker compose up -d`. Thư mục `~/app` phải ở nhánh có `deploy/`; nhánh không có nó sẽ dùng nhầm `docker-compose.yml` gốc với DB trống (đã gặp 2026-12-14). Nếu gặp, quay lại nhánh có `deploy/` và `up -d`: dữ liệu thật nằm ở volume `deploy_pgdata`.
+- **Cập nhật:** `cd ~/app && git fetch && git checkout main && git pull (nhánh `main` đã có `deploy/`)`; `cd deploy && sudo docker compose build backend && sudo docker compose up -d`. Đổi mã frontend thì build cả `web`: `sudo docker compose build && sudo docker compose up -d`. Thư mục `~/app` phải ở nhánh có `deploy/`; nhánh không có nó sẽ dùng nhầm `docker-compose.yml` gốc với DB trống (đã gặp 2026-12-14). Nếu gặp, quay lại nhánh có `deploy/` và `up -d`: dữ liệu thật nằm ở volume `deploy_pgdata`.
 - **Trước khi cập nhật:** chạy sao lưu tay.
 - **Rollback mã:** ghi lại commit đang chạy (`git rev-parse --short HEAD`) trước khi cập nhật; sự cố thì `git checkout <commit cũ>`, build và `up -d`.
 - **Lưu ý migration:** Flyway chỉ tiến, không lùi. Nếu bản mới đã thêm migration thì rollback mã **không** lùi schema; phải khôi phục dump trước khi cập nhật (mục 5, khôi phục thật) rồi chạy bản mã cũ.

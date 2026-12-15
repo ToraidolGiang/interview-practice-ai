@@ -20,7 +20,7 @@ Chưa kiểm: chi phí S3 thực tế; mã hoá mặc định của bucket.
 | Security group | `interview-ai-web`: 80 và 443 mở cho mọi nơi; 22 chỉ cho IP của Giang `/32` | Đổi mạng thì phải thêm IP mới vào cổng 22 |
 | SSH | `ssh -i ~/.ssh/aws-keypair.pem ec2-user@13.215.109.160` | Key pair `aws-keypair`, file `.pem` nằm ở máy Giang |
 | IAM role của máy | `interview-ai-ec2`: `AmazonSSMManagedInstanceCore` và đọc `/interview-ai/*` của SSM Parameter Store | Chưa dùng Parameter Store; `deploy/write-env.sh` hỗ trợ nếu muốn đổi sang cách đó |
-| Triển khai | `~/app/deploy`: `docker compose up -d --build` (Caddy, backend, Postgres 16) | Mã nguồn lấy từ nhánh `feature/deploy-ec2` cho đến khi merge vào `main`. Cài đặt máy: `deploy/bootstrap-ec2.sh` |
+| Triển khai | `~/app/deploy`: `docker compose up -d --build` (Caddy, backend, Postgres 16) | Mã nguồn lấy từ nhánh `main` (PR #102 đã merge). Cài đặt máy: `deploy/bootstrap-ec2.sh` |
 | Bí mật | `~/app/deploy/.env` (quyền 600, không commit) | `DOMAIN`, `POSTGRES_PASSWORD`, `JWT_SECRET` tự sinh; khoá AI và AWS do Giang nhập tay |
 
 Đã kiểm (2026-12-14): `GET /` 200 qua HTTPS hợp lệ, đường dẫn con SPA 200, `/api/*` qua proxy trả 401 khi chưa đăng nhập, backend áp 7 migration và khởi động 16 giây, khoá S3 mới ghi, đọc, xoá được object trong bucket.
@@ -40,9 +40,9 @@ Không dùng nữa cho dự án này: workspace chỉ có `tido_contract` của 
    `UPDATE user_roles SET role_id=(SELECT id FROM roles WHERE code='ADMIN') WHERE user_id=(SELECT id FROM users WHERE email='...');`
 3. Quyền có hiệu lực ở request kế tiếp, không cần đăng nhập lại.
 Chỉ đổi `users.role` thì giao diện cho vào trang admin nhưng API trả 403 (đã gặp). `design.md` của task hoàn thiện đồ án ghi cách tạo admin chỉ có bước `users.role`, cần sửa theo mục này.
-Bản deploy build từ `main`: giao diện `/admin/users` và vỏ QUẢN TRỊ (PR #23, #98) chưa có cho đến khi các PR đó được merge.
+Giao diện `/admin/users` và vỏ QUẢN TRỊ (PR #23, #98) đã merge vào `main` và có trên bản deploy từ 2026-12-15.
 
 ## Lưu ý khi cập nhật bản deploy (rút ra 2026-12-14)
-- Thư mục `~/app` trên EC2 phải ở nhánh có thư mục `deploy/` (hiện `feature/deploy-ec2`). Chuyển sang nhánh dựa trên `main` khi `deploy/` chưa được merge sẽ dùng nhầm `docker-compose.yml` gốc: project `app`, DB trống (user `postgres`) mà không báo lỗi. Dữ liệu thật nằm ở volume `deploy_pgdata` và không mất nếu quay về `deploy/` rồi `docker compose up -d`.
+- Thư mục `~/app` trên EC2 phải ở nhánh có thư mục `deploy/` (hiện `main`). Chuyển sang nhánh dựa trên `main` khi `deploy/` chưa được merge sẽ dùng nhầm `docker-compose.yml` gốc: project `app`, DB trống (user `postgres`) mà không báo lỗi. Dữ liệu thật nằm ở volume `deploy_pgdata` và không mất nếu quay về `deploy/` rồi `docker compose up -d`.
 - Cập nhật mã: `git fetch`, checkout nhánh deploy, `cherry-pick` hoặc merge commit cần thiết, rồi `cd deploy && docker compose build backend && docker compose up -d`.
 - Cấu hình chấm điểm chỉnh qua `.env` (backend đọc nhờ `env_file`): `AI_LLM_TIMEOUT` (mặc định 30s), `AI_CHECK_TIMEOUT` (15s), `AI_LLM_THINKING_LEVEL` (low).

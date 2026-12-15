@@ -27,9 +27,29 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
     /** Số phiên luyện tập đã dùng câu hỏi (cột Lượt luyện ở trang Quản lý câu hỏi). */
     long countByQuestionId(UUID questionId);
 
-    /** Số phiên theo từng câu hỏi trong danh sách; mỗi phần tử là [questionId, count], câu chưa có phiên thì không có dòng. */
-    @Query("SELECT s.question.id, COUNT(s) FROM PracticeSession s WHERE s.question.id IN :ids GROUP BY s.question.id")
-    List<Object[]> countByQuestionIds(@Param("ids") Collection<UUID> ids);
+    /**
+     * Số liệu luyện tập theo câu hỏi: mỗi phần tử là [questionId, số phiên, điểm TB phiên SCORED (có thể null),
+     * số phiên FAILED]; câu chưa có phiên thì không có dòng.
+     */
+    @Query(value = "SELECT question_id, COUNT(*), AVG(total_score) FILTER (WHERE status = 'SCORED'), "
+            + "COUNT(*) FILTER (WHERE status = 'FAILED') FROM practice_sessions WHERE question_id IN (:ids) "
+            + "GROUP BY question_id", nativeQuery = true)
+    List<Object[]> usageByQuestionIds(@Param("ids") Collection<UUID> ids);
+
+    /** Id câu hỏi luyện nhiều nhất (nhiều phiên trước). */
+    @Query(value = "SELECT question_id FROM practice_sessions GROUP BY question_id "
+            + "ORDER BY COUNT(*) DESC, question_id LIMIT :limit", nativeQuery = true)
+    List<UUID> mostPracticedQuestionIds(@Param("limit") int limit);
+
+    /** Id câu hỏi có điểm TB thấp nhất, chỉ xét câu có ít nhất minScored phiên đã chấm. */
+    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'SCORED' GROUP BY question_id "
+            + "HAVING COUNT(*) >= :minScored ORDER BY AVG(total_score), question_id LIMIT :limit", nativeQuery = true)
+    List<UUID> lowestScoreQuestionIds(@Param("minScored") int minScored, @Param("limit") int limit);
+
+    /** Id câu hỏi có nhiều phiên chấm lỗi nhất. */
+    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'FAILED' GROUP BY question_id "
+            + "ORDER BY COUNT(*) DESC, question_id LIMIT :limit", nativeQuery = true)
+    List<UUID> mostFailedQuestionIds(@Param("limit") int limit);
 
     /**
      * Ghi nhận audio đã tải lên; chỉ khi phiên đang CREATED/UPLOADED/FAILED (một UPDATE có điều kiện nên không

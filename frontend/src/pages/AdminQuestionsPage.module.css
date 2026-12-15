@@ -195,6 +195,23 @@
 }
 
 /* ---------- Theo Figma: chip đếm, bộ lọc 6 ô, bảng trong thẻ ---------- */
+.titleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* Biểu tượng tải xuống lật ngược thành tải lên (bộ Icon chưa có mũi tên lên khay) */
+.uploadIcon {
+  transform: rotate(180deg);
+}
+
+.failed {
+  display: block;
+  font-size: 11.5px;
+  color: var(--rose);
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -344,6 +361,10 @@
 }
 
 @media (max-width: 600px) {
+  .titleActions {
+    flex-direction: column-reverse;
+  }
+
   .tableCard {
     padding: 0;
     border: 0;

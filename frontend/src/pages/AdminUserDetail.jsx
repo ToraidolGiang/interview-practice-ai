@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { getUserActivity } from '../api/adminUsers'
+import { getUserActivity, listRoles, setUserRoles } from '../api/adminUsers'
+import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import { apiErrorMessage } from '../constants/scoring'
@@ -19,9 +20,10 @@ const SESSION_STATUS = {
 
 /**
  * Ngăn "Chi tiết người dùng" (thiết kế pics/admin) mở từ trang Người dùng.
- * reloadKey đổi (vd sau khi khoá/mở khoá) thì tải lại; onAsk(user, next) mở hộp xác nhận ở trang cha.
+ * reloadKey đổi (vd sau khi khoá/mở khoá) thì tải lại; onAsk(user, next) mở hộp xác nhận ở trang cha;
+ * onRolesSaved(message) báo trang cha sau khi đổi vai trò (để hiện thông báo và tải lại danh sách).
  */
-export default function AdminUserDetail({ userId, isSelf, reloadKey, onAsk, onClose, onGone }) {
+export default function AdminUserDetail({ userId, isSelf, reloadKey, onAsk, onClose, onGone, onRolesSaved }) {
   const [state, setState] = useState({ key: null, data: null, error: null })
   const [retry, setRetry] = useState(0)
   const key = `${userId}|${reloadKey}|${retry}`
@@ -108,6 +110,16 @@ export default function AdminUserDetail({ userId, isSelf, reloadKey, onAsk, onCl
             </ul>
           )}
 
+          <RolesEditor
+            key={`${u.userId}|${(u.roleCodes ?? []).join(',')}`}
+            user={u}
+            isSelf={isSelf}
+            onSaved={(message) => {
+              setRetry((r) => r + 1)
+              onRolesSaved?.(message)
+            }}
+          />
+
           <StatusAction user={u} isSelf={isSelf} onAsk={onAsk} />
 
           <p className={styles.note}>
@@ -179,5 +191,122 @@ function StatusAction({ user: u, isSelf, onAsk }) {
         Tài khoản bị khoá sẽ thấy thông báo “Tài khoản đã bị khoá” khi đăng nhập. Lịch sử luyện tập vẫn được giữ.
       </p>
     </>
+  )
+}
+
+/**
+ * Chọn vai trò RBAC của người dùng (PUT /admin/users/{id}/roles thay toàn bộ tập role). Cấp hoặc thu hồi Quản trị
+ * viên phải xác nhận vì đổi quyền vào khu quản trị; tự bỏ quyền Quản trị viên của mình bị khoá ở giao diện, backend
+ * cũng chặn (409 CANNOT_REVOKE_OWN_ADMIN, LAST_ADMIN).
+ */
+function RolesEditor({ user: u, isSelf, onSaved }) {
+  const current = u.roleCodes ?? []
+  const [roles, setRoles] = useState(null)
+  const [loadError, setLoadError] = useState(null)
+  const [selected, setSelected] = useState(current)
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    listRoles()
+      .then((list) => !cancelled && setRoles(list))
+      .catch((err) => !cancelled && setLoadError(err))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const changed = selected.length !== current.length || selected.some((c) => !current.includes(c))
+  const adminChange = current.includes('ADMIN') !== selected.includes('ADMIN')
+  const granting = selected.includes('ADMIN')
+
+  function toggle(code) {
+    setError(null)
+    setSelected((s) => (s.includes(code) ? s.filter((c) => c !== code) : [...s, code]))
+  }
+
+  async function save() {
+    setBusy(true)
+    setError(null)
+    try {
+      await setUserRoles(u.userId, selected)
+      setConfirming(false)
+      onSaved(`Đã cập nhật vai trò của ${u.email}`)
+    } catch (err) {
+      setConfirming(false)
+      setError(apiErrorMessage(err, 'Không lưu được vai trò. Vui lòng thử lại.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section className={styles.roles} aria-labelledby="roles-title">
+      <h3 id="roles-title" className={styles.sectionTitle}>
+        Vai trò
+      </h3>
+      {loadError && <p className={styles.muted}>Không tải được danh sách vai trò: {apiErrorMessage(loadError)}</p>}
+      {!roles && !loadError && <p className={styles.muted}>Đang tải...</p>}
+      {roles && (
+        <>
+          <div className={styles.roleList}>
+            {roles.map((r) => {
+              const lockedSelf = isSelf && r.code === 'ADMIN' && current.includes('ADMIN')
+              return (
+                <label key={r.code} className={styles.roleOption}>
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(r.code)}
+                    disabled={busy || lockedSelf}
+                    onChange={() => toggle(r.code)}
+                  />
+                  <span>
+                    <strong>{r.name}</strong>
+                    <span className={styles.roleDesc}>
+                      {r.permissions.length} quyền
+                      {lockedSelf ? ' · không tự thu hồi được' : ''}
+                    </span>
+                  </span>
+                </label>
+              )
+            })}
+          </div>
+          {selected.length === 0 && (
+            <p className={styles.hint}>Không có vai trò nào thì tài khoản không làm được gì sau khi đăng nhập.</p>
+          )}
+          {error && (
+            <p role="alert" className="alert">
+              {error}
+            </p>
+          )}
+          <button
+            type="button"
+            className={`btn btn-outline ${styles.action}`}
+            disabled={!changed || busy}
+            onClick={() => (adminChange ? setConfirming(true) : save())}
+          >
+            {busy && !confirming ? 'Đang lưu...' : 'Lưu vai trò'}
+          </button>
+        </>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          icon={granting ? 'warn' : 'danger'}
+          title={granting ? 'Cấp quyền Quản trị viên?' : 'Thu hồi quyền Quản trị viên?'}
+          quote={`${u.fullName} · ${u.email}`}
+          message={
+            granting
+              ? 'Tài khoản này sẽ vào được khu quản trị: sửa ngân hàng câu hỏi, khoá tài khoản, đổi vai trò người khác. Thao tác được ghi vào Nhật ký thao tác.'
+              : 'Tài khoản này sẽ không vào được khu quản trị nữa từ lần thao tác kế tiếp. Thao tác được ghi vào Nhật ký thao tác.'
+          }
+          confirmLabel={granting ? 'Cấp quyền' : 'Thu hồi quyền'}
+          confirmTone={granting ? 'primary' : 'danger'}
+          busy={busy}
+          onConfirm={save}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </section>
   )
 }

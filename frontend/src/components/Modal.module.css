@@ -70,9 +70,11 @@
 }
 
 /* Ngăn chi tiết bám mép phải (thiết kế "Chi tiết người dùng"); màn hẹp thì chiếm cả chiều ngang */
+/* align-items: flex-start (không stretch): stretch khoá chiều cao ngăn bằng màn hình nên nội dung dài tràn ra ngoài nền
+   trắng; min-height giữ ngăn cao hết màn khi nội dung ngắn, dài hơn thì ngăn dài theo và backdrop cuộn */
 .backdropRight {
   justify-content: flex-end;
-  align-items: stretch;
+  align-items: flex-start;
   padding: 0;
 }
 

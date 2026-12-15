@@ -1,5 +1,7 @@
 package com.example.interviewpractice.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,6 +23,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.example.interviewpractice.dto.AdminQuestionDto;
 import com.example.interviewpractice.dto.PageResponse;
+import com.example.interviewpractice.dto.QuestionInsights;
 import com.example.interviewpractice.dto.QuestionStats;
 import com.example.interviewpractice.dto.QuestionUpsertRequest;
 import com.example.interviewpractice.entity.Question;
@@ -43,6 +46,8 @@ public class AdminQuestionService {
     static final String ENTITY_TYPE = "QUESTION";
     private static final String DUPLICATE_INDEX = "uq_questions_position_content";
     private static final String SESSION_QUESTION_FK = "fk_practice_sessions_question_id";
+    /** Số phiên đã chấm tối thiểu để một câu vào danh sách "điểm TB thấp nhất". */
+    static final int MIN_SCORED_FOR_LOWEST = 3;
 
     private static final Map<Question.Level, String> LEVEL_LABELS = Map.of(
             Question.Level.EASY, "Dễ", Question.Level.MEDIUM, "Trung bình", Question.Level.HARD, "Khó");
@@ -93,8 +98,33 @@ public class AdminQuestionService {
         }
         spec = QuestionSpecifications.andIf(spec, QuestionService.keywordSpec(filter.keyword()));
         Page<Question> result = questions.findAll(spec, PageRequest.of(page, size, QuestionSpecifications.NEWEST_FIRST));
-        Map<UUID, Long> counts = practiceCounts(result.getContent());
-        return PageResponse.from(result, q -> AdminQuestionDto.from(q, counts.getOrDefault(q.getId(), 0L)));
+        Map<UUID, AdminQuestionDto.Usage> usage = usage(result.getContent().stream().map(Question::getId).toList());
+        return PageResponse.from(result, q -> AdminQuestionDto.from(q, usage.getOrDefault(q.getId(),
+                AdminQuestionDto.Usage.EMPTY)));
+    }
+
+    /**
+     * Ba danh sách "cần chú ý", mỗi danh sách tối đa limit câu: luyện nhiều nhất, điểm TB thấp nhất (câu có ít nhất
+     * {@value #MIN_SCORED_FOR_LOWEST} phiên đã chấm để một phiên điểm thấp không kéo câu lên đầu), chấm lỗi nhiều nhất.
+     */
+    @Transactional(readOnly = true)
+    public QuestionInsights insights(int limit) {
+        return new QuestionInsights(withUsage(sessions.mostPracticedQuestionIds(limit)),
+                withUsage(sessions.lowestScoreQuestionIds(MIN_SCORED_FOR_LOWEST, limit)),
+                withUsage(sessions.mostFailedQuestionIds(limit)), MIN_SCORED_FOR_LOWEST);
+    }
+
+    /** Câu hỏi theo đúng thứ tự id, kèm số liệu luyện tập. */
+    private List<AdminQuestionDto> withUsage(List<UUID> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, Question> byId = new HashMap<>();
+        questions.findAllById(ids).forEach(q -> byId.put(q.getId(), q));
+        Map<UUID, AdminQuestionDto.Usage> usage = usage(ids);
+        return ids.stream().filter(byId::containsKey)
+                .map(id -> AdminQuestionDto.from(byId.get(id), usage.getOrDefault(id, AdminQuestionDto.Usage.EMPTY)))
+                .toList();
     }
 
     /** Số câu theo trạng thái, không phụ thuộc bộ lọc đang chọn. */
@@ -115,7 +145,7 @@ public class AdminQuestionService {
         String detail = summary(question)
                 + (question.getStatus() == Question.Status.HIDDEN ? " · Ẩn ngay khi thêm" : "");
         audit(admin, "CREATE", question, detail);
-        return AdminQuestionDto.from(question, 0);
+        return AdminQuestionDto.from(question, AdminQuestionDto.Usage.EMPTY);
     }
 
     /**
@@ -144,7 +174,7 @@ public class AdminQuestionService {
             audit(admin, target == Question.Status.HIDDEN ? "HIDE" : "RESTORE", question,
                     target == Question.Status.HIDDEN ? "Hiển thị → Ẩn" : "Ẩn → Hiển thị");
         }
-        return AdminQuestionDto.from(question, sessions.countByQuestionId(id));
+        return AdminQuestionDto.from(question, usageOf(id));
     }
 
     /**
@@ -160,7 +190,7 @@ public class AdminQuestionService {
             questions.saveAndFlush(question);
             audit(admin, "RESTORE", question, "Ẩn → Hiển thị");
         }
-        return AdminQuestionDto.from(question, sessions.countByQuestionId(id));
+        return AdminQuestionDto.from(question, usageOf(id));
     }
 
     /**
@@ -199,15 +229,23 @@ public class AdminQuestionService {
         }
     }
 
-    private Map<UUID, Long> practiceCounts(List<Question> page) {
-        Map<UUID, Long> counts = new HashMap<>();
-        if (page.isEmpty()) {
-            return counts;
+    private AdminQuestionDto.Usage usageOf(UUID id) {
+        return usage(List.of(id)).getOrDefault(id, AdminQuestionDto.Usage.EMPTY);
+    }
+
+    /** Số liệu luyện tập theo id câu hỏi trong một truy vấn; câu chưa có phiên không có trong map. */
+    Map<UUID, AdminQuestionDto.Usage> usage(List<UUID> ids) {
+        Map<UUID, AdminQuestionDto.Usage> result = new HashMap<>();
+        if (ids.isEmpty()) {
+            return result;
         }
-        for (Object[] row : sessions.countByQuestionIds(page.stream().map(Question::getId).toList())) {
-            counts.put((UUID) row[0], ((Number) row[1]).longValue());
+        for (Object[] row : sessions.usageByQuestionIds(ids)) {
+            BigDecimal avg = row[2] == null ? null
+                    : new BigDecimal(row[2].toString()).setScale(1, RoundingMode.HALF_UP);
+            result.put((UUID) row[0], new AdminQuestionDto.Usage(((Number) row[1]).longValue(), avg,
+                    ((Number) row[3]).longValue()));
         }
-        return counts;
+        return result;
     }
 
     /** Tên các trường thay đổi để ghi vào nhật ký, theo thứ tự trên biểu mẫu. */

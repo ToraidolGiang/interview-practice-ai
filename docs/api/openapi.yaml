@@ -701,6 +701,99 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/insights:
+    get:
+      tags: [Admin - Questions]
+      summary: Câu hỏi cần chú ý (luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất) — chỉ ADMIN
+      description: >
+        Mỗi danh sách tối đa `limit` câu (AdminQuestion kèm số liệu). "Điểm TB thấp nhất" chỉ xét câu có ít nhất
+        `minScoredForLowest` phiên đã chấm. Cần permission questions.write.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 20
+            default: 5
+      responses:
+        '200':
+          description: Ba danh sách
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionInsights'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/import:
+    post:
+      tags: [Admin - Questions]
+      summary: Nhập câu hỏi từ CSV — chỉ ADMIN (UC8)
+      description: >
+        CSV UTF-8, tối đa 1 MB và 500 câu. Dòng đầu là tiêu đề, tên cột tiếng Anh (content, industry, position, level,
+        questionType, answerHint, referenceAnswer, status) hoặc tiếng Việt (Nội dung, Ngành, Vị trí, Độ khó, Loại, Gợi ý
+        trả lời, Đáp án tham chiếu, Trạng thái), không phân biệt hoa thường. Độ khó, loại, trạng thái nhận mã hoặc nhãn
+        tiếng Việt; trạng thái mặc định ACTIVE. Câu Kỹ thuật bắt buộc đáp án tham chiếu. Dòng trùng (cùng vị trí, cùng
+        nội dung) với dòng trên trong file hoặc với câu đã có bị báo lỗi. `dryRun=true` (mặc định) chỉ kiểm tra;
+        `dryRun=false` kiểm lại rồi lưu các dòng hợp lệ trong một transaction, bỏ qua dòng lỗi, ghi AuditLog CREATE
+        cho từng câu. Lỗi cấp file (thiếu cột, sai mã hoá, quá giới hạn) trả 400 INVALID_IMPORT_FILE với message
+        tiếng Việt hiển thị được cho người dùng.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: dryRun
+          in: query
+          schema:
+            type: boolean
+            default: true
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Kết quả từng dòng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionImportResult'
+        '400':
+          description: Lỗi cấp file (INVALID_IMPORT_FILE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Câu trùng vừa được thêm trong lúc nhập (DUPLICATE_QUESTION); không câu nào được lưu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/questions/stats:
     get:
       tags: [Admin - Questions]
@@ -1639,6 +1732,73 @@ components:
               type: integer
               format: int64
               description: Số phiên luyện tập đã dùng câu hỏi; lớn hơn 0 thì chỉ ẩn được, không xoá vĩnh viễn
+            averageScore:
+              type: number
+              nullable: true
+              description: Điểm TB (0-100, 1 chữ số thập phân) các phiên đã chấm; null nếu chưa có
+            failedCount:
+              type: integer
+              format: int64
+              description: Số phiên chấm lỗi (FAILED)
+
+    QuestionInsights:
+      type: object
+      properties:
+        mostPracticed:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+        lowestScore:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+        mostFailed:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminQuestion'
+        minScoredForLowest:
+          type: integer
+
+    QuestionImportResult:
+      type: object
+      properties:
+        totalRows:
+          type: integer
+        validRows:
+          type: integer
+        errorRows:
+          type: integer
+        imported:
+          type: integer
+          description: Số câu đã lưu; 0 khi dryRun
+        dryRun:
+          type: boolean
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              line:
+                type: integer
+                description: Số dòng trong file (dòng tiêu đề là 1)
+              content:
+                type: string
+              industry:
+                type: string
+              position:
+                type: string
+              level:
+                type: string
+                description: Mã đã chuẩn hoá (EASY...) hoặc giá trị gốc nếu không hợp lệ
+              questionType:
+                type: string
+              status:
+                type: string
+              errors:
+                type: array
+                items:
+                  type: string
+                description: Rỗng nghĩa là dòng hợp lệ
 
     QuestionStats:
       type: object
@@ -2005,6 +2165,11 @@ components:
           maxItems: 10
           items:
             $ref: '#/components/schemas/AdminRecentSession'
+        roleCodes:
+          type: array
+          items:
+            type: string
+          description: Các role RBAC hiện có của người dùng (để sửa ở Chi tiết người dùng)
     AdminRecentSession:
       type: object
       description: Phiên luyện tập trong chi tiết người dùng; không có feedback và audioUrl

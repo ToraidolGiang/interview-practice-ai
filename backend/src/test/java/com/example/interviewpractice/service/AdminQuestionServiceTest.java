@@ -241,13 +241,16 @@ class AdminQuestionServiceTest {
         UUID id = UUID.randomUUID();
         Question q = filled(id);
         when(questions.findById(id)).thenReturn(Optional.of(q));
-        when(sessions.countByQuestionId(id)).thenReturn(7L);
+        when(sessions.usageByQuestionIds(List.of(id)))
+                .thenReturn(List.<Object[]>of(new Object[] {id, 7L, new java.math.BigDecimal("64.25"), 1L}));
 
         AdminQuestionDto dto = service.update(id, new QuestionUpsertRequest("Nội dung mới", "IT", "Chung",
                 Question.Level.MEDIUM, Question.Type.BEHAVIORAL, null, null, Question.Status.HIDDEN), admin);
 
         assertEquals(Question.Status.HIDDEN, dto.status());
         assertEquals(7, dto.practiceCount());
+        assertEquals(new java.math.BigDecimal("64.3"), dto.averageScore());
+        assertEquals(1, dto.failedCount());
         List<AuditLog> audits = savedAudits(2);
         assertEquals("UPDATE", audits.get(0).getAction());
         assertEquals("Cập nhật nội dung", audits.get(0).getDetail());
@@ -316,11 +319,13 @@ class AdminQuestionServiceTest {
         when(questions.findAll(any(org.springframework.data.jpa.domain.Specification.class),
                 any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(used, unused)));
-        when(sessions.countByQuestionIds(any())).thenReturn(List.<Object[]>of(new Object[] {used.getId(), 12L}));
+        when(sessions.usageByQuestionIds(any()))
+                .thenReturn(List.<Object[]>of(new Object[] {used.getId(), 12L, null, 0L}));
 
         var page = service.search(new AdminQuestionService.Filter(null, null, "IT", null, null, null), 0, 20);
 
         assertEquals(12, page.content().get(0).practiceCount());
+        assertNull(page.content().get(0).averageScore());
         assertEquals(0, page.content().get(1).practiceCount());
     }
 

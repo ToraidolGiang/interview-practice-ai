@@ -122,6 +122,8 @@ export const HTTP_ERROR_MESSAGES = {
   DUPLICATE_QUESTION: 'Câu hỏi này đã có trong ngân hàng (trùng nội dung ở cùng vị trí).',
   ACCOUNT_LOCKED: 'Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ít phút.',
   NOT_FOUND: 'Không tìm thấy dữ liệu (có thể đã bị xoá). Vui lòng tải lại trang.',
+  CANNOT_REVOKE_OWN_ADMIN: 'Bạn không thể tự thu hồi quyền Quản trị viên của chính mình.',
+  LAST_ADMIN: 'Không thể thu hồi quyền của quản trị viên đang hoạt động cuối cùng.',
 }
 
 // Chọn thông điệp tiếng Việt cho ApiError; không khớp thì dùng fallback (hoặc err.message)

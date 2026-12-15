@@ -22,7 +22,7 @@ Nguồn: `specs/AI-PIPELINE/review.md`, `design.md`, `test-report.md`.
 ## Frontend & đề xuất cho backend/openapi (task 20261120-frontend-noi-api-moi)
 Đề xuất cho Giang (frontend không tự sửa backend/openapi):
 - `/history` không có `playbackUrl` trong schema (`audioUrl` là khóa S3, không phát được); `HistoryPage` dùng `session.playbackUrl` nên nút nghe lại có thể luôn khóa (`openapi.yaml:603` mô tả có, schema không khai).
-- (Đã xử lý 2026-12-16) API danh sách user, bật lại câu HIDDEN, nhật ký thao tác (`GET /admin/audit-logs`), cấu hình chấm điểm, đổi mật khẩu khi đang đăng nhập. Còn lại: xuất Excel (chỉ CSV); tìm kiếm không phân biệt hoa thường với chữ có dấu (CSDL locale C); `CRITERIA.DELIVERY.anchor5` ở `constants/scoring.js` còn ghi 100-170 từ/phút, lệch ngưỡng thật 140-230.
+- (Đã xử lý 2026-12-16) API danh sách user, bật lại câu HIDDEN, nhật ký thao tác (`GET /admin/audit-logs`), cấu hình chấm điểm, đổi mật khẩu khi đang đăng nhập. Còn lại: xuất Excel (chỉ CSV); nhập CSV chưa có nhập Excel (.xlsx) và chưa cập nhật câu đã có (chỉ thêm mới); tìm kiếm không phân biệt hoa thường với chữ có dấu (CSDL locale C); `CRITERIA.DELIVERY.anchor5` ở `constants/scoring.js` còn ghi 100-170 từ/phút, lệch ngưỡng thật 140-230.
 - Không rõ đơn vị tiền của `estimatedCost` (UI chỉ ghi "ước tính").
 - Ghi vào openapi: `newPassword` giới hạn 72 byte UTF-8 (`ResetPasswordRequest.java:17`); `RescoreRequest.transcript` tối đa 10000 ký tự; rescore 503 hoàn tác về SCORED.
 

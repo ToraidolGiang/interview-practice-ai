@@ -159,10 +159,12 @@ public class AnalyticsService {
                 (rs, i) -> new AdminRecentSession(rs.getObject("id", UUID.class), rs.getString("content"),
                         rs.getString("industry"), rs.getString("question_type"), rs.getString("status"),
                         rs.getBigDecimal("total_score"), rs.getTimestamp("started_at").toInstant()));
+        List<String> roleCodes = jdbc.queryForList("SELECT r.code FROM user_roles ur JOIN roles r ON r.id = ur.role_id "
+                + "WHERE ur.user_id = :id ORDER BY r.code", Map.of("id", userId), String.class);
         Map<String, Object> u = users.get(0);
         return new UserActivity(userId, (String) u.get("full_name"), (String) u.get("email"), (String) u.get("role"),
                 (String) u.get("status"), toInstant(u.get("created_at")), ((Number) s.get("total")).longValue(),
-                round((BigDecimal) s.get("avg_score")), toInstant(s.get("last_at")), recent);
+                round((BigDecimal) s.get("avg_score")), toInstant(s.get("last_at")), recent, roleCodes);
     }
 
     /** CSV báo cáo theo người dùng trong khoảng ngày; có BOM để Excel đọc đúng tiếng Việt, ô được chống formula injection. */

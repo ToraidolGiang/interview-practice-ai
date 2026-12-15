@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/admin/questions', label: 'Quản lý câu hỏi' },
   { to: '/admin/audit-logs', label: 'Nhật ký thao tác' },
   { to: '/admin/scoring-config', label: 'Cấu hình chấm điểm' },
+  { to: '/admin/monitoring', label: 'Giám sát' },
 ]
 
 // Vỏ riêng của khu Quản trị (theo thiết kế pics/admin): header có nhãn QUẢN TRỊ, thanh điều hướng, footer riêng

@@ -114,7 +114,7 @@ class AdminRoleApiIntegrationTest extends AbstractSessionApiTest {
     void listRoles_returnsRolesWithTheirPermissions() throws Exception {
         String body = mvc.perform(get("/admin/roles").header(HttpHeaders.AUTHORIZATION, adminToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.code=='ADMIN')].permissions.length()").value(10))
+                .andExpect(jsonPath("$[?(@.code=='ADMIN')].permissions.length()").value(12))
                 .andExpect(jsonPath("$[?(@.code=='CANDIDATE')].permissions.length()").value(2))
                 .andReturn().getResponse().getContentAsString();
         assertThat(body).contains("\"questions.read\"", "\"sessions.own\"", "\"roles.manage\"");

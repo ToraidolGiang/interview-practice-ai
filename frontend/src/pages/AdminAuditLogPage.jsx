@@ -25,6 +25,7 @@ const ACTIONS = {
   UNLOCK: { label: 'Mở khoá tài khoản', pill: 'pill-green' },
   ASSIGN_ROLE: { label: 'Gán vai trò', pill: 'pill-indigo' },
   REVOKE_ROLE: { label: 'Thu hồi vai trò', pill: 'pill-gray' },
+  RETRY_SCORING: { label: 'Chấm lại phiên lỗi', pill: 'pill-amber' },
 }
 const PERIODS = [
   { value: '7', label: '7 ngày qua' },

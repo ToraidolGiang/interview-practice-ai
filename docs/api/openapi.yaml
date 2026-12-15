@@ -1400,7 +1400,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE]
+            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE, RETRY_SCORING]
         - name: entityId
           in: query
           description: Lịch sử của một đối tượng (vd một câu hỏi)
@@ -1478,6 +1478,94 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScoringConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/monitoring:
+    get:
+      tags: [Admin - Monitoring]
+      summary: Giám sát chấm điểm và hệ thống — permission monitoring.read
+      description: >
+        Chất lượng chấm (số kết quả nghi chèn lệnh, lạc đề, có trích dẫn sai, có lỗi kiến thức; phiên phải chấm lại,
+        phiên lỗi) và hiệu năng AI (lượt gọi, độ trễ TB và p95, chi phí theo dịch vụ và theo ngày) trong [from, to],
+        cùng hàng đợi chấm ở thời điểm gọi. Bắt buộc from, to; tối đa 366 ngày.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Báo cáo giám sát
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitoringReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/monitoring/retry-failed:
+    post:
+      tags: [Admin - Monitoring]
+      summary: Chấm lại hàng loạt phiên lỗi — permission scoring.retry
+      description: >
+        Đưa tối đa `limit` phiên FAILED mới nhất có mã lỗi thử lại được (STT_ERROR, LLM_ERROR, INVALID_RESULT,
+        PROCESSING_TIMEOUT, SERVER_RESTART, INTERNAL_ERROR; không gồm ANSWER_TOO_SHORT) và còn audio vào hàng đợi chấm.
+        Không tính vào hạn mức lượt chấm/ngày của người dùng. Hàng đợi đầy thì trả phiên về FAILED với mã cũ và dừng.
+        Ghi một dòng nhật ký RETRY_SCORING.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limit]
+              properties:
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued:
+                    type: integer
+                  stoppedQueueFull:
+                    type: boolean
+                  remaining:
+                    type: integer
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2600,3 +2688,75 @@ components:
           description: Tối đa 72 byte UTF-8
         confirmPassword:
           type: string
+    MonitoringReport:
+      type: object
+      properties:
+        quality:
+          type: object
+          properties:
+            results:
+              type: integer
+            injectionSuspected:
+              type: integer
+            offTopic:
+              type: integer
+            quoteInvalid:
+              type: integer
+            knowledgeErrors:
+              type: integer
+            rescoredSessions:
+              type: integer
+            failedSessions:
+              type: integer
+            totalSessions:
+              type: integer
+        providers:
+          type: array
+          items:
+            type: object
+            properties:
+              provider:
+                type: string
+                enum: [STT, LLM, TTS]
+              calls:
+                type: integer
+              avgLatencyMs:
+                type: integer
+                nullable: true
+              p95LatencyMs:
+                type: integer
+                nullable: true
+              cost:
+                type: number
+        dailyCost:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              calls:
+                type: integer
+              cost:
+                type: number
+        queue:
+          type: object
+          properties:
+            processing:
+              type: integer
+            oldestProcessingSeconds:
+              type: integer
+              nullable: true
+            stuckAfterSeconds:
+              type: integer
+            workersActive:
+              type: integer
+            queued:
+              type: integer
+            queueCapacity:
+              type: integer
+            failedLast24h:
+              type: integer
+            retryable:
+              type: integer

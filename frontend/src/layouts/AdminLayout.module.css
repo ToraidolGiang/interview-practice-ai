@@ -208,6 +208,12 @@
     grid-column: 1 / -1;
     grid-row: 2;
     overflow-x: auto;
+    gap: 4px;
+  }
+
+  /* 3 mục phải vừa 390px mà không cuộn ngang (padding 12px làm "Thống kê" tràn 9px) */
+  .navLink {
+    padding: 6px 10px;
   }
 
   .footerInner {

@@ -4,6 +4,7 @@ import AppLayout from './layouts/AppLayout'
 import AdminLayout from './layouts/AdminLayout'
 import AdminAnalyticsPage from './pages/AdminAnalyticsPage'
 import AdminQuestionsPage from './pages/AdminQuestionsPage'
+import AdminUsersPage from './pages/AdminUsersPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HistoryPage from './pages/HistoryPage'
@@ -51,6 +52,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<Navigate to="/admin/questions" replace />} />
             <Route path="/admin/questions" element={<AdminQuestionsPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
           </Route>
         </Route>

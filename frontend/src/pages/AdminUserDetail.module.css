@@ -1,0 +1,203 @@
+/* Ngăn "Chi tiết người dùng" theo pics/admin/Admin - Tổng quan - Chi tiết người dùng.png */
+
+.stale {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.muted {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profile {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: var(--font-heading);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.identity {
+  min-width: 0;
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.self {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.email {
+  margin: 2px 0 8px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 20px 0 16px;
+}
+
+.stat {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.stat dt {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.stat dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lastActive {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--text-body);
+}
+
+.sectionTitle {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sessions {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.sessionText {
+  min-width: 0;
+}
+
+.question {
+  display: block;
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.meta {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.score {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.action {
+  width: 100%;
+  justify-content: center;
+}
+
+/* .action.danger để thắng .btn-outline toàn cục (cùng độ ưu tiên, thứ tự nạp CSS không cố định) */
+.action.danger {
+  border-color: var(--rose-border);
+  color: var(--rose);
+}
+
+.action.danger:hover:not(:disabled) {
+  background: var(--rose-bg);
+}
+
+.hint {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.note {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-gray);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+@media (max-width: 400px) {
+  .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Thẻ thứ ba (Tham gia) chiếm cả hàng thay vì đứng lẻ nửa ô */
+  .stat:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.emptySessions {
+  margin: 8px 0 20px;
+}

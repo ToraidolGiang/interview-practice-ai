@@ -68,3 +68,22 @@
     padding: 20px 16px;
   }
 }
+
+/* Ngăn chi tiết bám mép phải (thiết kế "Chi tiết người dùng"); màn hẹp thì chiếm cả chiều ngang */
+.backdropRight {
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 0;
+}
+
+.dialogRight {
+  max-width: 440px;
+  min-height: 100%;
+  border-radius: 0;
+}
+
+@media (max-width: 600px) {
+  .backdropRight {
+    padding: 0;
+  }
+}

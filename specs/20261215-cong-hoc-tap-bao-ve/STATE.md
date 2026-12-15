@@ -1,10 +1,10 @@
 # STATE 20261215-cong-hoc-tap-bao-ve  (cập nhật: 2026-12-15)
 mục tiêu: Một trang HTML ôn bảo vệ đầy đủ từ lý thuyết đến ứng dụng, gốc đến ngọn; mở được PDF, tài liệu liên quan và từng đoạn trích dẫn trong tài liệu/code; phần đọc hiểu và review code giải thích bằng ngôn ngữ cho người không đọc được code; Giang là khách hàng, tôi là BA.
 duyệt: uỷ quyền
-bước hiện tại: requirements
-số vòng: test-fix 0/3 · review-fix 0/2 · agent 0/12
+bước hiện tại: design (architect)
+số vòng: test-fix 0/3 · review-fix 0/2 · agent 1/12
 chỗ kẹt: không
-đã xong: —
+đã xong: requirements.md (20 AC, 12 bài B0–B11, Q1-Q3 tự duyệt = A, D1–D8 giữ)
 đang dở: —
 quyết định đã chốt: dự án ở repo gốc; không sửa mã sản phẩm; trích dẫn phải dẫn từ nguồn thật (script dựng kiểm dòng); không bịa số liệu, chỗ chưa kiểm ghi rõ; trang tĩnh mở bằng Chrome từ file:// được
 chờ con người: không

@@ -1,5 +1,5 @@
 # Cổng học tập bảo vệ InterviewAI (một trang HTML, đủ lý thuyết đến ứng dụng, tài liệu và trích dẫn mở được)
-status: requirements
+status: design
 type: feature
 created: 2026-12-15
 level: standard
@@ -18,3 +18,7 @@ Số vòng: test-fix 0 · review-fix 0 · DESIGN_ISSUE 0
 
 ## Nhật ký quyết định
 - 2026-12-15 — Giang giao toàn quyền ("b như BA, tôi là khách hàng, cần thì giao agent") nên `duyệt: uỷ quyền`; không tự commit trực tiếp lên main, làm trên nhánh `docs/cong-hoc-tap-bao-ve`.
+- 2026-12-15 — [tự duyệt] Q1=A: bài B10 ghi trung thực việc đã làm/chưa làm theo phản hồi thầy (Figma, CLAUDE.md đầy đủ), không làm bù trong task này — vì đồ án chấm quy trình, nói thật có bằng chứng an toàn hơn; sai thì thêm task, trang dựng lại 1 lệnh.
+- 2026-12-15 — [tự duyệt] Q2=A: menu bài bên trái + nội dung giữa + panel trích dẫn phải (laptop), ngăn kéo (điện thoại) — mở trích dẫn không mất chỗ đang đọc; sai thì sửa CSS.
+- 2026-12-15 — [tự duyệt] Q3=A: Giang đọc duyệt nguyên bài B3–B5 và B10; phần còn lại agent review chéo — nội dung Giang tự nói trước hội đồng phải do Giang hiểu.
+- 2026-12-15 — [tự duyệt] D1–D8 giữ nguyên như analyst đề xuất; dùng thêm `docs/hoc-bu/` (7 giáo trình giai đoạn A–F) và bản ôn tập cũ (`input-hoi-dong-phan-bien.md`, trích từ PR #108) làm nguồn nội dung.

@@ -311,4 +311,48 @@ class LlmScorerTest {
         assertThat(after.score() < 3 || after.quote() != null).as("CORRECTNESS %s điểm, quote %s", after.score(),
                 after.quote()).isTrue();
     }
+
+    // Góp ý review #99: RELEVANCE và DEPTH có quote bịa, mọi ý của CORRECTNESS cũng bịa -> 3/4 tiêu chí không có quote
+    // hợp lệ; dù CORRECTNESS bị hạ sớm về 2 vẫn phải bị tính, nên kết quả bị huỷ (INVALID_RESULT) và chấm lại.
+    @Test
+    void haCorrectnessSomVanDuocDemVaoNguongQuaNuaQuoteBia() {
+        LlmRequest technical = technicalWithPoints();
+        String json = """
+                {"offTopic":false,"injectionSuspected":false,"feedbackText":"ok","criteria":[
+                 {"code":"RELEVANCE","reasoning":"r","quote":"bịa một","score":4},
+                 {"code":"STRUCTURE","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"DEPTH","reasoning":"r","quote":"bịa hai","score":4},
+                 {"code":"CORRECTNESS","reasoning":"r","quote":"bịa ba","score":4}],
+                 "points":[
+                  {"index":1,"verdict":"COVERED","quote":"bịa y một","note":"n"},
+                  {"index":2,"verdict":"COVERED","quote":"bịa y hai","note":"n"},
+                  {"index":3,"verdict":"COVERED","quote":"bịa y ba","note":"n"}]}""";
+        when(client.score(technical)).thenReturn(new LlmRawResult(json));
+
+        assertThatThrownBy(() -> scorer.score(technical, TECH_TRANSCRIPT)).isInstanceOfSatisfying(LlmException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(LlmException.INVALID_RESULT));
+        verify(client, times(2)).score(technical);
+    }
+
+    // Đối chứng: chỉ RELEVANCE bịa quote và CORRECTNESS bị hạ sớm -> 2/4, đúng một nửa, chưa quá nửa nên nhận.
+    @Test
+    void haCorrectnessSomMaChiMotNuaQuoteBiaThiVanNhan() {
+        LlmRequest technical = technicalWithPoints();
+        String json = """
+                {"offTopic":false,"injectionSuspected":false,"feedbackText":"ok","criteria":[
+                 {"code":"RELEVANCE","reasoning":"r","quote":"bịa một","score":4},
+                 {"code":"STRUCTURE","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"DEPTH","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"CORRECTNESS","reasoning":"r","quote":"bịa ba","score":4}],
+                 "points":[
+                  {"index":1,"verdict":"COVERED","quote":"bịa y một","note":"n"},
+                  {"index":2,"verdict":"COVERED","quote":"bịa y hai","note":"n"},
+                  {"index":3,"verdict":"COVERED","quote":"bịa y ba","note":"n"}]}""";
+        when(client.score(technical)).thenReturn(new LlmRawResult(json));
+
+        LlmResult result = scorer.score(technical, TECH_TRANSCRIPT);
+
+        assertThat(result.criteria()).filteredOn(c -> c.score() >= 3 && c.quote() == null).isEmpty();
+        verify(client, times(1)).score(technical);
+    }
 }

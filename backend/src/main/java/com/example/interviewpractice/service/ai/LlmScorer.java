@@ -54,7 +54,10 @@ public class LlmScorer {
         List<PointScore> points = checkPoints(parsed.points(), transcript);
         List<CriterionScore> criteria = applyCorrectness(parsed.criteria(), points, 0);
         QuoteValidator.Checked checked = quoteValidator.check(criteria, transcript);
-        if (checked.moreThanHalfInvalid()) {
+        // CORRECTNESS đã bị applyCorrectness hạ về 2 vì không có quote hợp lệ thì QuoteValidator (chỉ đếm điểm >= 3)
+        // không đếm nữa; cộng lại để chốt chặn "quá nửa trích dẫn bịa" không lỏng đi so với trước khi hạ sớm
+        long loweredEarly = criteria.stream().filter(c -> c.code() == Code.CORRECTNESS && c.quoteInvalid()).count();
+        if ((checked.invalidCount() + loweredEarly) * 2 > criteria.size()) {
             throw new LlmException(LlmException.INVALID_RESULT, "Quá nửa trích dẫn không có trong transcript");
         }
         return new LlmResult(parsed.offTopic(), parsed.injectionSuspected(), checked.criteria(),

@@ -66,7 +66,6 @@ export default function AdminOverviewPage() {
   const [exporting, setExporting] = useState(false)
   const [exportError, setExportError] = useState(null)
   const [toast, setToast] = useState(null)
-  const [warning, setWarning] = useState(null)
   const [retry, setRetry] = useState(0)
   const hideToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((title, text) => setToast(makeToast(title, text)), [])
@@ -194,11 +193,6 @@ export default function AdminOverviewPage() {
           {exportError}
         </p>
       )}
-      {warning && (
-        <p className="alert alert-warn" role="status">
-          {warning}
-        </p>
-      )}
       {error && (
         <div className={`alert ${styles.errorRow}`} role="alert">
           <span>{apiErrorMessage(error, 'Không tải được số liệu tổng quan.')}</span>
@@ -248,7 +242,7 @@ export default function AdminOverviewPage() {
         </div>
       </div>
 
-      <AdminUserActivity onToast={showToast} onWarn={setWarning} />
+      <AdminUserActivity onToast={showToast} />
 
       <p className={styles.footNote}>
         <Icon name="info" size={14} />

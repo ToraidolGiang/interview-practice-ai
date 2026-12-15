@@ -33,6 +33,17 @@ const PERIODS = [
   { value: '', label: 'Tất cả' },
 ]
 
+const ROLE_NAMES = { ADMIN: 'Quản trị viên', CANDIDATE: 'Thí sinh' }
+const roleName = (code) => ROLE_NAMES[code] ?? code
+
+// Chi tiết gán/thu hồi vai trò backend ghi dạng "role=X; before=[A, B]; after=[C]" -> câu dễ đọc
+function readableDetail(log) {
+  const m = /^role=(\w+); before=\[(.*)\]; after=\[(.*)\]$/.exec(log.detail ?? '')
+  if (!m || !log.action.endsWith('_ROLE')) return log.detail
+  const list = (s) => (s ? s.split(', ').map(roleName).join(', ') : 'không có')
+  return `${roleName(m[1])} · ${list(m[2])} → ${list(m[3])}`
+}
+
 function isoDaysAgo(days) {
   const d = new Date()
   d.setDate(d.getDate() - (days - 1))
@@ -226,7 +237,7 @@ export default function AdminAuditLogPage() {
                         </span>
                       </td>
                       <td data-label="Chi tiết" className={styles.detail}>
-                        {log.detail ?? '—'}
+                        {readableDetail(log) ?? '—'}
                       </td>
                     </tr>
                   )

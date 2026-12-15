@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { getAccount, updateProfile } from '../api/account'
 import { useAuth } from '../auth/AuthContext'
 import Breadcrumb from '../components/Breadcrumb'
@@ -22,6 +22,8 @@ export default function AdminAccountPage() {
   const [saveError, setSaveError] = useState(null)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
+  // Ổn định: Toast hẹn giờ lại mỗi khi onDone đổi, hàm mới mỗi lần gõ phím làm thông báo không bao giờ tự ẩn
+  const hideToast = useCallback(() => setToast(null), [])
 
   useEffect(() => {
     let cancelled = false
@@ -152,7 +154,7 @@ export default function AdminAccountPage() {
         </div>
       </div>
 
-      <Toast toast={toast} onDone={() => setToast(null)} />
+      <Toast toast={toast} onDone={hideToast} />
     </div>
   )
 }

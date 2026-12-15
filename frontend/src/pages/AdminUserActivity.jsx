@@ -29,9 +29,10 @@ function statusErrorMessage(err) {
 
 /**
  * Khối "Hoạt động người dùng" trên trang Tổng quan (Figma admin): tìm theo tên/email, lọc trạng thái, xem chi tiết
- * trong ngăn phải, khoá/mở khoá có xác nhận. onToast(title, text) báo thành công; onWarn(text) báo cảnh báo.
+ * trong ngăn phải, khoá/mở khoá có xác nhận. onToast(title, text) báo thành công; cảnh báo (người dùng không còn)
+ * hiện ngay trên bảng và mất khi có thao tác tiếp theo.
  */
-export default function AdminUserActivity({ onToast, onWarn }) {
+export default function AdminUserActivity({ onToast }) {
   const { user: me } = useAuth()
   const [status, setStatus] = useState('')
   const [queryInput, setQueryInput] = useState('')
@@ -41,13 +42,14 @@ export default function AdminUserActivity({ onToast, onWarn }) {
   const [result, setResult] = useState({ key: null, data: null, error: null })
   const [target, setTarget] = useState(null) // { user, next: 'LOCKED' | 'ACTIVE' }
   const [detailId, setDetailId] = useState(null)
+  const [warning, setWarning] = useState(null)
   // Ổn định để effect tải chi tiết không chạy lại mỗi lần trang render
   const closeDetail = useCallback(() => setDetailId(null), [])
   const detailGone = useCallback(() => {
     setDetailId(null)
-    onWarn('Không tìm thấy người dùng này nữa. Danh sách đã được tải lại.')
+    setWarning('Không tìm thấy người dùng này nữa. Danh sách đã được tải lại.')
     setReloadKey((k) => k + 1)
-  }, [onWarn])
+  }, [])
 
   const key = `${status}|${query}|${page}|${reloadKey}`
 
@@ -123,6 +125,12 @@ export default function AdminUserActivity({ onToast, onWarn }) {
         </div>
       </div>
 
+      {warning && (
+        <p className={`alert alert-warn ${base.alert}`} role="status">
+          {warning}
+        </p>
+      )}
+
       {result.error && !loading && (
         <div role="alert" className={`alert ${base.alert} ${styles.errorRow}`}>
           <span>Không tải được danh sách người dùng: {apiErrorMessage(result.error)}</span>
@@ -166,8 +174,14 @@ export default function AdminUserActivity({ onToast, onWarn }) {
                     key={u.id}
                     user={u}
                     isSelf={u.id === me?.id}
-                    onAsk={(user, next) => setTarget({ user, next })}
-                    onOpen={() => setDetailId(u.id)}
+                    onAsk={(user, next) => {
+                      setWarning(null)
+                      setTarget({ user, next })
+                    }}
+                    onOpen={() => {
+                      setWarning(null)
+                      setDetailId(u.id)
+                    }}
                   />
                 ))}
               </tbody>
@@ -208,7 +222,7 @@ export default function AdminUserActivity({ onToast, onWarn }) {
           onGone={(message) => {
             setTarget(null)
             // Báo lý do trước khi tải lại, để dòng biến mất không gây khó hiểu
-            onWarn(message)
+            setWarning(message)
             setReloadKey((k) => k + 1)
           }}
         />

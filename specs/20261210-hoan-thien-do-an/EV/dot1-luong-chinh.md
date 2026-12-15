@@ -92,3 +92,6 @@ Chấm lại phiên cb1d6624 (lượt 3, lời nói sai) trên bản deploy mớ
 - Lượt chấm chính 9,3 s, lượt kiểm lỗi 2,6 s, **không timeout**, trạng thái `SCORED`.
 - Lượt kiểm lỗi giờ ghi được 1 lỗi kiến thức (độ sâu càng lớn thì mô hình càng đơn giản; thực tế càng phức tạp và dễ quá khớp); trước đó `score_errors` rỗng. Điểm 35,0 → 38,8 (có thêm trừ lỗi hợp lý, nội dung 29,2 → 33,3; phần chênh còn do LLM chấm lại không tất định).
 Giới hạn: một lần chấm, chưa đủ để kết luận độ trễ trung vị; cần T34 (14 mẫu).
+
+## Model chốt (2026-12-15, Giang quyết định)
+**Gemini là provider chính (`gemini-3.8-flash`, thinkingLevel low), Groq (`openai/gpt-oss-120b`) là phụ** (đổi bằng `AI_PROVIDER=groq` trong `deploy/.env` rồi `docker compose up -d`). Căn cứ: lần chạy EC2 ở trên (AC-10 đạt, kiểm lỗi hoạt động sau PR #101) và bộ đo 144 mẫu mỗi bên (`data/eval/results`). Chưa đo độ trễ 14 mẫu (T34).

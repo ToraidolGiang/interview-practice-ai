@@ -24,7 +24,7 @@ Thứ tự merge gợi ý: #23 → #97/#98 → #101 → #102 → #103; sau đó 
 ## Mai làm (theo thứ tự)
 1. Hỏi Giang: Tuấn Anh đã review PR chưa; nếu #101/#102 đã merge thì `git pull` trên EC2 và deploy (đúng nhánh có `deploy/`, xem `Trien_Khai.md` mục 7).
 2. **T27 (#54)** deploy chính thức: Giang đã đồng ý dùng EC2 hiện tại làm bản chính thức, nhưng **dọn DB (xoá phiên thử, giữ admin + tài khoản demo) chưa làm**; làm ngay trước T34/ngày bảo vệ, chạy sao lưu tay trước. Tạo tài khoản demo có phiên đã chấm.
-3. **T34 (#61)** đo độ trễ 14 mẫu trên bản deploy (sau khi merge #101): cần 14 file ghi âm; dùng cache audio nếu có, nếu không nhờ Giang ghi. Mục tiêu ≤ 12 s, đo trung vị và đuôi chậm; bench cũ cho thấy 7–15 s với một lần 26 s.
+3. **T34 (#61)**: đã đo 2026-12-15, 14/14 `SCORED`, trung vị 8,25 s, lớn nhất 11,4 s (`EV/dot3-do-tre-14-mau.md`). Chỉ có 6 bản ghi khác nhau (lặp lại). Còn làm: nếu muốn đủ 14 bản ghi riêng thì Giang ghi thêm ≥ 8 bản và chạy lại (script mẫu trong lịch sử phiên; dùng `POST /answer` rồi `POST /evaluate`, hỏi trạng thái mỗi giây). Cổng 22 của EC2 đã mở cho IP `113.185.49.152/32` (rule `sgr-045951f2bfb1b3f45`); gỡ khi không dùng.
 4. **T33 (#60)** ablation: dữ liệu 144 mẫu đã có; cần thiết kế cấu hình chạy 4 mức (chấm thẳng / +đối chiếu ý / +quote / +kiểm lỗi), xem `specs/20261204-bo-do-hoi-dong-llm/NEXT.md` mục 4.
 5. Sửa `design.md` (cách tạo admin cần cả `users.role` và `user_roles`).
 6. CI: thêm build image frontend (`deploy/Dockerfile.web`) khi #102 merge.

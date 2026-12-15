@@ -93,3 +93,16 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # AC-15: image backend build được (không đẩy lên registry). Build bỏ test vì job backend đã chạy test.
+  docker-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

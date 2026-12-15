@@ -138,3 +138,55 @@ td.actionCell {
     min-width: 0;
   }
 }
+
+/* ---------- Trang Người dùng (variant="page") ---------- */
+.extraFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.dateField {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--text-body);
+}
+
+.sortBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sortBtn:hover {
+  color: var(--primary);
+}
+
+.sortIdle {
+  opacity: 0.35;
+}
+
+@media (max-width: 600px) {
+  .extraFilters > label,
+  .extraFilters select,
+  .dateField input {
+    width: 100%;
+  }
+
+  .dateField {
+    width: 100%;
+  }
+}

@@ -30,7 +30,7 @@ public class AuditLogService {
 
     /** Hành động hợp lệ cho tham số action; giá trị lạ trả 400 thay vì danh sách rỗng khó hiểu. */
     public static final Set<String> ACTIONS = Set.of("CREATE", "UPDATE", "HIDE", "RESTORE", "DELETE", "LOCK",
-            "UNLOCK", "ASSIGN_ROLE", "REVOKE_ROLE", "RETRY_SCORING");
+            "UNLOCK", "ASSIGN_ROLE", "REVOKE_ROLE", "RETRY_SCORING", "SEND_RESET");
 
     private static final String LABEL = "COALESCE(a.entity_label, q.content, t.email)";
     private static final String FROM = " FROM audit_logs a JOIN users u ON u.id = a.admin_id"

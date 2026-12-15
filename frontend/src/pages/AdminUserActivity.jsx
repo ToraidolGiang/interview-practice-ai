@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { listAdminUsers, updateUserStatus } from '../api/adminUsers'
+import { bulkUserStatus, exportUsersCsv, listAdminUsers, updateUserStatus } from '../api/adminUsers'
 import { useAuth } from '../auth/AuthContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
@@ -11,7 +11,20 @@ import { formatActivity, initials } from '../utils/format'
 import base from './AdminQuestionsPage.module.css'
 import styles from './AdminUserActivity.module.css'
 
-const PAGE_SIZE = 10
+const COMPACT_PAGE_SIZE = 10
+const FULL_PAGE_SIZE = 20
+const ROLE_OPTIONS = [
+  { value: '', label: 'Vai trò: Tất cả' },
+  { value: 'CANDIDATE', label: 'Vai trò: Thí sinh' },
+  { value: 'ADMIN', label: 'Vai trò: Quản trị viên' },
+]
+const PRACTICED_OPTIONS = [
+  { value: '', label: 'Luyện tập: Tất cả' },
+  { value: 'true', label: 'Đã luyện' },
+  { value: 'false', label: 'Chưa luyện' },
+]
+const EMPTY_EXTRA = { role: '', practiced: '', createdFrom: '', createdTo: '' }
+const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const DEBOUNCE_MS = 400
 const STATUS_OPTIONS = [
   { value: '', label: 'Trạng thái: Tất cả' },
@@ -31,8 +44,17 @@ function statusErrorMessage(err) {
  * Khối "Hoạt động người dùng" trên trang Tổng quan (Figma admin): tìm theo tên/email, lọc trạng thái, xem chi tiết
  * trong ngăn phải, khoá/mở khoá có xác nhận. onToast(title, text) báo thành công; cảnh báo (người dùng không còn)
  * hiện ngay trên bảng và mất khi có thao tác tiếp theo.
+ * variant="page" (trang Người dùng): thêm lọc vai trò, đã luyện, ngày đăng ký; sắp xếp theo cột; chọn nhiều để
+ * khoá/mở khoá; xuất CSV.
  */
-export default function AdminUserActivity({ onToast }) {
+export default function AdminUserActivity({ onToast, variant = 'compact' }) {
+  const full = variant === 'page'
+  const PAGE_SIZE = full ? FULL_PAGE_SIZE : COMPACT_PAGE_SIZE
+  const [extra, setExtra] = useState(EMPTY_EXTRA)
+  const [sort, setSort] = useState({ by: '', dir: 'desc' })
+  const [selection, setSelection] = useState({ listKey: null, ids: [] })
+  const [bulk, setBulk] = useState(null) // 'LOCKED' | 'ACTIVE'
+  const [exporting, setExporting] = useState(false)
   const { user: me } = useAuth()
   const [status, setStatus] = useState('')
   const [queryInput, setQueryInput] = useState('')
@@ -59,7 +81,40 @@ export default function AdminUserActivity({ onToast }) {
     [onToast],
   )
 
-  const key = `${status}|${query}|${page}|${reloadKey}`
+  const filterParams = {
+    q: query,
+    status,
+    ...(full ? { ...extra, sort: sort.by, dir: sort.by ? sort.dir : '' } : {}),
+  }
+  const listKey = `${JSON.stringify(filterParams)}|${page}`
+  const key = `${listKey}|${reloadKey}`
+  const selectedIds = selection.listKey === listKey ? selection.ids : []
+  const dateError =
+    extra.createdFrom && extra.createdTo && extra.createdFrom > extra.createdTo
+      ? 'Ngày đăng ký "từ" phải trước hoặc bằng "đến".'
+      : null
+
+  function setExtraField(field, value) {
+    setExtra((e) => ({ ...e, [field]: value }))
+    setPage(0)
+  }
+
+  function sortBy(column) {
+    setSort((s) => (s.by === column ? { by: column, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { by: column, dir: 'desc' }))
+    setPage(0)
+  }
+
+  async function exportCsv() {
+    setExporting(true)
+    setWarning(null)
+    try {
+      await exportUsersCsv(filterParams)
+    } catch (err) {
+      setWarning(apiErrorMessage(err, 'Không xuất được CSV. Vui lòng thử lại.'))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -73,8 +128,11 @@ export default function AdminUserActivity({ onToast }) {
   }, [queryInput, query])
 
   useEffect(() => {
+    if (dateError) return undefined
     let cancelled = false
-    listAdminUsers({ q: query, status, page, size: PAGE_SIZE })
+    // Tham số lấy lại từ listKey để effect chỉ phụ thuộc chuỗi khoá ổn định
+    const params = JSON.parse(listKey.slice(0, listKey.lastIndexOf('|')))
+    listAdminUsers({ ...params, page, size: PAGE_SIZE })
       .then((data) => {
         if (cancelled) return
         // Lọc "Đã khoá" rồi mở khoá hết trang cuối: lùi một trang
@@ -85,7 +143,7 @@ export default function AdminUserActivity({ onToast }) {
     return () => {
       cancelled = true
     }
-  }, [status, query, page, key])
+  }, [listKey, page, key, PAGE_SIZE, dateError])
 
   const loading = result.key !== key
   const data = result.data
@@ -96,11 +154,17 @@ export default function AdminUserActivity({ onToast }) {
       <div className={styles.head}>
         <div>
           <h2 id="user-activity-title" className="section-title">
-            Hoạt động người dùng
+            {full ? 'Danh sách tài khoản' : 'Hoạt động người dùng'}
           </h2>
           <p className={styles.sub}>Số bài đã luyện và lần hoạt động gần nhất của từng tài khoản.</p>
         </div>
         <div className={styles.tools}>
+          {full && (
+            <button type="button" className="btn btn-outline" onClick={exportCsv} disabled={exporting || Boolean(dateError)}>
+              <Icon name="download" size={14} />
+              {exporting ? 'Đang xuất...' : 'Xuất CSV'}
+            </button>
+          )}
           <label className={styles.search}>
             <span className="visually-hidden">Tìm theo tên hoặc email</span>
             <Icon name="search" size={14} />
@@ -133,6 +197,85 @@ export default function AdminUserActivity({ onToast }) {
         </div>
       </div>
 
+      {full && (
+        <div className={styles.extraFilters}>
+          <label>
+            <span className="visually-hidden">Lọc vai trò</span>
+            <select className="select" value={extra.role} onChange={(e) => setExtraField('role', e.target.value)}>
+              {ROLE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span className="visually-hidden">Lọc theo đã luyện</span>
+            <select className="select" value={extra.practiced} onChange={(e) => setExtraField('practiced', e.target.value)}>
+              {PRACTICED_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.dateField}>
+            <span>Đăng ký từ</span>
+            <input
+              type="date"
+              className="input"
+              value={extra.createdFrom}
+              max={extra.createdTo || undefined}
+              onChange={(e) => setExtraField('createdFrom', e.target.value)}
+            />
+          </label>
+          <label className={styles.dateField}>
+            <span>đến</span>
+            <input
+              type="date"
+              className="input"
+              value={extra.createdTo}
+              min={extra.createdFrom || undefined}
+              onChange={(e) => setExtraField('createdTo', e.target.value)}
+            />
+          </label>
+          {(Object.values(extra).some(Boolean) || sort.by) && (
+            <button
+              type="button"
+              className={base.link}
+              onClick={() => {
+                setExtra(EMPTY_EXTRA)
+                setSort({ by: '', dir: 'desc' })
+                setPage(0)
+              }}
+            >
+              Xoá lọc
+            </button>
+          )}
+        </div>
+      )}
+
+      {dateError && (
+        <p className="alert" role="alert">
+          {dateError}
+        </p>
+      )}
+
+      {full && selectedIds.length > 0 && (
+        <div className={base.bulkBar} role="region" aria-label="Thao tác với tài khoản đã chọn">
+          <strong>Đã chọn {selectedIds.length} tài khoản</strong>
+          <button type="button" className={`btn btn-outline btn-sm ${base.dangerOutline}`} onClick={() => setBulk('LOCKED')}>
+            Khoá
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setBulk('ACTIVE')}>
+            Mở khoá
+          </button>
+          <button type="button" className={base.link} onClick={() => setSelection({ listKey, ids: [] })}>
+            Bỏ chọn
+          </button>
+        </div>
+      )}
+
       {warning && (
         <p className={`alert alert-warn ${base.alert}`} role="status">
           {warning}
@@ -156,7 +299,9 @@ export default function AdminUserActivity({ onToast }) {
 
       {data && data.content.length === 0 && (
         <p className={`${base.state} ${styles.empty}`}>
-          {query || status ? 'Không có người dùng nào khớp bộ lọc.' : 'Chưa có tài khoản nào đăng ký.'}
+          {query || status || Object.values(extra).some(Boolean)
+            ? 'Không có người dùng nào khớp bộ lọc.'
+            : 'Chưa có tài khoản nào đăng ký.'}
         </p>
       )}
 
@@ -166,10 +311,37 @@ export default function AdminUserActivity({ onToast }) {
             <table className={base.table}>
               <thead>
                 <tr>
-                  <th scope="col">Người dùng</th>
-                  <th scope="col">Số bài</th>
-                  <th scope="col">Điểm TB</th>
-                  <th scope="col">Hoạt động gần nhất</th>
+                  {full && (
+                    <th scope="col" className={base.checkCell}>
+                      <input
+                        type="checkbox"
+                        aria-label="Chọn tất cả tài khoản trên trang này"
+                        checked={data.content.every((u) => selectedIds.includes(u.id))}
+                        onChange={() => {
+                          const ids = data.content.map((u) => u.id)
+                          const all = ids.every((id) => selectedIds.includes(id))
+                          setSelection({ listKey, ids: all ? [] : ids })
+                        }}
+                      />
+                    </th>
+                  )}
+                  <SortHeader full={full} column="name" sort={sort} onSort={sortBy}>
+                    Người dùng
+                  </SortHeader>
+                  {full && (
+                    <SortHeader full column="createdAt" sort={sort} onSort={sortBy}>
+                      Đăng ký
+                    </SortHeader>
+                  )}
+                  <SortHeader full={full} column="sessions" sort={sort} onSort={sortBy}>
+                    Số bài
+                  </SortHeader>
+                  <SortHeader full={full} column="score" sort={sort} onSort={sortBy}>
+                    Điểm TB
+                  </SortHeader>
+                  <SortHeader full={full} column="lastPractice" sort={sort} onSort={sortBy}>
+                    Hoạt động gần nhất
+                  </SortHeader>
                   <th scope="col">Trạng thái</th>
                   <th scope="col" className={base.actionsHead}>
                     Thao tác
@@ -181,6 +353,14 @@ export default function AdminUserActivity({ onToast }) {
                   <UserRow
                     key={u.id}
                     user={u}
+                    full={full}
+                    selected={selectedIds.includes(u.id)}
+                    onToggle={() =>
+                      setSelection({
+                        listKey,
+                        ids: selectedIds.includes(u.id) ? selectedIds.filter((x) => x !== u.id) : [...selectedIds, u.id],
+                      })
+                    }
                     isSelf={u.id === me?.id}
                     onAsk={(user, next) => {
                       setWarning(null)
@@ -218,6 +398,26 @@ export default function AdminUserActivity({ onToast }) {
         />
       )}
 
+      {bulk && (
+        <BulkStatusDialog
+          status={bulk}
+          ids={selectedIds}
+          onCancel={() => setBulk(null)}
+          onDone={(r) => {
+            setBulk(null)
+            setSelection({ listKey, ids: [] })
+            const skipped = r.skipped.length
+              ? ` Bỏ qua ${r.skipped.length}: ${r.skipped.map((s) => s.email).join(', ')} (không khoá được quản trị viên hay chính mình).`
+              : ''
+            onToast(
+              `${bulk === 'LOCKED' ? 'Đã khoá' : 'Đã mở khoá'} ${r.changed} tài khoản`,
+              `${r.unchanged ? `${r.unchanged} tài khoản không đổi.` : ''}${skipped} Đã ghi vào Nhật ký thao tác.`.trim(),
+            )
+            setReloadKey((k) => k + 1)
+          }}
+        />
+      )}
+
       {/* Sau ngăn chi tiết trong DOM để hộp xác nhận nằm trên ngăn khi mở từ đó */}
       {target && (
         <StatusDialog
@@ -240,12 +440,31 @@ export default function AdminUserActivity({ onToast }) {
   )
 }
 
-function UserRow({ user: u, isSelf, onAsk, onOpen }) {
+// Tiêu đề cột bấm được để sắp xếp (chỉ ở trang Người dùng); aria-sort cho trình đọc màn hình
+function SortHeader({ full, column, sort, onSort, children }) {
+  if (!full) return <th scope="col">{children}</th>
+  const active = sort.by === column
+  return (
+    <th scope="col" aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className={styles.sortBtn} onClick={() => onSort(column)}>
+        {children}
+        <Icon name={active && sort.dir === 'asc' ? 'chevronUp' : 'chevronDown'} size={12} className={active ? undefined : styles.sortIdle} />
+      </button>
+    </th>
+  )
+}
+
+function UserRow({ user: u, full, selected, onToggle, isSelf, onAsk, onOpen }) {
   const locked = u.status === 'LOCKED'
   // Backend chặn khoá admin và tự khoá (409); ẩn nút cho đỡ bấm nhầm, nhưng admin bị khoá vẫn mở được
   const canLock = !locked && u.role !== 'ADMIN' && !isSelf
   return (
-    <tr>
+    <tr className={selected ? base.rowSelected : undefined}>
+      {full && (
+        <td className={base.checkCell}>
+          <input type="checkbox" aria-label={`Chọn ${u.fullName}`} checked={selected} onChange={onToggle} />
+        </td>
+      )}
       <td data-label="Người dùng" className={styles.userCell}>
         <span className={styles.user}>
           <span className={styles.avatar} aria-hidden>
@@ -261,6 +480,7 @@ function UserRow({ user: u, isSelf, onAsk, onOpen }) {
           </span>
         </span>
       </td>
+      {full && <td data-label="Đăng ký">{dateFmt.format(new Date(u.createdAt))}</td>}
       <td data-label="Số bài" className={styles.num}>
         {nf.format(u.totalSessions)}
       </td>
@@ -329,6 +549,43 @@ function StatusDialog({ target, onCancel, onDone, onGone }) {
           : 'Người dùng sẽ đăng nhập lại được. Khoá tạm do nhập sai mật khẩu (nếu có) cũng được xoá.'
       }
       confirmLabel={locking ? 'Khoá tài khoản' : 'Mở khoá'}
+      confirmTone={locking ? 'danger' : 'primary'}
+      busy={busy}
+      error={error}
+      onConfirm={confirm}
+      onCancel={onCancel}
+    />
+  )
+}
+
+function BulkStatusDialog({ status, ids, onCancel, onDone }) {
+  const locking = status === 'LOCKED'
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function confirm() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      onDone(await bulkUserStatus(status, ids))
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Không đổi được trạng thái. Vui lòng thử lại.'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      icon={locking ? 'danger' : undefined}
+      title={locking ? 'Khoá các tài khoản đã chọn?' : 'Mở khoá các tài khoản đã chọn?'}
+      quote={`${ids.length} tài khoản`}
+      message={
+        locking
+          ? 'Các tài khoản sẽ không đăng nhập được và bị đăng xuất ở lần thao tác kế tiếp; lịch sử luyện tập vẫn được giữ. Tài khoản quản trị viên và tài khoản của bạn sẽ được bỏ qua.'
+          : 'Các tài khoản sẽ đăng nhập lại được; khoá tạm do nhập sai mật khẩu cũng được xoá.'
+      }
+      confirmLabel={`${locking ? 'Khoá' : 'Mở khoá'} ${ids.length} tài khoản`}
       confirmTone={locking ? 'danger' : 'primary'}
       busy={busy}
       error={error}

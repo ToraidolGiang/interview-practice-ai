@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -68,11 +69,36 @@ public class PasswordResetService {
         if (user == null) {
             return;
         }
+        issue(user);
+    }
+
+    /** Kết quả khi quản trị viên gửi email đặt lại mật khẩu cho người dùng. */
+    public enum AdminSendOutcome { SENT, RECENTLY_SENT }
+
+    /**
+     * Quản trị viên gửi email đặt lại mật khẩu cho một người dùng (cùng token, thời hạn và khoảng chờ như khi người dùng
+     * tự yêu cầu). 404 nếu không có hoặc là tài khoản Hệ thống; 409 USER_LOCKED nếu tài khoản đang bị khoá.
+     */
+    @Transactional
+    public AdminSendOutcome sendForAdmin(UUID userId) {
+        User user = SystemAccount.isSystem(userId) ? null : users.findById(userId).orElse(null);
+        if (user == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy người dùng");
+        }
+        if (user.getStatus() != User.Status.ACTIVE) {
+            throw new ApiException(HttpStatus.CONFLICT, "USER_LOCKED",
+                    "Tài khoản đang bị khoá, hãy mở khoá trước rồi gửi email đặt lại mật khẩu");
+        }
+        return issue(user) ? AdminSendOutcome.SENT : AdminSendOutcome.RECENTLY_SENT;
+    }
+
+    /** Tạo token và hẹn gửi email sau commit; trả false (không gửi) nếu vừa gửi trong khoảng chờ. */
+    private boolean issue(User user) {
         Instant now = clock.instant();
         // Token gửi trong khoảng chờ vẫn còn hiệu lực lâu hơn (ttl - cooldown); khi đó không gửi thêm email
         Instant recentlySentMarker = now.plus(properties.tokenTtl()).minus(properties.resendCooldown());
         if (tokens.existsUnusedExpiringAfter(user.getId(), recentlySentMarker)) {
-            return;
+            return false;
         }
 
         String rawToken = newToken();
@@ -87,6 +113,7 @@ public class PasswordResetService {
         String link = resetLink(rawToken, to);
         // Chỉ gửi khi token đã nằm trong CSDL, tránh gửi link dùng không được nếu transaction rollback
         afterCommit(() -> mailService.sendPasswordReset(to, fullName, link));
+        return true;
     }
 
     /** Thành công thì đổi mật khẩu, mở khóa tạm do đăng nhập sai và vô hiệu mọi token còn lại của người dùng. */

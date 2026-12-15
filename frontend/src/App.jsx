@@ -8,6 +8,7 @@ import AdminMonitoringPage from './pages/AdminMonitoringPage'
 import AdminOverviewPage from './pages/AdminOverviewPage'
 import AdminQuestionsPage from './pages/AdminQuestionsPage'
 import AdminScoringConfigPage from './pages/AdminScoringConfigPage'
+import AdminUsersPage from './pages/AdminUsersPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HistoryPage from './pages/HistoryPage'
@@ -59,8 +60,8 @@ export default function App() {
             <Route path="/admin/scoring-config" element={<AdminScoringConfigPage />} />
             <Route path="/admin/account" element={<AdminAccountPage />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
-            {/* Đường dẫn cũ: danh sách người dùng và thống kê nay nằm trong Tổng quan */}
-            <Route path="/admin/users" element={<Navigate to="/admin" replace />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            {/* Đường dẫn cũ: thống kê nay nằm trong Tổng quan */}
             <Route path="/admin/analytics" element={<Navigate to="/admin" replace />} />
           </Route>
         </Route>

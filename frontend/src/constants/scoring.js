@@ -124,6 +124,7 @@ export const HTTP_ERROR_MESSAGES = {
   NOT_FOUND: 'Không tìm thấy dữ liệu (có thể đã bị xoá). Vui lòng tải lại trang.',
   CANNOT_REVOKE_OWN_ADMIN: 'Bạn không thể tự thu hồi quyền Quản trị viên của chính mình.',
   LAST_ADMIN: 'Không thể thu hồi quyền của quản trị viên đang hoạt động cuối cùng.',
+  USER_LOCKED: 'Tài khoản đang bị khoá. Hãy mở khoá trước rồi gửi email đặt lại mật khẩu.',
 }
 
 // Chọn thông điệp tiếng Việt cho ApiError; không khớp thì dùng fallback (hoặc err.message)

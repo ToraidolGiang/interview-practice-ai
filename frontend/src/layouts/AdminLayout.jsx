@@ -10,6 +10,7 @@ import styles from './AdminLayout.module.css'
 // end: "Tổng quan" chỉ sáng ở đúng /admin, không sáng theo mọi trang con
 const NAV_ITEMS = [
   { to: '/admin', label: 'Tổng quan', end: true },
+  { to: '/admin/users', label: 'Người dùng' },
   { to: '/admin/questions', label: 'Quản lý câu hỏi' },
   { to: '/admin/audit-logs', label: 'Nhật ký thao tác' },
   { to: '/admin/scoring-config', label: 'Cấu hình chấm điểm' },

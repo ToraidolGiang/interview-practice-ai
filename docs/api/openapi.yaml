@@ -1049,6 +1049,37 @@ paths:
           description: Lọc theo trạng thái; bỏ trống là tất cả
           schema:
             $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/Role'
+        - name: practiced
+          in: query
+          description: true chỉ người đã có phiên luyện, false chỉ người chưa có
+          schema:
+            type: boolean
+        - name: createdFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: createdTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: Trống là luyện gần nhất trước; cột khác thì giá trị trống luôn ở cuối
+          schema:
+            type: string
+            enum: [name, email, createdAt, sessions, score, lastPractice]
+        - name: dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:
@@ -1064,6 +1095,137 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: Không có quyền ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/export:
+    get:
+      tags: [Admin - Users]
+      summary: Xuất danh sách người dùng ra CSV — permission users.read
+      description: Cùng bộ lọc và thứ tự với GET /admin/users (q, status, role, practiced, createdFrom, createdTo, sort, dir); tối đa 20000 người.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: File CSV (UTF-8 có BOM)
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/bulk-status:
+    post:
+      tags: [Admin - Users]
+      summary: Khoá hoặc mở khoá nhiều tài khoản — permission users.lock
+      description: >
+        Mỗi tài khoản một transaction, cùng quy tắc như từng người; tài khoản quản trị viên và chính mình (khi khoá) bị
+        bỏ qua và liệt kê trong skipped.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, ids]
+              properties:
+                status:
+                  $ref: '#/components/schemas/UserStatus'
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed:
+                    type: integer
+                  unchanged:
+                    type: integer
+                  notFound:
+                    type: integer
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        email:
+                          type: string
+                        reason:
+                          type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/{userId}/password-reset:
+    post:
+      tags: [Admin - Users]
+      summary: Gửi email đặt lại mật khẩu cho người dùng — permission users.reset
+      description: >
+        Cùng token, thời hạn và khoảng chờ với "Quên mật khẩu". result SENT (đã gửi, ghi nhật ký SEND_RESET) hoặc
+        RECENTLY_SENT (vừa gửi trong khoảng chờ nên không gửi thêm). 409 USER_LOCKED nếu tài khoản đang bị khoá.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum: [SENT, RECENTLY_SENT]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Tài khoản đang bị khoá (USER_LOCKED)
           content:
             application/json:
               schema:
@@ -1400,7 +1562,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE, RETRY_SCORING]
+            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE, RETRY_SCORING, SEND_RESET]
         - name: entityId
           in: query
           description: Lịch sử của một đối tượng (vd một câu hỏi)

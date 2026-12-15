@@ -16,6 +16,9 @@ const TEMPLATE = [
 // 400 INVALID_IMPORT_FILE: backend trả câu tiếng Việt cụ thể (thiếu cột, sai mã hoá...) theo contract; lỗi khác qua bảng map chung
 function fileErrorMessage(err) {
   if (err.code === 'INVALID_IMPORT_FILE' && err.message) return err.message
+  // 409 khi nhập thật: có câu trùng vừa được thêm sau lúc xem trước, backend không lưu câu nào
+  if (err.code === 'DUPLICATE_QUESTION')
+    return 'Chưa nhập câu nào: có câu trùng vừa được thêm trong lúc nhập. Bấm "Chọn file khác" và chọn lại file để kiểm tra lại.'
   return apiErrorMessage(err, 'Không đọc được file. Vui lòng thử lại.')
 }
 

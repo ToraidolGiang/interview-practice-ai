@@ -273,7 +273,7 @@ function RolesEditor({ user: u, isSelf, onSaved }) {
             })}
           </div>
           {selected.length === 0 && (
-            <p className={styles.hint}>Không có vai trò nào thì tài khoản không làm được gì sau khi đăng nhập.</p>
+            <p className={styles.hint}>Cần chọn ít nhất một vai trò (thường là Thí sinh).</p>
           )}
           {error && (
             <p role="alert" className="alert">
@@ -283,7 +283,7 @@ function RolesEditor({ user: u, isSelf, onSaved }) {
           <button
             type="button"
             className={`btn btn-outline ${styles.action}`}
-            disabled={!changed || busy}
+            disabled={!changed || busy || selected.length === 0}
             onClick={() => (adminChange ? setConfirming(true) : save())}
           >
             {busy && !confirming ? 'Đang lưu...' : 'Lưu vai trò'}

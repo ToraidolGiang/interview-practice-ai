@@ -26,6 +26,11 @@ public final class Taxonomy {
     private Taxonomy() {
     }
 
+    /** Ngành có trong danh mục (so khớp nguyên văn). */
+    public static boolean isIndustry(String industry) {
+        return POSITIONS_BY_INDUSTRY.containsKey(industry);
+    }
+
     /** Trả về lỗi theo trường; rỗng nếu cặp ngành/vị trí hợp lệ. Giá trị so khớp nguyên văn, kể cả dấu và hoa thường. */
     public static List<ErrorResponse.FieldError> validate(String industry, String position) {
         List<String> positions = POSITIONS_BY_INDUSTRY.get(industry);

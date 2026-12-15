@@ -54,15 +54,21 @@ public class AnalyticsService {
         this.zone = ZoneId.of(dayZone);
     }
 
+    /**
+     * industry (tuỳ chọn) chỉ tính các phiên luyện câu hỏi thuộc ngành đó và lượt gọi AI của các phiên ấy; tổng người
+     * dùng và tài khoản mới không đổi theo ngành vì tài khoản không có ngành.
+     */
     @Transactional(readOnly = true)
-    public AnalyticsOverview overview(LocalDate from, LocalDate to) {
+    public AnalyticsOverview overview(LocalDate from, LocalDate to, String industry) {
         MapSqlParameterSource range = range(from, to).addValue("system", SystemAccount.ID);
+        String inIndustry = industryScope(range, industry, "question_id");
         long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id <> :system", range, Long.class);
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS active, "
                 + "COUNT(*) FILTER (WHERE status = 'SCORED') AS scored, "
                 + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score, "
                 + "COUNT(*) FILTER (WHERE status = 'FAILED') AS failed "
-                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to AND user_id <> :system", range);
+                + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to AND user_id <> :system"
+                + inIndustry, range);
 
         long stt = 0;
         long llm = 0;
@@ -70,7 +76,9 @@ public class AnalyticsService {
         BigDecimal cost = BigDecimal.ZERO;
         for (Map<String, Object> row : jdbc.queryForList("SELECT provider, COUNT(*) AS calls, "
                 + "COALESCE(SUM(estimated_cost), 0) AS cost FROM api_usages "
-                + "WHERE called_at >= :from AND called_at < :to GROUP BY provider", range)) {
+                + "WHERE called_at >= :from AND called_at < :to"
+                + (industry == null ? "" : " AND session_id IN (SELECT id FROM practice_sessions WHERE 1 = 1" + inIndustry + ")")
+                + " GROUP BY provider", range)) {
             long calls = ((Number) row.get("calls")).longValue();
             switch ((String) row.get("provider")) {
                 case "STT" -> stt = calls;
@@ -93,12 +101,14 @@ public class AnalyticsService {
      * tối đa {@value #MAX_BREAKDOWN_DAYS} ngày để chuỗi theo ngày không quá dài).
      */
     @Transactional(readOnly = true)
-    public AnalyticsBreakdown breakdown(LocalDate from, LocalDate to) {
+    public AnalyticsBreakdown breakdown(LocalDate from, LocalDate to, String industry) {
         if (from == null || to == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
                     List.of(new ErrorResponse.FieldError(from == null ? "from" : "to", "Cần chọn khoảng ngày")));
         }
         MapSqlParameterSource range = range(from, to).addValue("system", SystemAccount.ID).addValue("zone", zone.getId());
+        String inIndustry = industryScope(range, industry, "question_id");
+        String sInIndustry = industryScope(range, industry, "s.question_id");
         if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_BREAKDOWN_DAYS) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
                     List.of(new ErrorResponse.FieldError("to", "Khoảng ngày tối đa " + MAX_BREAKDOWN_DAYS + " ngày")));
@@ -106,7 +116,8 @@ public class AnalyticsService {
 
         Map<LocalDate, Long> perDay = new HashMap<>();
         jdbc.query("SELECT (started_at AT TIME ZONE :zone)::date AS day, COUNT(*) AS n FROM practice_sessions "
-                + "WHERE started_at >= :from AND started_at < :to AND user_id <> :system GROUP BY day", range,
+                + "WHERE started_at >= :from AND started_at < :to AND user_id <> :system" + inIndustry
+                + " GROUP BY day", range,
                 rs -> {
                     perDay.put(rs.getObject("day", LocalDate.class), rs.getLong("n"));
                 });
@@ -117,11 +128,12 @@ public class AnalyticsService {
 
         Map<String, AnalyticsBreakdown.CriterionAverage> byCode = new HashMap<>();
         String scored = " FROM score_results r JOIN practice_sessions s ON s.id = r.session_id "
-                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system";
+                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system"
+                + sInIndustry;
         jdbc.query("SELECT c.code, AVG(c.score) AS avg, COUNT(*) AS n FROM score_criteria c "
                 + "JOIN score_results r ON r.id = c.result_id JOIN practice_sessions s ON s.id = r.session_id "
-                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system "
-                + "GROUP BY c.code", range, rs -> {
+                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system"
+                + sInIndustry + " GROUP BY c.code", range, rs -> {
                     String code = rs.getString("code");
                     byCode.put(code, new AnalyticsBreakdown.CriterionAverage(code, round1(rs.getBigDecimal("avg")),
                             rs.getLong("n")));
@@ -137,7 +149,7 @@ public class AnalyticsService {
 
         List<AnalyticsBreakdown.ErrorCount> errors = jdbc.query("SELECT COALESCE(error_code, 'UNKNOWN') AS code, "
                 + "COUNT(*) AS n FROM practice_sessions WHERE status = 'FAILED' AND started_at >= :from "
-                + "AND started_at < :to AND user_id <> :system GROUP BY code ORDER BY n DESC, code", range,
+                + "AND started_at < :to AND user_id <> :system" + inIndustry + " GROUP BY code ORDER BY n DESC, code", range,
                 (rs, i) -> new AnalyticsBreakdown.ErrorCount(rs.getString("code"), rs.getLong("n")));
         return new AnalyticsBreakdown(daily, criteria, errors);
     }
@@ -167,17 +179,23 @@ public class AnalyticsService {
                 round((BigDecimal) s.get("avg_score")), toInstant(s.get("last_at")), recent, roleCodes);
     }
 
-    /** CSV báo cáo theo người dùng trong khoảng ngày; có BOM để Excel đọc đúng tiếng Việt, ô được chống formula injection. */
+    /**
+     * CSV báo cáo theo người dùng trong khoảng ngày; có BOM để Excel đọc đúng tiếng Việt, ô được chống formula injection.
+     * Có industry thì chỉ đếm phiên của ngành đó và chỉ liệt kê người đã luyện ngành đó trong khoảng.
+     */
     @Transactional(readOnly = true)
-    public String exportCsv(LocalDate from, LocalDate to) {
+    public String exportCsv(LocalDate from, LocalDate to, String industry) {
+        MapSqlParameterSource params = range(from, to).addValue("system", SystemAccount.ID);
+        String sInIndustry = industryScope(params, industry, "s.question_id");
         StringBuilder csv = new StringBuilder("﻿");
         csv.append("Họ tên,Email,Số phiên,Số phiên đã chấm,Điểm trung bình,Lần luyện tập gần nhất\r\n");
         jdbc.query("SELECT u.full_name, u.email, COUNT(s.id) AS total, "
                 + "COUNT(s.id) FILTER (WHERE s.status = 'SCORED') AS scored, "
                 + "AVG(s.total_score) FILTER (WHERE s.status = 'SCORED') AS avg_score, MAX(s.started_at) AS last_at "
                 + "FROM users u LEFT JOIN practice_sessions s ON s.user_id = u.id "
-                + "AND s.started_at >= :from AND s.started_at < :to WHERE u.id <> :system GROUP BY u.id ORDER BY u.email",
-                range(from, to).addValue("system", SystemAccount.ID),
+                + "AND s.started_at >= :from AND s.started_at < :to" + sInIndustry + " WHERE u.id <> :system GROUP BY u.id"
+                + (industry == null ? "" : " HAVING COUNT(s.id) > 0") + " ORDER BY u.email",
+                params,
                 rs -> {
                     BigDecimal avg = round(rs.getBigDecimal("avg_score"));
                     Timestamp last = rs.getTimestamp("last_at");
@@ -187,6 +205,22 @@ public class AnalyticsService {
                             .append(last == null ? "" : last.toInstant()).append("\r\n");
                 });
         return csv.toString();
+    }
+
+    /**
+     * Điều kiện " AND <column> IN (câu hỏi thuộc ngành)" và tham số :industry; rỗng khi không lọc ngành. Ngành không có
+     * trong danh mục trả 400 thay vì số liệu 0 dễ gây hiểu lầm.
+     */
+    private static String industryScope(MapSqlParameterSource params, String industry, String column) {
+        if (industry == null) {
+            return "";
+        }
+        if (!Taxonomy.isIndustry(industry)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
+                    List.of(new ErrorResponse.FieldError("industry", "Ngành không có trong danh mục")));
+        }
+        params.addValue("industry", industry);
+        return " AND " + column + " IN (SELECT id FROM questions WHERE industry = :industry)";
     }
 
     private MapSqlParameterSource range(LocalDate from, LocalDate to) {

@@ -38,15 +38,17 @@ public class AdminAnalyticsController {
     @GetMapping("/overview")
     public AnalyticsOverview overview(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return analytics.overview(from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String industry) {
+        return analytics.overview(from, to, blankToNull(industry));
     }
 
     @GetMapping("/breakdown")
     public AnalyticsBreakdown breakdown(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-        return analytics.breakdown(from, to);
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String industry) {
+        return analytics.breakdown(from, to, blankToNull(industry));
     }
 
     @GetMapping("/users/{userId}")
@@ -58,15 +60,20 @@ public class AdminAnalyticsController {
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "csv") String format,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String industry) {
         if (!"csv".equalsIgnoreCase(format)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
                     List.of(new ErrorResponse.FieldError("format", "Hiện chỉ hỗ trợ csv")));
         }
-        byte[] body = analytics.exportCsv(from, to).getBytes(StandardCharsets.UTF_8);
+        byte[] body = analytics.exportCsv(from, to, blankToNull(industry)).getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("bao-cao-hoat-dong.csv").build().toString())
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).body(body);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

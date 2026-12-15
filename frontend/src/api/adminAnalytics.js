@@ -1,10 +1,11 @@
 import { downloadBlob, request } from './client'
 
-// from/to (yyyy-MM-dd) bỏ trống thì không gửi query
-function rangeQuery({ from, to } = {}) {
+// from/to (yyyy-MM-dd), industry (đúng giá trị taxonomy) bỏ trống thì không gửi query
+function rangeQuery({ from, to, industry } = {}) {
   const params = {}
   if (from) params.from = from
   if (to) params.to = to
+  if (industry) params.industry = industry
   return params
 }
 

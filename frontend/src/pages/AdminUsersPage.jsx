@@ -41,14 +41,14 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
+      // Không gọi setPage trong updater của setQuery: updater phải thuần (StrictMode gọi hai lần)
       const next = queryInput.trim()
-      setQuery((prev) => {
-        if (prev !== next) setPage(0)
-        return next
-      })
+      if (next === query) return
+      setQuery(next)
+      setPage(0)
     }, DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [queryInput])
+  }, [queryInput, query])
 
   useEffect(() => {
     let cancelled = false
@@ -85,8 +85,8 @@ export default function AdminUsersPage() {
       </div>
 
       {notice && (
-        <p role="status" className={`alert alert-success ${base.alert}`}>
-          {notice}
+        <p role="status" className={`alert ${notice.tone === 'warn' ? 'alert-warn' : 'alert-success'} ${base.alert}`}>
+          {notice.text}
         </p>
       )}
 
@@ -195,11 +195,13 @@ export default function AdminUsersPage() {
           onCancel={() => setTarget(null)}
           onDone={(message) => {
             setTarget(null)
-            setNotice(message)
+            setNotice({ tone: 'success', text: message })
             setReloadKey((k) => k + 1)
           }}
-          onGone={() => {
+          onGone={(message) => {
             setTarget(null)
+            // Báo lý do trước khi tải lại, để dòng biến mất không gây khó hiểu
+            setNotice({ tone: 'warn', text: message })
             setReloadKey((k) => k + 1)
           }}
         />
@@ -272,7 +274,7 @@ function StatusDialog({ target, onCancel, onDone, onGone }) {
       await updateUserStatus(user.id, next)
       onDone(locking ? `Đã khoá tài khoản ${user.email}.` : `Đã mở khoá tài khoản ${user.email}.`)
     } catch (err) {
-      if (err.status === 404) onGone()
+      if (err.status === 404) onGone(statusErrorMessage(err))
       else {
         setError(statusErrorMessage(err))
         setBusy(false)

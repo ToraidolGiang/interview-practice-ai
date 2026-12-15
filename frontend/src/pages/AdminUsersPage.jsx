@@ -42,7 +42,7 @@ export default function AdminUsersPage() {
   const closeDetail = useCallback(() => setDetailId(null), [])
   const detailGone = useCallback(() => {
     setDetailId(null)
-    setNotice(null)
+    setNotice({ tone: 'warn', text: 'Không tìm thấy người dùng này nữa. Danh sách đã được tải lại.' })
     setReloadKey((k) => k + 1)
   }, [])
 

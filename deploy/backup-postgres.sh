@@ -10,7 +10,11 @@ if [ "${1:-}" = "--install-cron" ]; then
   echo "Đã cài cron: $line"; exit 0
 fi
 
-set -a; . ./.env; set +a
+# Đọc từng khoá, không `source .env`: giá trị có dấu cách (ví dụ mật khẩu ứng dụng Gmail) sẽ bị shell chạy như lệnh
+env_get() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '\r' || true; }
+AWS_ACCESS_KEY_ID="$(env_get AWS_ACCESS_KEY_ID)"; AWS_SECRET_ACCESS_KEY="$(env_get AWS_SECRET_ACCESS_KEY)"
+AWS_S3_BUCKET="$(env_get AWS_S3_BUCKET)"; AWS_REGION="$(env_get AWS_REGION)"
+[ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] || { echo "$(date -u +%FT%TZ) LỖI: thiếu khoá AWS trong .env"; exit 1; }
 BUCKET="${AWS_S3_BUCKET:-interview-ai-audio-giang}"
 DIR="${BACKUP_DIR:-/var/backups/interview}"
 DAY="$(date -u +%a)"

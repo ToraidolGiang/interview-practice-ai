@@ -46,3 +46,13 @@ Giao diện `/admin/users` và vỏ QUẢN TRỊ (PR #23, #98) đã merge vào `
 - Thư mục `~/app` trên EC2 phải ở nhánh có thư mục `deploy/` (hiện `main`). Chuyển sang nhánh dựa trên `main` khi `deploy/` chưa được merge sẽ dùng nhầm `docker-compose.yml` gốc: project `app`, DB trống (user `postgres`) mà không báo lỗi. Dữ liệu thật nằm ở volume `deploy_pgdata` và không mất nếu quay về `deploy/` rồi `docker compose up -d`.
 - Cập nhật mã: `git fetch`, checkout nhánh deploy, `cherry-pick` hoặc merge commit cần thiết, rồi `cd deploy && docker compose build backend && docker compose up -d`.
 - Cấu hình chấm điểm chỉnh qua `.env` (backend đọc nhờ `env_file`): `AI_LLM_TIMEOUT` (mặc định 30s), `AI_CHECK_TIMEOUT` (15s), `AI_LLM_THINKING_LEVEL` (low).
+
+## Tài khoản demo (tạo 2026-12-15, bản deploy chính thức)
+| Email | Role | Dùng để |
+|---|---|---|
+| `demo.admin@interview-practice.local` | ADMIN | demo trang quản trị (câu hỏi, người dùng, thống kê, xuất CSV) |
+| `demo.candidate@interview-practice.local` | CANDIDATE | demo luồng thí sinh; có sẵn 4 phiên đã chấm (điểm 93,8 / 86,3 / 38,8 / 8,8) |
+
+- Mật khẩu **không nằm trong repo**: nằm ở `~/demo-accounts.txt` trên EC2 (quyền 600), đọc bằng `ssh ... 'cat ~/demo-accounts.txt'`. Đổi mật khẩu sau buổi bảo vệ hoặc khi cần bằng chức năng quên mật khẩu (mail thật chỉ gửi được tới hộp thư có thật; địa chỉ `.local` không nhận được thư).
+- Quyết định (Giang, 2026-12-15): **không dọn database**, giữ lịch sử các phiên thử; tài khoản `giabg0305@gmail.com` (admin thật) và 3 phiên T6 vẫn còn.
+- Phiên 8,8 điểm: bản ghi local dùng cho câu TECHNICAL không khớp nội dung nên điểm thấp; có thể dùng minh hoạ "trả lời lạc đề".

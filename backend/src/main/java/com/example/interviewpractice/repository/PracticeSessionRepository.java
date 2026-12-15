@@ -2,6 +2,8 @@ package com.example.interviewpractice.repository;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +23,13 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
 
     /** Câu hỏi đã từng được dùng trong phiên luyện tập thì chỉ được ẩn, không xóa cứng. */
     boolean existsByQuestionId(UUID questionId);
+
+    /** Số phiên luyện tập đã dùng câu hỏi (cột Lượt luyện ở trang Quản lý câu hỏi). */
+    long countByQuestionId(UUID questionId);
+
+    /** Số phiên theo từng câu hỏi trong danh sách; mỗi phần tử là [questionId, count], câu chưa có phiên thì không có dòng. */
+    @Query("SELECT s.question.id, COUNT(s) FROM PracticeSession s WHERE s.question.id IN :ids GROUP BY s.question.id")
+    List<Object[]> countByQuestionIds(@Param("ids") Collection<UUID> ids);
 
     /**
      * Ghi nhận audio đã tải lên; chỉ khi phiên đang CREATED/UPLOADED/FAILED (một UPDATE có điều kiện nên không

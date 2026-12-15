@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.interviewpractice.dto.AnalyticsBreakdown;
 import com.example.interviewpractice.dto.AnalyticsOverview;
 import com.example.interviewpractice.dto.ErrorResponse;
 import com.example.interviewpractice.dto.UserActivity;
@@ -39,6 +40,13 @@ public class AdminAnalyticsController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         return analytics.overview(from, to);
+    }
+
+    @GetMapping("/breakdown")
+    public AnalyticsBreakdown breakdown(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return analytics.breakdown(from, to);
     }
 
     @GetMapping("/users/{userId}")

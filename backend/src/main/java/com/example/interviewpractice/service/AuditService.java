@@ -15,6 +15,9 @@ import com.example.interviewpractice.repository.UserRepository;
 @Service
 public class AuditService {
 
+    static final int LABEL_MAX = 255;
+    static final int DETAIL_MAX = 500;
+
     private final AuditLogRepository auditLogs;
     private final UserRepository users;
 
@@ -29,12 +32,30 @@ public class AuditService {
 
     /** detail (tối đa 500 ký tự) mô tả thêm thay đổi, vd role trước/sau; null nếu không cần. */
     public void record(UUID adminId, String action, String entityType, UUID entityId, String detail) {
+        record(adminId, action, entityType, entityId, null, detail);
+    }
+
+    /**
+     * label là nhãn đối tượng lúc thao tác (nội dung câu hỏi, email người dùng) để Nhật ký vẫn hiện được khi đối
+     * tượng đã bị xoá; label và detail bị cắt cho vừa cột (255 và 500 ký tự).
+     */
+    public void record(UUID adminId, String action, String entityType, UUID entityId, String label, String detail) {
         AuditLog log = new AuditLog();
         log.setAdmin(users.getReferenceById(adminId));
         log.setAction(action);
         log.setEntityType(entityType);
         log.setEntityId(entityId);
-        log.setDetail(detail);
+        log.setEntityLabel(truncate(label, LABEL_MAX));
+        log.setDetail(truncate(detail, DETAIL_MAX));
         auditLogs.save(log);
+    }
+
+    static String truncate(String value, int max) {
+        if (value == null || value.length() <= max) {
+            return value;
+        }
+        // Không cắt giữa cặp surrogate (emoji) để không sinh ký tự hỏng
+        int end = Character.isHighSurrogate(value.charAt(max - 2)) ? max - 2 : max - 1;
+        return value.substring(0, end) + "…";
     }
 }

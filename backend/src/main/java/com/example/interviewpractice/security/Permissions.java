@@ -14,6 +14,8 @@ public final class Permissions {
     public static final String USERS_LOCK = "users.lock";
     public static final String ROLES_MANAGE = "roles.manage";
     public static final String SESSIONS_OWN = "sessions.own";
+    public static final String AUDIT_READ = "audit.read";
+    public static final String SCORING_READ = "scoring.read";
 
     private Permissions() {
     }

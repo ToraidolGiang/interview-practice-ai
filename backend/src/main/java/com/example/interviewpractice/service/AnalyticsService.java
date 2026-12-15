@@ -6,6 +6,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -18,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.interviewpractice.dto.AdminRecentSession;
+import com.example.interviewpractice.dto.AnalyticsBreakdown;
 import com.example.interviewpractice.dto.AnalyticsOverview;
 import com.example.interviewpractice.dto.ErrorResponse;
 import com.example.interviewpractice.dto.UserActivity;
@@ -35,6 +39,9 @@ public class AnalyticsService {
     private static final Instant MIN = Instant.parse("1970-01-01T00:00:00Z");
     private static final Instant MAX = Instant.parse("9999-01-01T00:00:00Z");
     private static final int RECENT_SESSIONS = 10;
+    static final int MAX_BREAKDOWN_DAYS = 366;
+    private static final List<String> CRITERIA_ORDER = List.of("RELEVANCE", "STRUCTURE", "DEPTH", "CORRECTNESS",
+            "DELIVERY");
 
     private final NamedParameterJdbcTemplate jdbc;
     private final PracticeSessionRepository sessions;
@@ -53,7 +60,8 @@ public class AnalyticsService {
         long totalUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id <> :system", range, Long.class);
         Map<String, Object> s = jdbc.queryForMap("SELECT COUNT(*) AS total, COUNT(DISTINCT user_id) AS active, "
                 + "COUNT(*) FILTER (WHERE status = 'SCORED') AS scored, "
-                + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score "
+                + "AVG(total_score) FILTER (WHERE status = 'SCORED') AS avg_score, "
+                + "COUNT(*) FILTER (WHERE status = 'FAILED') AS failed "
                 + "FROM practice_sessions WHERE started_at >= :from AND started_at < :to AND user_id <> :system", range);
 
         long stt = 0;
@@ -72,9 +80,66 @@ public class AnalyticsService {
             }
             cost = cost.add((BigDecimal) row.get("cost"));
         }
+        long newUsers = jdbc.queryForObject("SELECT COUNT(*) FROM users WHERE id <> :system "
+                + "AND created_at >= :from AND created_at < :to", range, Long.class);
         return new AnalyticsOverview(totalUsers, ((Number) s.get("active")).longValue(),
                 ((Number) s.get("total")).longValue(), ((Number) s.get("scored")).longValue(),
-                round((BigDecimal) s.get("avg_score")), new AnalyticsOverview.AiApiCalls(stt, llm, tts), cost);
+                round((BigDecimal) s.get("avg_score")), new AnalyticsOverview.AiApiCalls(stt, llm, tts), cost,
+                newUsers, ((Number) s.get("failed")).longValue());
+    }
+
+    /**
+     * Lượt luyện theo ngày, điểm TB từng tiêu chí và phiên lỗi theo mã trong khoảng [from, to] (bắt buộc cả hai,
+     * tối đa {@value #MAX_BREAKDOWN_DAYS} ngày để chuỗi theo ngày không quá dài).
+     */
+    @Transactional(readOnly = true)
+    public AnalyticsBreakdown breakdown(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
+                    List.of(new ErrorResponse.FieldError(from == null ? "from" : "to", "Cần chọn khoảng ngày")));
+        }
+        MapSqlParameterSource range = range(from, to).addValue("system", SystemAccount.ID).addValue("zone", zone.getId());
+        if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_BREAKDOWN_DAYS) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
+                    List.of(new ErrorResponse.FieldError("to", "Khoảng ngày tối đa " + MAX_BREAKDOWN_DAYS + " ngày")));
+        }
+
+        Map<LocalDate, Long> perDay = new HashMap<>();
+        jdbc.query("SELECT (started_at AT TIME ZONE :zone)::date AS day, COUNT(*) AS n FROM practice_sessions "
+                + "WHERE started_at >= :from AND started_at < :to AND user_id <> :system GROUP BY day", range,
+                rs -> {
+                    perDay.put(rs.getObject("day", LocalDate.class), rs.getLong("n"));
+                });
+        List<AnalyticsBreakdown.DailyCount> daily = new ArrayList<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            daily.add(new AnalyticsBreakdown.DailyCount(d, perDay.getOrDefault(d, 0L)));
+        }
+
+        Map<String, AnalyticsBreakdown.CriterionAverage> byCode = new HashMap<>();
+        String scored = " FROM score_results r JOIN practice_sessions s ON s.id = r.session_id "
+                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system";
+        jdbc.query("SELECT c.code, AVG(c.score) AS avg, COUNT(*) AS n FROM score_criteria c "
+                + "JOIN score_results r ON r.id = c.result_id JOIN practice_sessions s ON s.id = r.session_id "
+                + "WHERE s.status = 'SCORED' AND s.started_at >= :from AND s.started_at < :to AND s.user_id <> :system "
+                + "GROUP BY c.code", range, rs -> {
+                    String code = rs.getString("code");
+                    byCode.put(code, new AnalyticsBreakdown.CriterionAverage(code, round1(rs.getBigDecimal("avg")),
+                            rs.getLong("n")));
+                });
+        jdbc.query("SELECT AVG(r.delivery_score) AS avg, COUNT(r.delivery_score) AS n" + scored, range, rs -> {
+            long n = rs.getLong("n");
+            byCode.put("DELIVERY", new AnalyticsBreakdown.CriterionAverage("DELIVERY",
+                    n == 0 ? null : round1(rs.getBigDecimal("avg")), n));
+        });
+        List<AnalyticsBreakdown.CriterionAverage> criteria = CRITERIA_ORDER.stream()
+                .map(code -> byCode.getOrDefault(code, new AnalyticsBreakdown.CriterionAverage(code, null, 0)))
+                .toList();
+
+        List<AnalyticsBreakdown.ErrorCount> errors = jdbc.query("SELECT COALESCE(error_code, 'UNKNOWN') AS code, "
+                + "COUNT(*) AS n FROM practice_sessions WHERE status = 'FAILED' AND started_at >= :from "
+                + "AND started_at < :to AND user_id <> :system GROUP BY code ORDER BY n DESC, code", range,
+                (rs, i) -> new AnalyticsBreakdown.ErrorCount(rs.getString("code"), rs.getLong("n")));
+        return new AnalyticsBreakdown(daily, criteria, errors);
     }
 
     @Transactional(readOnly = true)
@@ -130,6 +195,10 @@ public class AnalyticsService {
         Instant start = from == null ? MIN : from.atStartOfDay(zone).toInstant();
         Instant end = to == null ? MAX : to.plusDays(1).atStartOfDay(zone).toInstant();
         return new MapSqlParameterSource().addValue("from", Timestamp.from(start)).addValue("to", Timestamp.from(end));
+    }
+
+    private static BigDecimal round1(BigDecimal value) {
+        return value == null ? null : value.setScale(1, RoundingMode.HALF_UP);
     }
 
     private static BigDecimal round(BigDecimal value) {

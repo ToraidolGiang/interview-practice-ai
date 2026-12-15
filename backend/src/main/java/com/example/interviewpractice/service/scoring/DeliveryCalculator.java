@@ -6,6 +6,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -34,6 +35,31 @@ public class DeliveryCalculator {
 
     // Không đếm "thì", "là", "mà" vì là từ thông dụng trong tiếng Việt
     private static final Set<String> FILLER_WORDS = Set.of("ừm", "ờ", "ơ", "hmm");
+
+    /** Từ thông dụng cố ý không tính là từ đệm (hiện ở trang Cấu hình chấm điểm). */
+    public static final List<String> NOT_FILLERS = List.of("thì", "là", "mà");
+
+    /** Một khoảng tốc độ nói [min, max] (từ/phút, tính cả hai đầu). */
+    public record WpmRange(int min, int max) {
+    }
+
+    /** Điểm tốc độ nói: các khoảng cho điểm 5 đến 2; ngoài mọi khoảng là 1 điểm (rubric mục 5). */
+    public static final List<Map.Entry<Integer, List<WpmRange>>> WPM_BANDS = List.of(
+            Map.entry(5, List.of(new WpmRange(140, 230))),
+            Map.entry(4, List.of(new WpmRange(110, 139), new WpmRange(231, 260))),
+            Map.entry(3, List.of(new WpmRange(80, 109), new WpmRange(261, 290))),
+            Map.entry(2, List.of(new WpmRange(50, 79), new WpmRange(291, 320))));
+
+    /** Điểm từ đệm: tỷ lệ (trên 100 từ) không vượt ngưỡng thì được điểm tương ứng; vượt ngưỡng cuối là 1 điểm. */
+    public static final List<Map.Entry<Integer, Integer>> FILLER_BANDS = List.of(
+            Map.entry(5, 2), Map.entry(4, 4), Map.entry(3, 6), Map.entry(2, 9));
+
+    /** Từ đơn và cụm từ đệm theo thứ tự hiển thị. */
+    public static List<String> fillerTerms() {
+        List<String> terms = new ArrayList<>(List.of("ừm", "ờ", "ơ", "hmm"));
+        FILLER_PHRASES.forEach(p -> terms.add(String.join(" ", p)));
+        return terms;
+    }
 
     // Dấu câu ở đầu/cuối token (STT thường trả "ừm," hoặc "...ờ")
     private static final Pattern EDGE_PUNCTUATION = Pattern.compile("^[\\p{P}\\p{S}]+|[\\p{P}\\p{S}]+$");
@@ -130,34 +156,20 @@ public class DeliveryCalculator {
 
     static int wpmScore(int wpm) {
         // "Từ" là token theo khoảng trắng, tức âm tiết tiếng Việt, nên dải cao hơn chuẩn tiếng Anh (rubric mục 5)
-        if (wpm >= 140 && wpm <= 230) {
-            return 5;
-        }
-        if ((wpm >= 110 && wpm <= 139) || (wpm >= 231 && wpm <= 260)) {
-            return 4;
-        }
-        if ((wpm >= 80 && wpm <= 109) || (wpm >= 261 && wpm <= 290)) {
-            return 3;
-        }
-        if ((wpm >= 50 && wpm <= 79) || (wpm >= 291 && wpm <= 320)) {
-            return 2;
+        for (Map.Entry<Integer, List<WpmRange>> band : WPM_BANDS) {
+            if (band.getValue().stream().anyMatch(r -> wpm >= r.min() && wpm <= r.max())) {
+                return band.getKey();
+            }
         }
         return 1;
     }
 
     static int fillerScore(BigDecimal fillerRate) {
         double rate = fillerRate.doubleValue();
-        if (rate <= 2) {
-            return 5;
-        }
-        if (rate <= 4) {
-            return 4;
-        }
-        if (rate <= 6) {
-            return 3;
-        }
-        if (rate <= 9) {
-            return 2;
+        for (Map.Entry<Integer, Integer> band : FILLER_BANDS) {
+            if (rate <= band.getValue()) {
+                return band.getKey();
+            }
         }
         return 1;
     }

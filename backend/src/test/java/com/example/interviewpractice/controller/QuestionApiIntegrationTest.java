@@ -414,7 +414,7 @@ class QuestionApiIntegrationTest {
 
         assertEquals("HIDDEN", jdbc.queryForObject("select status from questions where id = ?", String.class, id));
         assertEquals(1, jdbc.queryForObject(
-                "select count(*) from audit_logs where entity_id = ? and action = 'DELETE'", Long.class, id));
+                "select count(*) from audit_logs where entity_id = ? and action = 'HIDE'", Long.class, id));
         // Biến mất với người luyện tập ở cả ba endpoint
         mvc.perform(get("/questions/" + id).header("Authorization", candidateToken))
                 .andExpect(status().isNotFound());

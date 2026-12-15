@@ -20,9 +20,9 @@ import org.springframework.stereotype.Component;
 public class QuoteValidator {
 
     /** Điểm tối thiểu bắt buộc phải có trích dẫn hợp lệ. */
-    static final int MIN_SCORE_REQUIRING_QUOTE = 3;
+    public static final int MIN_SCORE_REQUIRING_QUOTE = 3;
     /** Điểm sau khi bị hạ vì trích dẫn không hợp lệ. */
-    static final int DOWNGRADED_SCORE = 2;
+    public static final int DOWNGRADED_SCORE = 2;
 
     /** Mảnh trích dẫn ngắn hơn số từ này bị bỏ qua khi quyết định hợp lệ (trừ khi mọi mảnh đều ngắn). */
     static final int MIN_FRAGMENT_WORDS = 3;

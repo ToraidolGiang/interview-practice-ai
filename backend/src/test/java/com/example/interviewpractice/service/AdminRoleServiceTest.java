@@ -74,9 +74,9 @@ class AdminRoleServiceTest {
         assertEquals(User.Role.ADMIN, target.getRole());
         assertEquals(List.of("ADMIN", "CANDIDATE"), result.roleCodes());
         verify(users).saveAndFlush(target);
-        verify(audit).record(any(), anyString(), anyString(), any(), anyString());
+        verify(audit).record(any(), anyString(), anyString(), any(), any(), anyString());
         verify(audit).record(org.mockito.ArgumentMatchers.eq(admin.id()), org.mockito.ArgumentMatchers.eq("ASSIGN_ROLE"),
-                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id), any(),
                 contains("role=ADMIN"));
     }
 
@@ -90,10 +90,10 @@ class AdminRoleServiceTest {
 
         assertEquals(User.Role.CANDIDATE, target.getRole());
         verify(audit).record(org.mockito.ArgumentMatchers.eq(admin.id()), org.mockito.ArgumentMatchers.eq("REVOKE_ROLE"),
-                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id), any(),
                 contains("before=[ADMIN]; after=[REVIEWER]"));
         verify(audit).record(org.mockito.ArgumentMatchers.eq(admin.id()), org.mockito.ArgumentMatchers.eq("ASSIGN_ROLE"),
-                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id),
+                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(id), any(),
                 contains("role=REVIEWER"));
     }
 
@@ -106,7 +106,7 @@ class AdminRoleServiceTest {
 
         assertEquals(List.of("CANDIDATE"), result.roleCodes());
         verify(users, never()).saveAndFlush(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -117,7 +117,7 @@ class AdminRoleServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, e.getStatus());
         verify(users, never()).findByIdForUpdate(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -126,14 +126,14 @@ class AdminRoleServiceTest {
         when(users.findByIdForUpdate(id)).thenReturn(Optional.empty());
 
         assertEquals(HttpStatus.NOT_FOUND, failure(id, List.of("ADMIN"), admin).getStatus());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void setRoles_systemAccount_throws404WithoutTouchingRepository() {
         assertEquals(HttpStatus.NOT_FOUND, failure(SystemAccount.ID, List.of("CANDIDATE"), admin).getStatus());
         verify(users, never()).findByIdForUpdate(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -146,7 +146,7 @@ class AdminRoleServiceTest {
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
         assertEquals(User.Role.ADMIN, self.getRole());
         verify(users, never()).saveAndFlush(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -156,7 +156,7 @@ class AdminRoleServiceTest {
         service.setRoles(admin.id(), List.of("ADMIN", "REVIEWER"), admin);
 
         verify(audit).record(org.mockito.ArgumentMatchers.eq(admin.id()), org.mockito.ArgumentMatchers.eq("ASSIGN_ROLE"),
-                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(admin.id()),
+                org.mockito.ArgumentMatchers.eq("ROLE_ASSIGNMENT"), org.mockito.ArgumentMatchers.eq(admin.id()), any(),
                 contains("role=REVIEWER"));
     }
 
@@ -170,7 +170,7 @@ class AdminRoleServiceTest {
 
         assertEquals("LAST_ADMIN", e.getCode());
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
-        verify(audit, never()).record(any(), anyString(), anyString(), any(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test

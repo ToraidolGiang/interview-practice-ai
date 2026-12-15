@@ -22,7 +22,7 @@ class RbacMigrationIntegrationTest extends AbstractSessionApiTest {
                 .containsExactlyInAnyOrder("CANDIDATE", "ADMIN");
         assertThat(jdbc.queryForList("select code from permissions", String.class)).containsExactlyInAnyOrder(
                 "questions.read", "questions.write", "questions.restore", "analytics.read", "users.read",
-                "users.lock", "roles.manage", "sessions.own");
+                "users.lock", "roles.manage", "sessions.own", "audit.read", "scoring.read");
     }
 
     @Test

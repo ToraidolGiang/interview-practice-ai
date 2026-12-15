@@ -45,10 +45,13 @@ public class AuditLogService {
         this.zone = ZoneId.of(dayZone);
     }
 
-    /** Mới nhất trước; q khớp nhãn đối tượng (nội dung câu hỏi, email), không phân biệt hoa thường. */
+    /**
+     * Mới nhất trước; q khớp nhãn đối tượng (nội dung câu hỏi, email), không phân biệt hoa thường; entityId lọc lịch sử
+     * của một đối tượng (vd một câu hỏi).
+     */
     @Transactional(readOnly = true)
-    public PageResponse<AuditLogItem> list(String q, String action, UUID adminId, LocalDate from, LocalDate to,
-            int page, int size) {
+    public PageResponse<AuditLogItem> list(String q, String action, UUID adminId, UUID entityId, LocalDate from,
+            LocalDate to, int page, int size) {
         if (from != null && to != null && from.isAfter(to)) {
             throw invalid("from", "from không được sau to");
         }
@@ -60,6 +63,10 @@ public class AuditLogService {
             }
             where.append(" AND a.action = :action");
             params.addValue("action", action);
+        }
+        if (entityId != null) {
+            where.append(" AND a.entity_id = :entityId");
+            params.addValue("entityId", entityId);
         }
         if (adminId != null) {
             where.append(" AND a.admin_id = :adminId");

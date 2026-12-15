@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,6 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.example.interviewpractice.dto.AdminQuestionDto;
+import com.example.interviewpractice.dto.BulkResult;
+import com.example.interviewpractice.dto.ErrorResponse;
 import com.example.interviewpractice.dto.PageResponse;
 import com.example.interviewpractice.dto.QuestionInsights;
 import com.example.interviewpractice.dto.QuestionStats;
@@ -35,6 +39,7 @@ import com.example.interviewpractice.repository.QuestionSpecifications;
 import com.example.interviewpractice.repository.UserRepository;
 import com.example.interviewpractice.security.AuthUser;
 import com.example.interviewpractice.security.Permissions;
+import com.example.interviewpractice.util.CsvCells;
 
 /**
  * Quản trị câu hỏi (UC8): thêm, sửa, ẩn, xoá, hiện lại; mọi thao tác ghi AuditLog trong cùng transaction (NF2),
@@ -79,6 +84,14 @@ public class AdminQuestionService {
 
     @Transactional(readOnly = true)
     public PageResponse<AdminQuestionDto> search(Filter filter, int page, int size) {
+        Specification<Question> spec = specOf(filter);
+        Page<Question> result = questions.findAll(spec, PageRequest.of(page, size, QuestionSpecifications.NEWEST_FIRST));
+        Map<UUID, AdminQuestionDto.Usage> usage = usage(result.getContent().stream().map(Question::getId).toList());
+        return PageResponse.from(result, q -> AdminQuestionDto.from(q, usage.getOrDefault(q.getId(),
+                AdminQuestionDto.Usage.EMPTY)));
+    }
+
+    private static Specification<Question> specOf(Filter filter) {
         Specification<Question> spec = QuestionSpecifications.any();
         if (filter.status() != null) {
             spec = spec.and(QuestionSpecifications.hasStatus(filter.status()));
@@ -96,11 +109,7 @@ public class AdminQuestionService {
         if (filter.type() != null) {
             spec = spec.and(QuestionSpecifications.hasType(filter.type()));
         }
-        spec = QuestionSpecifications.andIf(spec, QuestionService.keywordSpec(filter.keyword()));
-        Page<Question> result = questions.findAll(spec, PageRequest.of(page, size, QuestionSpecifications.NEWEST_FIRST));
-        Map<UUID, AdminQuestionDto.Usage> usage = usage(result.getContent().stream().map(Question::getId).toList());
-        return PageResponse.from(result, q -> AdminQuestionDto.from(q, usage.getOrDefault(q.getId(),
-                AdminQuestionDto.Usage.EMPTY)));
+        return QuestionSpecifications.andIf(spec, QuestionService.keywordSpec(filter.keyword()));
     }
 
     /**
@@ -199,35 +208,126 @@ public class AdminQuestionService {
      * Nếu một phiên mới được tạo giữa lúc kiểm tra và lúc xóa, khóa ngoại chặn xóa cứng; khi đó làm lại trong
      * transaction mới theo hướng ẩn.
      */
-    public void delete(UUID id, AuthUser admin) {
+    public Outcome delete(UUID id, AuthUser admin) {
         try {
-            tx.executeWithoutResult(status -> removeOrHide(id, admin, false));
+            return tx.execute(status -> removeOrHide(id, admin, false));
         } catch (DataIntegrityViolationException e) {
             if (!DbConstraints.violates(e, SESSION_QUESTION_FK)) {
                 throw e;
             }
-            tx.executeWithoutResult(status -> removeOrHide(id, admin, true));
+            return tx.execute(status -> removeOrHide(id, admin, true));
         }
     }
 
-    private void removeOrHide(UUID id, AuthUser admin, boolean forceHide) {
+    /** Kết quả thao tác trên một câu hỏi (dùng để tổng hợp thao tác hàng loạt). */
+    public enum Outcome { HIDDEN, DELETED, RESTORED, UNCHANGED }
+
+    /** Thao tác hàng loạt nhận được. */
+    public enum BulkAction { HIDE, RESTORE, DELETE }
+
+    /**
+     * Áp một thao tác cho nhiều câu, mỗi câu một transaction riêng như khi làm từng câu (một câu lỗi không huỷ các câu
+     * khác). HIDE ẩn cả câu chưa có lượt luyện; DELETE xoá vĩnh viễn câu chưa có lượt luyện, câu đã có thì ẩn;
+     * RESTORE cần permission questions.restore. Câu không còn tồn tại được đếm vào notFound.
+     */
+    public BulkResult bulk(List<UUID> ids, BulkAction action, AuthUser admin) {
+        if (action == BulkAction.RESTORE) {
+            requireRestorePermission();
+        }
+        Map<Outcome, Integer> counts = new EnumMap<>(Outcome.class);
+        int notFound = 0;
+        for (UUID id : new LinkedHashSet<>(ids)) {
+            try {
+                Outcome outcome = switch (action) {
+                    case DELETE -> delete(id, admin);
+                    case HIDE -> tx.execute(status -> hide(id, admin));
+                    case RESTORE -> tx.execute(status -> restoreOutcome(id, admin));
+                };
+                counts.merge(outcome, 1, Integer::sum);
+            } catch (ApiException e) {
+                if (e.getStatus() != HttpStatus.NOT_FOUND) {
+                    throw e;
+                }
+                notFound++;
+            }
+        }
+        return new BulkResult(counts.getOrDefault(Outcome.HIDDEN, 0), counts.getOrDefault(Outcome.DELETED, 0),
+                counts.getOrDefault(Outcome.RESTORED, 0), counts.getOrDefault(Outcome.UNCHANGED, 0), notFound);
+    }
+
+    /** Ẩn một câu (kể cả câu chưa có lượt luyện); đã ẩn thì không đổi, không ghi nhật ký. */
+    private Outcome hide(UUID id, AuthUser admin) {
+        Question question = questions.findById(id).orElseThrow(AdminQuestionService::notFound);
+        if (question.getStatus() == Question.Status.HIDDEN) {
+            return Outcome.UNCHANGED;
+        }
+        question.setStatus(Question.Status.HIDDEN);
+        question.setUpdatedAt(clock.instant());
+        questions.saveAndFlush(question);
+        audit(admin, "HIDE", question, "Hiển thị → Ẩn (thao tác hàng loạt)");
+        return Outcome.HIDDEN;
+    }
+
+    private Outcome restoreOutcome(UUID id, AuthUser admin) {
+        Question question = questions.findById(id).orElseThrow(AdminQuestionService::notFound);
+        if (question.getStatus() != Question.Status.HIDDEN) {
+            return Outcome.UNCHANGED;
+        }
+        question.setStatus(Question.Status.ACTIVE);
+        question.setUpdatedAt(clock.instant());
+        questions.saveAndFlush(question);
+        audit(admin, "RESTORE", question, "Ẩn → Hiển thị (thao tác hàng loạt)");
+        return Outcome.RESTORED;
+    }
+
+    private Outcome removeOrHide(UUID id, AuthUser admin, boolean forceHide) {
         Question question = questions.findById(id).orElseThrow(AdminQuestionService::notFound);
         long used = forceHide ? Math.max(1, sessions.countByQuestionId(id)) : sessions.countByQuestionId(id);
         if (used > 0) {
             if (question.getStatus() == Question.Status.HIDDEN) {
                 // Đã ẩn từ trước: không đổi gì nên không ghi nhật ký
-                return;
+                return Outcome.UNCHANGED;
             }
             question.setStatus(Question.Status.HIDDEN);
             question.setUpdatedAt(clock.instant());
             questions.saveAndFlush(question);
             audit(admin, "HIDE", question, "Đã dùng trong " + used + " phiên nên chuyển sang Ẩn thay vì xoá");
-        } else {
-            questions.delete(question);
-            // flush để vi phạm khóa ngoại lộ ra tại đây thay vì lúc commit
-            questions.flush();
-            audit(admin, "DELETE", question, "Chưa có lượt luyện nên xoá vĩnh viễn");
+            return Outcome.HIDDEN;
         }
+        questions.delete(question);
+        // flush để vi phạm khóa ngoại lộ ra tại đây thay vì lúc commit
+        questions.flush();
+        audit(admin, "DELETE", question, "Chưa có lượt luyện nên xoá vĩnh viễn");
+        return Outcome.DELETED;
+    }
+
+    /** Số tối đa câu hỏi được xuất một lần (ngân hàng hiện vài nghìn câu là nhiều). */
+    static final int MAX_EXPORT = 10_000;
+
+    /**
+     * CSV ngân hàng theo bộ lọc, cùng cột và nhãn tiếng Việt với file nhập (QuestionImportService) để sửa rồi nhập lại
+     * được. Có BOM cho Excel; ô bắt đầu bằng = + - @ được thêm dấu nháy đơn (chống formula injection), bộ nhập bỏ dấu
+     * này khi đọc lại.
+     */
+    @Transactional(readOnly = true)
+    public String exportCsv(Filter filter) {
+        Specification<Question> spec = specOf(filter);
+        long total = questions.count(spec);
+        if (total > MAX_EXPORT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Dữ liệu không hợp lệ",
+                    List.of(new ErrorResponse.FieldError("filter",
+                            "Quá " + MAX_EXPORT + " câu, hãy lọc bớt trước khi xuất")));
+        }
+        StringBuilder csv = new StringBuilder("﻿");
+        csv.append("Nội dung,Ngành,Vị trí,Độ khó,Loại,Gợi ý trả lời,Đáp án tham chiếu,Trạng thái\r\n");
+        for (Question q : questions.findAll(spec, QuestionSpecifications.NEWEST_FIRST)) {
+            csv.append(String.join(",", CsvCells.cell(q.getContent()), CsvCells.cell(q.getIndustry()),
+                    CsvCells.cell(q.getPosition()), CsvCells.cell(LEVEL_LABELS.get(q.getLevel())),
+                    CsvCells.cell(TYPE_LABELS.get(q.getQuestionType())), CsvCells.cell(q.getAnswerHint()),
+                    CsvCells.cell(q.getReferenceAnswer()),
+                    CsvCells.cell(q.getStatus() == Question.Status.HIDDEN ? "Ẩn" : "Hiển thị"))).append("\r\n");
+        }
+        return csv.toString();
     }
 
     private AdminQuestionDto.Usage usageOf(UUID id) {

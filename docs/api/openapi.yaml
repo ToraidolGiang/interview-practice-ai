@@ -802,6 +802,103 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/bulk:
+    post:
+      tags: [Admin - Questions]
+      summary: Ẩn, hiện lại hoặc xoá nhiều câu một lần — chỉ ADMIN
+      description: >
+        Mỗi câu xử lý trong transaction riêng như thao tác từng câu và ghi nhật ký riêng. HIDE ẩn cả câu chưa có lượt
+        luyện; DELETE xoá vĩnh viễn câu chưa có lượt luyện, câu đã có thì ẩn; RESTORE cần permission questions.restore
+        (thiếu thì 403, không câu nào đổi). Câu không còn tồn tại được đếm vào notFound.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, ids]
+              properties:
+                action:
+                  type: string
+                  enum: [HIDE, RESTORE, DELETE]
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Số câu theo kết quả
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionBulkResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/export:
+    get:
+      tags: [Admin - Questions]
+      summary: Xuất ngân hàng câu hỏi ra CSV theo bộ lọc — chỉ ADMIN
+      description: >
+        Cùng cột và nhãn tiếng Việt với file nhập nên sửa rồi nhập lại được. UTF-8 có BOM; ô bắt đầu bằng = + - @ được
+        thêm dấu nháy đơn (chống formula injection), bộ nhập bỏ dấu này khi đọc lại. Quá 10000 câu thì 400.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionStatus'
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: industry
+          in: query
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
+        - name: level
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionLevel'
+        - name: questionType
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionType'
+      responses:
+        '200':
+          description: File CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/questions/stats:
     get:
       tags: [Admin - Questions]
@@ -1304,6 +1401,12 @@ paths:
           schema:
             type: string
             enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE]
+        - name: entityId
+          in: query
+          description: Lịch sử của một đối tượng (vd một câu hỏi)
+          schema:
+            type: string
+            format: uuid
         - name: adminId
           in: query
           schema:
@@ -1782,6 +1885,21 @@ components:
           items:
             $ref: '#/components/schemas/AdminQuestion'
         minScoredForLowest:
+          type: integer
+
+    QuestionBulkResult:
+      type: object
+      properties:
+        hidden:
+          type: integer
+        deleted:
+          type: integer
+        restored:
+          type: integer
+        unchanged:
+          type: integer
+          description: Câu đã ở trạng thái đích
+        notFound:
           type: integer
 
     QuestionImportResult:

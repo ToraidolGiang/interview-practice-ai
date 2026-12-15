@@ -19,6 +19,7 @@ Vỏ chung `layouts/AdminLayout.jsx`: header QUẢN TRỊ, 4 mục Tổng quan �
 - Nhật ký: `audit_logs.entity_label` lưu nội dung câu hỏi / email lúc thao tác (V8), nên dòng DELETE vẫn đọc được; `detail` mô tả thay đổi (trường đã sửa, "Hiển thị → Ẩn", số phiên khi ẩn...). Ẩn câu đã có phiên ghi `HIDE` (trước V8 ghi `DELETE`).
 - Cấu hình chấm điểm đọc từ hằng số bộ chấm (`ScoringConfigService`): ngưỡng WPM và từ đệm là bảng dữ liệu `DeliveryCalculator.WPM_BANDS` / `FILLER_BANDS`, đổi ở một chỗ thì trang tự đổi.
 - Đổi mật khẩu: sai mật khẩu hiện tại cộng `failed_login_count` như đăng nhập sai, đủ 5 lần khoá tạm 15 phút (429 `ACCOUNT_LOCKED`).
+- Ngân hàng câu hỏi nâng cao: chọn nhiều câu trên trang (bỏ chọn khi đổi trang hoặc bộ lọc) rồi Ẩn / Hiện lại / Xoá qua `POST /admin/questions/bulk` (mỗi câu một transaction, tối đa 200); "Xuất CSV" theo bộ lọc qua `GET /admin/questions/export` (cùng định dạng file nhập, dấu nháy chống công thức được bộ nhập bỏ đi khi đọc lại, nên xuất rồi nhập lại khớp nguyên văn); trong form Sửa có "Xem trước như ứng viên", "Nhân bản thành câu mới" (mở form Thêm điền sẵn, câu trùng vẫn bị chặn) và "Xem lịch sử thay đổi" (`GET /admin/audit-logs?entityId=`).
 - Nhập CSV: backend tự đọc CSV (`util/CsvParser`, RFC 4180, không thêm thư viện), bắt buộc UTF-8 (báo lỗi rõ khi Excel lưu ANSI), tối đa 1 MB / 500 câu; dòng lỗi bị bỏ qua, dòng hợp lệ lưu trong một transaction, mỗi câu một dòng nhật ký CREATE (detail có "Nhập từ CSV"). Kiểm trùng với CSDL bằng một truy vấn theo `md5(content)` như chỉ mục `uq_questions_position_content`. Câu Kỹ thuật thiếu đáp án tham chiếu là lỗi khi nhập (khác form sửa, nơi backend cho trống).
 - Vai trò: phần "Vai trò" trong ngăn Chi tiết người dùng (`RolesEditor` trong `AdminUserDetail.jsx`) dùng `GET /admin/roles` và `PUT /admin/users/{id}/roles`; cấp/thu hồi Quản trị viên phải xác nhận; ô Quản trị viên của chính mình bị khoá (backend chặn 409 CANNOT_REVOKE_OWN_ADMIN, LAST_ADMIN).
 - Ngăn phải của `components/Modal` (`placement="right"`) cao tối thiểu bằng màn hình và dài theo nội dung, backdrop cuộn (trước đây `align-items: stretch` làm nội dung dài tràn ra ngoài nền).
@@ -29,7 +30,7 @@ Vỏ chung `layouts/AdminLayout.jsx`: header QUẢN TRỊ, 4 mục Tổng quan �
 - Tìm kiếm dùng `ILIKE`: không phân biệt hoa thường với chữ ASCII, nhưng chữ tiếng Việt có dấu phải đúng hoa/thường (CSDL locale C).
 
 ## Test hiện có
-- Backend: `AdminIndustryFilterIntegrationTest` (lọc ngành ở Tổng quan và câu cần chú ý), `AdminQuestionImportIntegrationTest` (nhập CSV, câu cần chú ý, roleCodes), `CsvParserTest`, `AdminFigmaApiIntegrationTest` (lọc/đếm câu hỏi, ẩn qua PUT, nhật ký, cấu hình chấm, breakdown, tài khoản), `AdminQuestionServiceTest`, `QuestionApiIntegrationTest`, `AdminAnalyticsIntegrationTest`.
+- Backend: `AdminQuestionBankIntegrationTest` (hàng loạt, xuất rồi nhập lại, lịch sử theo câu), `AdminIndustryFilterIntegrationTest` (lọc ngành ở Tổng quan và câu cần chú ý), `AdminQuestionImportIntegrationTest` (nhập CSV, câu cần chú ý, roleCodes), `CsvParserTest`, `AdminFigmaApiIntegrationTest` (lọc/đếm câu hỏi, ẩn qua PUT, nhật ký, cấu hình chấm, breakdown, tài khoản), `AdminQuestionServiceTest`, `QuestionApiIntegrationTest`, `AdminAnalyticsIntegrationTest`.
 - Frontend: không có test tự động; kiểm tay trên trình duyệt ở 1366px và 390px (iframe) ngày 2026-12-16.
 
 Cập nhật lần cuối: 2026-12-16

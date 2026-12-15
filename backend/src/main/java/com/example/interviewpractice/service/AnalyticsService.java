@@ -27,6 +27,7 @@ import com.example.interviewpractice.dto.ErrorResponse;
 import com.example.interviewpractice.dto.UserActivity;
 import com.example.interviewpractice.exception.ApiException;
 import com.example.interviewpractice.repository.PracticeSessionRepository;
+import com.example.interviewpractice.util.CsvCells;
 
 /**
  * Thống kê hoạt động và chi phí AI cho admin (UC9, #163). Khoảng [from, to] là ngày lịch (tính cả hai đầu) theo múi
@@ -245,12 +246,8 @@ public class AnalyticsService {
         return timestamp == null ? null : ((Timestamp) timestamp).toInstant();
     }
 
-    /** Escape theo RFC 4180; ô bắt đầu bằng = + - @ bị Excel coi là công thức nên thêm dấu nháy đơn phía trước. */
+    /** Ô CSV an toàn (escape RFC 4180, chống formula injection); giữ tên cũ cho test hiện có. */
     static String cell(String value) {
-        String text = value == null ? "" : value;
-        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
-            text = "'" + text;
-        }
-        return "\"" + text.replace("\"", "\"\"") + "\"";
+        return CsvCells.cell(value);
     }
 }

@@ -88,6 +88,15 @@
   white-space: nowrap;
 }
 
+/* Nút thứ hai luôn chiếm chỗ bằng "Hiển thị lại" (~5em) để cột thao tác không đổi rộng, bảng không xô lệch
+   khi trang có hoặc không có câu đã ẩn. min-width trên ô bảng bị Chrome bỏ qua nên đặt lên nút. */
+@media (min-width: 601px) {
+  .actions .link + .link {
+    min-width: 5.25em;
+    text-align: left;
+  }
+}
+
 .actions .link + .link {
   margin-left: 16px;
 }
@@ -164,8 +173,13 @@
   cursor: pointer;
 }
 
-.link:hover {
+.link:hover:not(:disabled) {
   text-decoration: underline;
+}
+
+.link:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
 }
 
 .linkDanger {

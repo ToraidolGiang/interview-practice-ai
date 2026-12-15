@@ -3,7 +3,7 @@ Quy ước chung: Python = `C:\Users\Admin\anaconda3\python`. Mọi WP đọc tr
 Danh sách bài: B0, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, **B12 Review và đánh giá code** (mới; thứ tự hiển thị trong menu: sau B9, trước B10).
 
 ## Wave 1 — lõi + giao diện (không chung file, song song)
-- [ ] T1: Lõi dựng + thư viện tài liệu + tài sản + đổi docx→PDF. Cú pháp chỉ 5: `src`, `doc`, `pdf`, `img`, `doccode`; lint tối thiểu (3 luật, design mục 5); ghi dist nguyên tử; `--only/--check`; lỗi dạng bảng.
+- [x] T1: Lõi dựng + thư viện tài liệu + tài sản + đổi docx→PDF. Cú pháp chỉ 5: `src`, `doc`, `pdf`, `img`, `doccode`; lint tối thiểu (3 luật, design mục 5); ghi dist nguyên tử; `--only/--check`; lỗi dạng bảng.
   - Files: `scripts/hoc/build.py`, `scripts/hoc/library.py`, `scripts/hoc/docx2pdf.py`, `scripts/hoc/selftest.py` (1 tập lệnh tự thử, không unittest nặng), `docs/bao-ve/cong-hoc/config.yml` (hoặc .json), `.gitignore` (thêm `docs/bao-ve/cong-hoc/dist/`), `docs/bao-ve/cong-hoc/tai-lieu-pdf/**` (PDF đổi từ 9 docx)
   - Đọc trước: design.md (Cú pháp trích dẫn, Hợp đồng dữ liệu, Kiểm tự động), `docs/bao-ve/doc-hieu-code.md:1-60`, `docs/knowledge/README.md`, `ls docs/diagrams/export`
   - Phụ thuộc: —
@@ -13,7 +13,7 @@ Danh sách bài: B0, B1, B2, B3, B4, B5, B6, B7, B8, B9, B10, B11, **B12 Review 
   - Docx→PDF (A5): máy có `C:\Program Files\LibreOffice` (đã thấy thư mục; kiểm `program\soffice.exe`) và `pandoc` (anaconda `Library\bin`); `which soffice` không có trong PATH nên gọi bằng đường dẫn đầy đủ. Chạy `soffice --headless --convert-to pdf` cho 9 docx (SRS, Use case, BRS, đề xuất dự án, kiến trúc, thiết kế, user story, khảo sát, sổ tay) MỘT LẦN, đưa vào thư viện để xem ngay trong trang. File nào lỗi/hỏng bố cục: liệt kê + tải docx, ghi rõ là giới hạn.
   - Test phạm vi: `python scripts/hoc/selftest.py` (sửa 1 ký tự nguồn fixture → FAIL, dist cũ còn nguyên; `src` sai dòng → FAIL; `pdf q` sai trang → FAIL; chuỗi `AKIA…` → FAIL; link tương đối chết → FAIL)
   - DoD: JSON đúng hợp đồng; exit≠0 khi lỗi; cùng nguồn → cùng đầu ra; chốt JSON/YAML sau `import yaml` (D11); tổng assets in MB
-- [ ] T2: Template giao diện (HTML/CSS/JS inline, đọc JSON nhúng): 3 cột, ngăn kéo 390px, panel trích dẫn, tìm kiếm, tiến độ localStorage, lightbox, CSS in (G6), trạng thái rỗng/lỗi. Phần "Tự kiểm" là md thường, đáp án dùng `<details>` (bỏ quiz che/hiện riêng).
+- [x] T2: Template giao diện (HTML/CSS/JS inline, đọc JSON nhúng): 3 cột, ngăn kéo 390px, panel trích dẫn, tìm kiếm, tiến độ localStorage, lightbox, CSS in (G6), trạng thái rỗng/lỗi. Phần "Tự kiểm" là md thường, đáp án dùng `<details>` (bỏ quiz che/hiện riêng).
   - Files: `scripts/hoc/template/index.html.tpl`, `scripts/hoc/template/style.css`, `scripts/hoc/template/app.js`, `scripts/hoc/fixtures/sample.json`
   - Đọc trước: design.md (Bố cục giao diện, Hợp đồng dữ liệu), requirements.md:67-69,76
   - Phụ thuộc: —

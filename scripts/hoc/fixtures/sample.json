@@ -1,0 +1,167 @@
+{
+ "commit": "abc1234def56",
+ "built_from": "fixture",
+ "config": {
+  "ten": "Cổng học tập bảo vệ InterviewAI (mẫu)",
+  "nhom": "Nhóm mẫu",
+  "ngay_bao_ve": "2026-12-25",
+  "thu_tu": [
+   "B0",
+   "B4"
+  ]
+ },
+ "lessons": [
+  {
+   "ma": "B0",
+   "title": "Bắt đầu từ đâu",
+   "order": 1,
+   "html": "<h2 id=\"mo-dau\">Mở đầu</h2><p>Bài rút gọn để thử menu.</p>",
+   "toc": [
+    {
+     "id": "mo-dau",
+     "text": "Mở đầu"
+    }
+   ]
+  },
+  {
+   "ma": "B4",
+   "title": "Hạ bậc trích dẫn",
+   "order": 2,
+   "html": "<h2 id=\"cau-hoi\">Câu thầy hỏi</h2>\n<p>“AI chấm 4/5 dựa vào đâu?” Câu trả lời nằm ở một hàm nhỏ kiểm tra câu trích <a class=\"cite\" href=\"#\" data-cite=\"c1\">QuoteValidator.java:40-42</a>.</p>\n<h2 id=\"vi-du\">Ví dụ thật</h2>\n<p>Ứng viên nói “em dùng Redis để cache”. AI trích đúng câu đó; hệ thống tìm trong biên bản và thấy khớp nên giữ nguyên điểm. (minh hoạ)</p>\n<table><thead><tr><th>Bước</th><th>Việc làm</th><th>Kết quả minh hoạ</th><th>Ghi chú dài để thử bảng rộng hơn khung điện thoại</th></tr></thead><tbody><tr><td>1</td><td>AI trích câu</td><td>4/5</td><td>Giữ nguyên điểm khi câu trích khớp biên bản từng chữ</td></tr><tr><td>2</td><td>Trích sai</td><td>3/5</td><td>Hạ một bậc khi câu trích không có trong văn bản</td></tr></tbody></table>\n<h2 id=\"hạ-bậc\">Mở nguồn</h2>\n<div class=\"doccode\" data-cite=\"dc1\"></div>\n<p>Tài liệu: <a href=\"#\" data-doc=\"docs/domain-glossary.md\" data-anchor=\"qwk\">từ điển thuật ngữ</a>; PDF: <a class=\"cite\" href=\"#\" data-cite=\"c2\">SRS.pdf trang 7</a>; PDF lỗi: <a class=\"cite\" href=\"#\" data-cite=\"c3\">Hong.pdf trang 2</a>.</p>\n<figure><img src=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAAH0CAIAAADqkXSEAAAJZklEQVR4nO3WMQ0AMAzAsPIntn+AqsHIMUsGkDNz7gIAQGLyAgAAvmVGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyD4+XgHi6BRryAAAAAElFTkSuQmCC\" alt=\"Sơ đồ mẫu\" data-path=\"docs/anh/so-do.png\"><figcaption>Hình 1. Sơ đồ mẫu (minh hoạ)</figcaption></figure>\n<figure><img src=\"assets/anh-hong.png\" alt=\"Ảnh hỏng\" data-path=\"docs/anh/anh-hong.png\"><figcaption>Hình 2. Ảnh không tải được</figcaption></figure>\n<pre><code>mvn -q test -Dtest=QuoteValidatorTest   # một dòng lệnh dài để thử cuộn ngang trong khung code riêng, không làm cuộn cả trang</code></pre>\n<h2 id=\"tu-kiem\">Tự kiểm</h2>\n<p>1. Vì sao câu trích trống bị loại ngay?</p>\n<details><summary>Đáp án</summary><p>Vì không có gì để đối chiếu với biên bản.</p></details>\n<p>2. Cho điểm 4, trích sai bị hạ 1 bậc: điểm mới?</p>\n<details><summary>Đáp án</summary><p>3 (minh hoạ).</p></details>",
+   "toc": [
+    {
+     "id": "cau-hoi",
+     "text": "Câu thầy hỏi"
+    },
+    {
+     "id": "vi-du",
+     "text": "Ví dụ"
+    },
+    {
+     "id": "tu-kiem",
+     "text": "Tự kiểm"
+    }
+   ]
+  },
+  {
+   "ma": "B5",
+   "title": "QWK và độ khớp điểm",
+   "order": 3,
+   "html": "",
+   "toc": []
+  }
+ ],
+ "citations": {
+  "c1": {
+   "kind": "src",
+   "path": "backend/src/main/java/demo/QuoteValidator.java",
+   "l1": 40,
+   "l2": 42,
+   "text": "    if (quote == null || quote.isBlank()) {\n        return false;\n    }",
+   "hl": "isBlank",
+   "href_rel": "../../../../backend/src/main/java/demo/QuoteValidator.java",
+   "href_gh": "https://github.com/example/repo/blob/abc1234/backend/src/main/java/demo/QuoteValidator.java#L40-L42"
+  },
+  "c2": {
+   "kind": "pdf",
+   "path": "docs/SRS.pdf",
+   "page": 7,
+   "l1": 7,
+   "l2": 7,
+   "q": "điểm trung bình theo rubric",
+   "href_rel": "assets/SRS.pdf#page=7",
+   "page_img": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAaQAAAIwCAIAAABGMYiqAAAHO0lEQVR4nO3UMQ0AIADAMPz7hRdcQMKaVMCujbk2wPfG8wKAC8wOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDB7IAEswMSzA5IMDsgweyABLMDEswOSDA7IMHsgASzAxLMDkgwOyDhAEQj6Fx7Sw3cAAAAAElFTkSuQmCC"
+  },
+  "c3": {
+   "kind": "pdf",
+   "path": "docs/Hong.pdf",
+   "page": 2,
+   "l1": 2,
+   "l2": 2,
+   "q": "không có",
+   "href_rel": "assets/Hong.pdf#page=2",
+   "page_img": "assets/khong-ton-tai.png"
+  },
+  "dc1": {
+   "kind": "doccode",
+   "path": "backend/src/main/java/demo/QuoteValidator.java",
+   "l1": 40,
+   "l2": 47,
+   "text": "public boolean validate(String quote, String transcript) {\n    if (quote == null || quote.isBlank()) {\n        return false;\n    }\n    String q = normalize(quote);\n    String t = normalize(transcript);\n    return t.contains(q);\n}",
+   "href_rel": "../../../../backend/src/main/java/demo/QuoteValidator.java#L40-L47",
+   "href_gh": "https://github.com/example/repo/blob/abc1234/backend/src/main/java/demo/QuoteValidator.java#L40-L47",
+   "groups": [
+    {
+     "l1": 40,
+     "l2": 43,
+     "what": "Nếu câu trích bị bỏ trống thì trả lời ngay là không hợp lệ.",
+     "why": "Một câu trích trống không chứng minh được điều gì, nên không cần mất công đi tìm trong biên bản.",
+     "example": "Vào: câu trích rỗng \"\" → Ra: không hợp lệ (false). (minh hoạ)"
+    },
+    {
+     "l1": 44,
+     "l2": 47,
+     "what": "Làm sạch cả câu trích lẫn biên bản (bỏ dấu, hạ chữ thường) rồi xem biên bản có chứa nguyên câu trích không.",
+     "why": "Người nói và AI có thể viết hoa, thêm dấu cách khác nhau; làm sạch để không bắt lỗi oan.",
+     "example": "Vào: câu trích \"Em dùng Redis\", biên bản \"... em dùng redis để cache ...\" → Ra: hợp lệ (true). (minh hoạ)"
+    }
+   ]
+  }
+ },
+ "library": {
+  "md": [
+   {
+    "path": "docs/domain-glossary.md",
+    "title": "Từ điển thuật ngữ",
+    "html": "<h2 id=\"qwk\">QWK</h2><p>Thước đo độ khớp giữa hai người chấm.</p>",
+    "headings": [
+     {
+      "id": "qwk",
+      "text": "QWK"
+     }
+    ]
+   }
+  ],
+  "pdf": [
+   {
+    "path": "docs/SRS.pdf",
+    "title": "SRS",
+    "href": "assets/SRS.pdf"
+   }
+  ],
+  "img": [
+   {
+    "path": "docs/anh/so-do.png",
+    "title": "Sơ đồ mẫu",
+    "href": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAAH0CAIAAADqkXSEAAAJZklEQVR4nO3WMQ0AMAzAsPIntn+AqsHIMUsGkDNz7gIAQGLyAgAAvmVGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyZhQAgIwZBQAgY0YBAMiYUQAAMmYUAICMGQUAIGNGAQDImFEAADJmFACAjBkFACBjRgEAyJhRAAAyD4+XgHi6BRryAAAAAElFTkSuQmCC"
+   }
+  ],
+  "docx": [
+   {
+    "path": "docs/BRS.docx",
+    "title": "BRS",
+    "href": "assets/BRS.docx"
+   }
+  ]
+ },
+ "search": [
+  {
+   "lesson": "B4",
+   "anchor": "vi-du",
+   "text_norm": "vi du: ung vien noi “em dung redis de cache”, ai trich cau do, he thong doi chieu voi bien ban.",
+   "snippet": "Ví dụ: ứng viên nói “em dùng Redis để cache”, AI trích câu đó, hệ thống đối chiếu với biên bản."
+  },
+  {
+   "lesson": "B4",
+   "anchor": "hạ-bậc",
+   "text_norm": "ha bac trich dan: cau trich khong co trong bien ban thi diem bi giam.",
+   "snippet": "Hạ bậc trích dẫn: câu trích không có trong biên bản thì điểm bị giảm."
+  },
+  {
+   "lesson": "B5",
+   "anchor": "qwk",
+   "text_norm": "qwk la thuoc do do khop giua diem nguoi cham va diem ai.",
+   "snippet": "QWK là thước đo độ khớp giữa điểm người chấm và điểm AI."
+  }
+ ]
+}

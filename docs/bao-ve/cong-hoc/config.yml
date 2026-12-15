@@ -1,0 +1,47 @@
+# Cấu hình cổng học tập bảo vệ. Sửa bằng Notepad, rồi chạy lại:
+#   C:\Users\Admin\anaconda3\python scripts/hoc/build.py
+# Đường dẫn tính từ gốc repo, dấu "/".
+
+ten: "Cổng học tập bảo vệ InterviewAI"
+nhom: ""            # chưa có giá trị được xác nhận: để trống
+ngay_bao_ve: ""     # chưa có giá trị được xác nhận: để trống (YYYY-MM-DD)
+
+# Thứ tự bài trong menu (mã bài = trường `ma` ở đầu file md).
+# Bài không có trong danh sách được xếp sau, theo `thu_tu` ở đầu file.
+thu_tu: [B0, B1, B2, B3, B4, B5, B6, B7, B8, B9, B12, B10, B11]
+
+# Nơi chứa file md của bài.
+thu_muc_bai: docs/bao-ve/cong-hoc/content
+
+# Chuỗi cấm xuất hiện trong đầu ra (tài khoản demo, mật khẩu demo...). Chưa có giá trị: để trống.
+chan_bi_mat: []
+
+thu_vien:
+  # md hiển thị trong trang và là allowlist cho cú pháp [[doc ...]].
+  md_bao_gom: ["docs/**/*.md"]
+  md_loai_tru: ["docs/anh-chup/**", "docs/reports/**", "docs/bao-ve/cong-hoc/**", "docs/hoc-bu/**"]
+  # PDF liệt kê trong thư viện (cũng là nơi cú pháp [[pdf ...]] đọc).
+  pdf_bao_gom: ["docs/**/*.pdf"]
+  pdf_loai_tru: []
+  # Sơ đồ PNG; nhóm theo tiền tố tên file trước dấu "-".
+  anh_bao_gom: ["docs/diagrams/export/*.png"]
+  ten_nhom_anh:
+    activity: "Activity (luồng nghiệp vụ)"
+    architecture: "Kiến trúc"
+    class: "Class (lớp)"
+    erd: "ERD (dữ liệu)"
+    sequence: "Sequence (trình tự)"
+    usecase: "Use case"
+  # docx: chỉ tải về; PDF chuyển từ docx nằm ở docs/bao-ve/cong-hoc/tai-lieu-pdf (scripts/hoc/docx2pdf.py).
+  docx:
+    - {path: docs/business/SRS_Luyen_Phong_Van_AI_v1.0.docx, title: "SRS (đặc tả yêu cầu phần mềm) v1.0"}
+    - {path: docs/business/Dac_Ta_Use_Case.docx, title: "Đặc tả use case"}
+    - {path: docs/business/BRS_SRS_Draft_v0.1_Luyen_Phong_Van_AI.docx, title: "BRS/SRS bản nháp v0.1"}
+    - {path: docs/business/Project_Proposal_Luyen_Phong_Van_AI.docx, title: "Đề xuất dự án"}
+    - {path: docs/architecture/Kien_Truc_He_Thong.docx, title: "Kiến trúc hệ thống"}
+    - {path: docs/reports/Bao_Cao_Thiet_Ke_He_Thong.docx, title: "Báo cáo thiết kế hệ thống"}
+    - {path: docs/business/User_Story.docx, title: "User story"}
+    - {path: "docs/business/2. Báo cáo khảo sat hệ thống.docx", title: "Báo cáo khảo sát hệ thống"}
+    - {path: docs/So_Tay_On_Bao_Ve_Thiet_Ke.docx, title: "Sổ tay ôn bảo vệ thiết kế"}
+  # Tiêu đề hiển thị cho md/PDF (không khai thì lấy từ nội dung / tên file).
+  tieu_de: {}

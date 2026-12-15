@@ -46,3 +46,7 @@ __pycache__/
 
 # Audio lưu cục bộ khi AUDIO_STORAGE=local
 backend/data/audio/
+
+# Bản dựng (sinh ra, không commit)
+docs/bao-ve/cong-hoc/dist/
+docs/bao-ve/cong-hoc/dist.tmp/

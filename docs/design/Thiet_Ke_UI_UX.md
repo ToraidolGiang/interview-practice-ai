@@ -70,13 +70,13 @@ Khách
 └── Nâng cấp Pro, Thanh toán thành công ......... /upgrade, /upgrade/success
 
 Quản trị
-├── Tổng quan hoạt động ......................... (mã chỉ có /admin/analytics, bản rút gọn)
-│   └── Chi tiết người dùng (ngăn kéo) .......... chưa có
+├── Tổng quan hoạt động ......................... /admin
+│   └── Chi tiết người dùng (ngăn kéo) .......... /admin (ngăn phải)
 ├── Quản lý câu hỏi ............................. /admin/questions
-├── Nhật ký thao tác ............................ chưa có
-├── Cấu hình chấm điểm (chỉ xem) ................ chưa có
-├── Tài khoản quản trị .......................... chưa có
-└── 403 Không có quyền .......................... chưa có trang riêng
+├── Nhật ký thao tác ............................ /admin/audit-logs
+├── Cấu hình chấm điểm (chỉ xem) ................ /admin/scoring-config
+├── Tài khoản quản trị .......................... /admin/account
+└── 403 Không có quyền .......................... mọi /admin/* khi không phải ADMIN
 ```
 
 Trong mã nhưng **không có frame Figma**: sảnh `/practice` (chưa có phiên) và trang 404.
@@ -411,9 +411,9 @@ Cần rà: tương phản của chữ phụ, vì giá trị trong Figma khác m�
 | Mức | Màn |
 |---|---|
 | Có route và trang | Landing, nhóm xác thực, Tổng quan, Ngân hàng, Phòng luyện tập, Kết quả, Lịch sử, Hồ sơ, Cài đặt, Nâng cấp (mức khớp từng màn **chưa đo**) |
-| Có nhưng khác nhiều | Admin Tổng quan (mã chỉ có Thống kê); menu và thanh nav admin; Quản lý câu hỏi thiếu bộ lọc ngành/vị trí/độ khó/loại, số tổng, cột lượt luyện, Ẩn/Hiện lại |
-| Chưa có | Chi tiết người dùng, khoá tài khoản, hộp thoại xuất báo cáo, Nhật ký, Cấu hình, Tài khoản quản trị, xác nhận đăng xuất, 403 |
-| Giới hạn đã biết | Thanh toán chưa có cổng; xuất Excel chưa hỗ trợ (backend chỉ CSV); không thấy API đổi mật khẩu khi đã đăng nhập và API khoá tài khoản trong `openapi.yaml` |
+| Đã làm theo Figma (16/12/2026) | Toàn bộ khu admin: Tổng quan (số liệu, biểu đồ theo ngày, lượt gọi AI, điểm theo tiêu chí, phiên lỗi, Hoạt động người dùng, Chi tiết người dùng, khoá/mở khoá), Quản lý câu hỏi (chip đếm, 6 bộ lọc, Lượt luyện, Ẩn / Xoá vĩnh viễn / Hiện lại, form có Trạng thái, toast "Đã lưu"), Nhật ký thao tác, Cấu hình chấm điểm, Tài khoản quản trị, xác nhận đăng xuất, 403 |
+| Khác Figma có chủ đích | Xuất báo cáo là nút "Xuất CSV" theo khoảng đang chọn, không có hộp thoại chọn nội dung và Excel (M8); "Phiên chấm lỗi" dùng mã thật của backend (M2); ngưỡng WPM ở Cấu hình chấm điểm lấy từ mã (140-230 cho 5 điểm), không phải 100-170 như frame; menu hành động "Nhân bản", "Xem lịch sử can thiệp" và trạng thái "Chờ duyệt" (F1) không làm |
+| Giới hạn đã biết | Thanh toán chưa có cổng; Figma chưa có frame di động cho admin, bố cục 390px lấy theo mã |
 
 ---
 
@@ -452,13 +452,13 @@ Cần rà: tương phản của chữ phụ, vì giá trị trong Figma khác m�
 | # | Figma | Mã hoặc tài liệu | Cần chốt |
 |---|---|---|---|
 | M1 | Màu `body`, `muted`, `danger`, `border` | Giá trị khác trong `index.css` (mục 4.1) | Bên nào là chuẩn |
-| M2 | Mã lỗi `LLM_TIMEOUT` | Backend dùng `LLM_ERROR`, `INVALID_RESULT`, `PROCESSING_TIMEOUT`, `INTERNAL_ERROR` | Sửa Figma theo backend |
+| M2 | Mã lỗi `LLM_TIMEOUT` | Backend dùng `LLM_ERROR`, `INVALID_RESULT`, `PROCESSING_TIMEOUT`, `INTERNAL_ERROR` | Mã đã dùng mã backend; còn sửa frame Figma |
 | M3 | Không có frame hết lượt hoặc quá số phiên đang chấm | Backend trả `DAILY_LIMIT_EXCEEDED`, `TOO_MANY_PROCESSING` | Thêm frame |
 | M4 | Gói miễn phí 3 lượt mỗi tháng | Backend giới hạn 20 lượt mỗi ngày | Chốt quy tắc |
-| M5 | Khoá, mở khoá bởi admin | SRS chỉ có khoá tạm 15 phút; use case có nhắc khoá bởi admin; chưa có API | Chốt phạm vi |
-| M6 | Nhật ký có cột "Chi tiết" và hành động tài khoản | Bảng `audit_logs` không có cột chi tiết | Đổi thiết kế hoặc schema |
-| M7 | Cấu hình chỉ xem | UC8 nói admin cấu hình tiêu chí | Sửa đặc tả |
-| M8 | Xuất báo cáo chọn nội dung, có Excel | API chỉ có `format`, `from`, `to`; chỉ CSV | Rút gọn thiết kế hoặc mở rộng API |
+| M5 | Khoá, mở khoá bởi admin | Đã có API `PATCH /admin/users/{id}/status` và giao diện | Xong |
+| M6 | Nhật ký có cột "Chi tiết" và hành động tài khoản | Đã có `audit_logs.detail` (V7) và `entity_label` (V8), API `GET /admin/audit-logs` | Xong |
+| M7 | Cấu hình chỉ xem | Đã chốt chỉ xem (16/12/2026); UC8 cần sửa câu "admin cấu hình tiêu chí" | Sửa đặc tả |
+| M8 | Xuất báo cáo chọn nội dung, có Excel | Đã chốt chỉ CSV theo khoảng ngày (16/12/2026) | Sửa frame Figma |
 | M9 | Bản ghi âm tự xoá sau 6 tháng | Chưa xác minh có cơ chế xoá | Kiểm tra trước khi công bố |
 | M10 | Landing ghi "Bảo mật ISO/IEC 27001" | Dự án đồ án; không thấy căn cứ chứng nhận | Gỡ nếu không có chứng nhận |
 | M11 | Màn "Rubric" ghi `rubric-v1.0` | Tài liệu rubric đã là v1.1, prompt chấm còn v1.0 | Cập nhật khi đổi prompt |
@@ -469,6 +469,6 @@ Cần rà: tương phản của chữ phụ, vì giá trị trong Figma khác m�
 ## 12. Câu hỏi cần tác giả trả lời
 
 1. Hệ thống tham khảo nào đã dùng khi thiết kế (báo cáo khảo sát ở `docs/business/2. Báo cáo khảo sat hệ thống.docx`)?
-2. Các màn admin chưa có trong mã thuộc phạm vi đồ án hay là thiết kế mở rộng?
+2. ~~Các màn admin chưa có trong mã thuộc phạm vi đồ án hay là thiết kế mở rộng?~~ Đã trả lời 16/12/2026: làm theo Figma, đã hiện thực (mục 9).
 3. Mức hỗ trợ di động mục tiêu?
 4. Tiếng Anh và giao diện tối có nằm trong lộ trình?

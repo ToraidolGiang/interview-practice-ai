@@ -66,7 +66,7 @@ class AdminUserServiceTest {
 
         assertEquals(User.Status.LOCKED, result.status());
         verify(users).saveAndFlush(target);
-        verify(audit).record(admin.id(), "LOCK", "USER", target.getId());
+        verify(audit).record(admin.id(), "LOCK", "USER", target.getId(), target.getEmail(), "Hoạt động → Đã khoá");
     }
 
     @Test
@@ -80,7 +80,7 @@ class AdminUserServiceTest {
         assertEquals(User.Status.ACTIVE, target.getStatus());
         assertNull(target.getLockedUntil());
         assertEquals(0, target.getFailedLoginCount());
-        verify(audit).record(admin.id(), "UNLOCK", "USER", target.getId());
+        verify(audit).record(admin.id(), "UNLOCK", "USER", target.getId(), target.getEmail(), "Đã khoá → Hoạt động");
     }
 
     @Test
@@ -90,7 +90,7 @@ class AdminUserServiceTest {
         UserDto result = service.changeStatus(target.getId(), User.Status.LOCKED, admin);
 
         assertEquals(User.Status.LOCKED, result.status());
-        verify(audit, never()).record(any(), anyString(), anyString(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -103,7 +103,7 @@ class AdminUserServiceTest {
         assertEquals("CANNOT_LOCK_SELF", e.getCode());
         assertEquals(HttpStatus.CONFLICT, e.getStatus());
         verify(users, never()).saveAndFlush(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -115,7 +115,7 @@ class AdminUserServiceTest {
 
         assertEquals("CANNOT_LOCK_ADMIN", e.getCode());
         verify(users, never()).saveAndFlush(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -125,7 +125,7 @@ class AdminUserServiceTest {
 
         service.changeStatus(other.getId(), User.Status.ACTIVE, admin);
 
-        verify(audit).record(admin.id(), "UNLOCK", "USER", other.getId());
+        verify(audit).record(admin.id(), "UNLOCK", "USER", other.getId(), other.getEmail(), "Đã khoá → Hoạt động");
     }
 
     @Test
@@ -136,7 +136,7 @@ class AdminUserServiceTest {
         ApiException e = thrown(() -> service.changeStatus(id, User.Status.LOCKED, admin));
 
         assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
-        verify(audit, never()).record(any(), anyString(), anyString(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -145,7 +145,7 @@ class AdminUserServiceTest {
 
         assertEquals(HttpStatus.NOT_FOUND, e.getStatus());
         verify(users, never()).findByIdForUpdate(any());
-        verify(audit, never()).record(any(), anyString(), anyString(), any());
+        verify(audit, never()).record(any(), any(), any(), any(), any(), any());
     }
 
     @Test

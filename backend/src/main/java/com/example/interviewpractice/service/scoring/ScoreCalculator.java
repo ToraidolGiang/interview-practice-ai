@@ -22,7 +22,7 @@ import com.example.interviewpractice.entity.ScoreCriterion.Code;
 @Component
 public class ScoreCalculator {
 
-    static final BigDecimal OFF_TOPIC_CAP = BigDecimal.valueOf(30);
+    public static final BigDecimal OFF_TOPIC_CAP = BigDecimal.valueOf(30);
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal FOUR = BigDecimal.valueOf(4);
     private static final MathContext PRECISION = new MathContext(20, RoundingMode.HALF_UP);

@@ -69,6 +69,9 @@ public class User {
 
     private Instant lockedUntil;
 
+    /** Lần đăng nhập thành công gần nhất; null nếu chưa đăng nhập từ khi có cột (V8). */
+    private Instant lastLoginAt;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;

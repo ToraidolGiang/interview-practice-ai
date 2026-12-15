@@ -72,4 +72,7 @@ public class Question {
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
+
+    /** Lần sửa gần nhất (nội dung hoặc trạng thái); null nếu chưa sửa lần nào. */
+    private Instant updatedAt;
 }

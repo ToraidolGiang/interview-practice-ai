@@ -12,7 +12,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -22,6 +25,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -36,6 +42,7 @@ import com.example.interviewpractice.repository.PracticeSessionRepository;
 import com.example.interviewpractice.repository.QuestionRepository;
 import com.example.interviewpractice.repository.UserRepository;
 import com.example.interviewpractice.security.AuthUser;
+import com.example.interviewpractice.security.Permissions;
 
 class AdminQuestionServiceTest {
 
@@ -44,6 +51,8 @@ class AdminQuestionServiceTest {
     private final AuditLogRepository auditLogs = mock(AuditLogRepository.class);
     private final PracticeSessionRepository sessions = mock(PracticeSessionRepository.class);
     private final AuthUser admin = new AuthUser(UUID.randomUUID(), "admin@example.com", User.Role.ADMIN);
+    private static final Instant NOW = Instant.parse("2026-12-01T03:00:00Z");
+    private static final Clock CLOCK = Clock.fixed(NOW, ZoneOffset.UTC);
     private AdminQuestionService service;
     private User adminEntity;
 
@@ -51,7 +60,7 @@ class AdminQuestionServiceTest {
     void setUp() {
         // Giao dịch thật do Spring quản lý; ở đây chỉ cần TransactionTemplate chạy callback
         TransactionTemplate tx = new TransactionTemplate(mock(PlatformTransactionManager.class));
-        service = new AdminQuestionService(questions, users, new AuditService(auditLogs, users), sessions, tx);
+        service = new AdminQuestionService(questions, users, new AuditService(auditLogs, users), sessions, tx, CLOCK);
         adminEntity = new User();
         adminEntity.setId(admin.id());
         when(users.getReferenceById(admin.id())).thenReturn(adminEntity);
@@ -107,6 +116,11 @@ class AdminQuestionServiceTest {
         assertEquals(admin.id(), dto.createdBy());
         AuditLog audit = savedAudit();
         assertEquals("CREATE", audit.getAction());
+        assertEquals("Hãy kể về một dự án bạn tự hào", audit.getEntityLabel());
+        assertEquals("IT · Backend Developer · Hành vi · Trung bình", audit.getDetail());
+        assertEquals(Question.Status.ACTIVE, q.getStatus());
+        assertEquals(0, dto.practiceCount());
+        assertNull(q.getUpdatedAt());
         assertEquals("QUESTION", audit.getEntityType());
         assertEquals(q.getId(), audit.getEntityId());
         assertSame(adminEntity, audit.getAdmin());
@@ -178,7 +192,136 @@ class AdminQuestionServiceTest {
 
         assertEquals(creatorId, dto.createdBy());
         assertEquals("Chung", q.getPosition());
+        assertEquals(NOW, q.getUpdatedAt());
         assertEquals("UPDATE", savedAudit().getAction());
+    }
+
+    private static Question filled(UUID id) {
+        Question q = existing(id);
+        q.setContent("Hãy kể về một dự án bạn tự hào");
+        q.setIndustry("IT");
+        q.setPosition("Chung");
+        q.setLevel(Question.Level.MEDIUM);
+        q.setQuestionType(Question.Type.BEHAVIORAL);
+        return q;
+    }
+
+    private List<AuditLog> savedAudits(int expected) {
+        ArgumentCaptor<AuditLog> captor = ArgumentCaptor.forClass(AuditLog.class);
+        verify(auditLogs, times(expected)).save(captor.capture());
+        return captor.getAllValues();
+    }
+
+    @Test
+    void updateListsChangedFieldsInTheAuditDetail() {
+        UUID id = UUID.randomUUID();
+        Question q = filled(id);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+
+        service.update(id, new QuestionUpsertRequest("Hãy kể về một dự án bạn tự hào", "IT", "Chung",
+                Question.Level.HARD, Question.Type.BEHAVIORAL, "Nêu kết quả đo được", null), admin);
+
+        assertEquals("Cập nhật độ khó, gợi ý trả lời", savedAudit().getDetail());
+    }
+
+    @Test
+    void updateWithoutAnyChangeWritesNoAuditAndKeepsUpdatedAt() {
+        UUID id = UUID.randomUUID();
+        Question q = filled(id);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+
+        service.update(id, request("IT", "Chung"), admin);
+
+        assertNull(q.getUpdatedAt());
+        verify(auditLogs, never()).save(any(AuditLog.class));
+    }
+
+    @Test
+    void updateCanHideTheQuestionAndLogsTheStatusChangeSeparately() {
+        UUID id = UUID.randomUUID();
+        Question q = filled(id);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+        when(sessions.countByQuestionId(id)).thenReturn(7L);
+
+        AdminQuestionDto dto = service.update(id, new QuestionUpsertRequest("Nội dung mới", "IT", "Chung",
+                Question.Level.MEDIUM, Question.Type.BEHAVIORAL, null, null, Question.Status.HIDDEN), admin);
+
+        assertEquals(Question.Status.HIDDEN, dto.status());
+        assertEquals(7, dto.practiceCount());
+        List<AuditLog> audits = savedAudits(2);
+        assertEquals("UPDATE", audits.get(0).getAction());
+        assertEquals("Cập nhật nội dung", audits.get(0).getDetail());
+        assertEquals("HIDE", audits.get(1).getAction());
+        assertEquals("Hiển thị → Ẩn", audits.get(1).getDetail());
+    }
+
+    @Test
+    void updateCannotUnhideWithoutTheRestorePermission() {
+        UUID id = UUID.randomUUID();
+        Question q = filled(id);
+        q.setStatus(Question.Status.HIDDEN);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(admin, null,
+                List.of(new SimpleGrantedAuthority(Permissions.QUESTIONS_WRITE))));
+        try {
+            ApiException e = assertThrows(ApiException.class, () -> service.update(id, new QuestionUpsertRequest(
+                    q.getContent(), "IT", "Chung", Question.Level.MEDIUM, Question.Type.BEHAVIORAL, null, null,
+                    Question.Status.ACTIVE), admin));
+
+            assertEquals(HttpStatus.FORBIDDEN, e.getStatus());
+            assertEquals(Question.Status.HIDDEN, q.getStatus());
+            verify(auditLogs, never()).save(any(AuditLog.class));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void updateUnhidesWithTheRestorePermission() {
+        UUID id = UUID.randomUUID();
+        Question q = filled(id);
+        q.setStatus(Question.Status.HIDDEN);
+        when(questions.findById(id)).thenReturn(Optional.of(q));
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(admin, null,
+                List.of(new SimpleGrantedAuthority(Permissions.QUESTIONS_WRITE),
+                        new SimpleGrantedAuthority(Permissions.QUESTIONS_RESTORE))));
+        try {
+            service.update(id, new QuestionUpsertRequest(q.getContent(), "IT", "Chung", Question.Level.MEDIUM,
+                    Question.Type.BEHAVIORAL, null, null, Question.Status.ACTIVE), admin);
+
+            assertEquals(Question.Status.ACTIVE, q.getStatus());
+            AuditLog audit = savedAudit();
+            assertEquals("RESTORE", audit.getAction());
+            assertEquals("Ẩn → Hiển thị", audit.getDetail());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void createCanStartHidden() {
+        AdminQuestionDto dto = service.create(new QuestionUpsertRequest("Câu mới", "IT", "Chung",
+                Question.Level.EASY, Question.Type.INTRO, null, null, Question.Status.HIDDEN), admin);
+
+        assertEquals(Question.Status.HIDDEN, dto.status());
+        assertEquals("IT · Chung · Giới thiệu · Dễ · Ẩn ngay khi thêm", savedAudit().getDetail());
+    }
+
+    @Test
+    void searchAttachesPracticeCountsOfThePage() {
+        Question used = filled(UUID.randomUUID());
+        used.setCreatedAt(NOW);
+        Question unused = filled(UUID.randomUUID());
+        unused.setCreatedAt(NOW);
+        when(questions.findAll(any(org.springframework.data.jpa.domain.Specification.class),
+                any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(used, unused)));
+        when(sessions.countByQuestionIds(any())).thenReturn(List.<Object[]>of(new Object[] {used.getId(), 12L}));
+
+        var page = service.search(new AdminQuestionService.Filter(null, null, "IT", null, null, null), 0, 20);
+
+        assertEquals(12, page.content().get(0).practiceCount());
+        assertEquals(0, page.content().get(1).practiceCount());
     }
 
     @Test
@@ -207,29 +350,31 @@ class AdminQuestionServiceTest {
         UUID id = UUID.randomUUID();
         Question q = existing(id);
         when(questions.findById(id)).thenReturn(Optional.of(q));
-        when(sessions.existsByQuestionId(id)).thenReturn(true);
+        when(sessions.countByQuestionId(id)).thenReturn(3L);
 
         service.delete(id, admin);
 
         assertEquals(Question.Status.HIDDEN, q.getStatus());
+        assertEquals(NOW, q.getUpdatedAt());
         verify(questions, never()).delete(any(Question.class));
         AuditLog audit = savedAudit();
-        assertEquals("DELETE", audit.getAction());
+        assertEquals("HIDE", audit.getAction());
         assertEquals(id, audit.getEntityId());
+        assertEquals("Đã dùng trong 3 phiên nên chuyển sang Ẩn thay vì xoá", audit.getDetail());
     }
 
     @Test
-    void deletingAnAlreadyHiddenUsedQuestionDoesNotSaveAgain() {
+    void deletingAnAlreadyHiddenUsedQuestionChangesNothingAndWritesNoAudit() {
         UUID id = UUID.randomUUID();
         Question q = existing(id);
         q.setStatus(Question.Status.HIDDEN);
         when(questions.findById(id)).thenReturn(Optional.of(q));
-        when(sessions.existsByQuestionId(id)).thenReturn(true);
+        when(sessions.countByQuestionId(id)).thenReturn(3L);
 
         service.delete(id, admin);
 
         verify(questions, never()).saveAndFlush(any(Question.class));
-        assertEquals("DELETE", savedAudit().getAction());
+        verify(auditLogs, never()).save(any(AuditLog.class));
     }
 
     @Test
@@ -237,14 +382,18 @@ class AdminQuestionServiceTest {
         UUID id = UUID.randomUUID();
         Question q = existing(id);
         when(questions.findById(id)).thenReturn(Optional.of(q));
-        when(sessions.existsByQuestionId(id)).thenReturn(false);
+        when(sessions.countByQuestionId(id)).thenReturn(0L);
 
         service.delete(id, admin);
 
         verify(questions).delete(q);
         verify(questions).flush();
         assertEquals(Question.Status.ACTIVE, q.getStatus());
-        assertEquals("DELETE", savedAudit().getAction());
+        AuditLog audit = savedAudit();
+        assertEquals("DELETE", audit.getAction());
+        // Nhãn giữ lại nội dung để Nhật ký còn đọc được sau khi câu hỏi biến mất
+        assertEquals(q.getContent(), audit.getEntityLabel());
+        assertEquals("Chưa có lượt luyện nên xoá vĩnh viễn", audit.getDetail());
     }
 
     @Test
@@ -252,7 +401,7 @@ class AdminQuestionServiceTest {
         UUID id = UUID.randomUUID();
         Question q = existing(id);
         when(questions.findById(id)).thenReturn(Optional.of(q));
-        when(sessions.existsByQuestionId(id)).thenReturn(false);
+        when(sessions.countByQuestionId(id)).thenReturn(0L);
         org.mockito.Mockito.doThrow(violation("fk_practice_sessions_question_id")).when(questions).flush();
 
         service.delete(id, admin);
@@ -296,6 +445,7 @@ class AdminQuestionServiceTest {
 
         AdminQuestionDto dto = service.restore(id, admin);
 
+        assertEquals(NOW, q.getUpdatedAt());
         assertEquals(Question.Status.ACTIVE, q.getStatus());
         assertEquals(Question.Status.ACTIVE, dto.status());
         verify(questions).saveAndFlush(q);

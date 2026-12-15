@@ -1,0 +1,83 @@
+.region {
+  position: fixed;
+  top: 84px;
+  right: 24px;
+  z-index: 120;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 360px;
+  padding: 14px 14px 14px 16px;
+  border-radius: var(--radius);
+  background: var(--text-strong);
+  color: #fff;
+  box-shadow: var(--shadow-pop);
+  pointer-events: auto;
+  animation: slide-in 0.2s ease-out;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--green-bar);
+  color: #fff;
+}
+
+.title {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.text {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: rgb(255 255 255 / 72%);
+}
+
+.close {
+  flex-shrink: 0;
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 60%);
+  cursor: pointer;
+}
+
+.close:hover {
+  color: #fff;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .region {
+    left: 16px;
+    right: 16px;
+  }
+
+  .toast {
+    max-width: none;
+  }
+}

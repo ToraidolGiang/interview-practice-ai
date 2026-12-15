@@ -50,3 +50,16 @@ export function clearSession() {
 export function getAccessToken() {
   return isValid(current) ? current.accessToken : null
 }
+
+// Cập nhật thông tin người dùng (vd đổi họ tên) mà giữ nguyên token và nơi lưu (local/session)
+export function updateStoredUser(user) {
+  if (!current) return null
+  current = { ...current, user: { ...current.user, ...user } }
+  try {
+    const storage = localStorage.getItem(KEY) ? localStorage : sessionStorage
+    storage.setItem(KEY, JSON.stringify(current))
+  } catch {
+    // Storage bị chặn: chỉ cập nhật trong bộ nhớ
+  }
+  return current
+}

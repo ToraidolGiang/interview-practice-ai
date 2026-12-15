@@ -42,6 +42,10 @@ public class AuditLog {
 
     private UUID entityId;
 
+    /** Nhãn đối tượng lúc thao tác (nội dung câu hỏi, email người dùng), giữ lại khi đối tượng bị xoá hoặc đổi. */
+    @Column(length = 255)
+    private String entityLabel;
+
     @Column(length = 500)
     private String detail;
 

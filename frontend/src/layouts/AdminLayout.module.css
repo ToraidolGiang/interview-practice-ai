@@ -122,12 +122,32 @@
   position: absolute;
   right: 0;
   top: calc(100% + 8px);
-  width: 220px;
+  width: 240px;
   padding: 6px;
   background: #fff;
   border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: var(--shadow-pop);
+}
+
+.menuHeader {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px 10px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.menuName {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.menuEmail {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .menuItem {
@@ -209,11 +229,18 @@
     grid-row: 2;
     overflow-x: auto;
     gap: 4px;
+    /* Vuốt ngang được nhưng không vẽ thanh cuộn (Chrome Windows vẽ thanh cuộn thô dưới các mục) */
+    scrollbar-width: none;
   }
 
-  /* 3 mục phải vừa 390px mà không cuộn ngang (padding 12px làm "Thống kê" tràn 9px) */
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 4 mục không vừa 390px: thanh điều hướng cuộn ngang, chữ nhỏ hơn một chút */
   .navLink {
     padding: 6px 10px;
+    font-size: 14px;
   }
 
   .footerInner {

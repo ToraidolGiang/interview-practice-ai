@@ -83,9 +83,11 @@ public class AdminRoleService {
             }
             String detail = "before=" + sorted(before) + "; after=" + sorted(requested);
             requested.stream().filter(code -> !before.contains(code)).forEach(
-                    code -> auditService.record(admin.id(), "ASSIGN_ROLE", ENTITY_TYPE, userId, "role=" + code + "; " + detail));
+                    code -> auditService.record(admin.id(), "ASSIGN_ROLE", ENTITY_TYPE, userId, user.getEmail(),
+                            "role=" + code + "; " + detail));
             before.stream().filter(code -> !requested.contains(code)).forEach(
-                    code -> auditService.record(admin.id(), "REVOKE_ROLE", ENTITY_TYPE, userId, "role=" + code + "; " + detail));
+                    code -> auditService.record(admin.id(), "REVOKE_ROLE", ENTITY_TYPE, userId, user.getEmail(),
+                            "role=" + code + "; " + detail));
         }
         return new UserRolesDto(userId, user.getRole(), sorted(requested));
     }

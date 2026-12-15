@@ -1,24 +1,32 @@
 # Luồng: Quản trị (ADMIN)
 
 ## Mục đích & tác nhân
-ADMIN quản lý ngân hàng câu hỏi và xem thống kê. CANDIDATE gõ `/admin/*` bị chuyển về `/dashboard` (`RequireAdmin`, `frontend/src/auth/RequireAuth.jsx:12`).
+ADMIN xem tổng quan hoạt động, quản lý ngân hàng câu hỏi và tài khoản, xem nhật ký thao tác và cấu hình chấm điểm. Người không phải ADMIN mở `/admin/*` thấy trang 403 (`pages/ForbiddenPage.jsx`, qua `RequireAdmin` trong `auth/RequireAuth.jsx`); chặn thật ở backend bằng permission (`config/SecurityConfig.java`).
 
-## Điểm vào
-Các trang admin nằm trong `layouts/AdminLayout.jsx` (header QUẢN TRỊ, footer riêng); `/admin` chuyển về `/admin/questions`. Form thêm/sửa câu hỏi mở bằng `components/Modal`.
-- `/admin/questions` -> `pages/AdminQuestionsPage.jsx`, API `api/adminQuestions.js` (`/admin/questions`: status, keyword, page, size; POST/PUT body `QuestionUpsertRequest`).
-- `/admin/analytics` -> `pages/AdminAnalyticsPage.jsx`, API `api/adminAnalytics.js` (overview + xuất CSV qua `downloadBlob`, `format=csv`, from/to).
+## Điểm vào (theo Figma InterviewAI-Prototype, trang `admin`)
+Vỏ chung `layouts/AdminLayout.jsx`: header QUẢN TRỊ, 4 mục Tổng quan · Quản lý câu hỏi · Nhật ký thao tác · Cấu hình chấm điểm, menu tài khoản (Tài khoản quản trị, Về trang ứng viên, Đăng xuất có xác nhận), footer riêng.
+- `/admin` -> `pages/AdminOverviewPage.jsx`: chọn khoảng (Hôm nay / Tuần này / Tháng này / Tuỳ chọn, tuần bắt đầu thứ Hai), Xuất CSV, 4 ô số liệu, lượt luyện theo ngày, lượt gọi AI, điểm TB theo tiêu chí, phiên chấm lỗi; khối `pages/AdminUserActivity.jsx` (tìm, lọc, Xem chi tiết mở `AdminUserDetail` ngăn phải, Khoá/Mở khoá). API `GET /admin/analytics/overview` + `/breakdown` (bắt buộc from, to; tối đa 366 ngày), `GET /admin/users`.
+- `/admin/questions` -> `pages/AdminQuestionsPage.jsx`: chip Tổng/Đang hiển thị/Đã ẩn (`GET /admin/questions/stats`), lọc từ khoá, ngành, vị trí, độ khó, loại, trạng thái; cột Lượt luyện (`practiceCount`).
+- `/admin/audit-logs` -> `pages/AdminAuditLogPage.jsx`: `GET /admin/audit-logs` (q, action, adminId, from) và `/admins` cho bộ lọc.
+- `/admin/scoring-config` -> `pages/AdminScoringConfigPage.jsx`: `GET /admin/scoring-config`, chỉ xem.
+- `/admin/account` -> `pages/AdminAccountPage.jsx`: `GET /account`, `PUT /account/profile`, `PUT /account/password` (thẻ đổi mật khẩu `components/ChangePasswordCard.jsx` dùng chung với Cài đặt ứng viên).
+- Đường dẫn cũ `/admin/users`, `/admin/analytics` chuyển về `/admin`.
 
 ## Quy tắc & ràng buộc
-- Danh sách 10 dòng/trang, lọc trạng thái (ACTIVE "Đang hiển thị" / HIDDEN "Đã ẩn") + từ khoá.
-- Xoá là xoá mềm: `ConfirmDialog` cảnh báo; sau xoá tải lại, câu chuyển HIDDEN. Xoá hết dòng cuối trang thì lùi 1 trang.
-- Chỉ gửi `referenceAnswer` khi loại câu hỏi là TECHNICAL (`AdminQuestionsPage.jsx:~349`). Đã đối chiếu backend: `AdminQuestionService.java:123` gán `referenceAnswer = blankToNull(request.referenceAnswer())`, tức PUT thay thế toàn bộ, nên khi đổi sang loại khác (frontend không gửi trường này) đáp án tham chiếu cũ bị xoá. Đây là hành vi mong muốn, không phải lỗi.
-- Thống kê: chặn gọi/xuất khi `from > to`; `averageScore` null hiện "Chưa có"; `estimatedCost` kèm nhãn "ước tính" vì openapi không nêu đơn vị tiền.
+- Câu đã có phiên (`practiceCount > 0`): nút "Ẩn" + hộp xác nhận vàng; chưa có: "Xoá" + "Xoá vĩnh viễn" đỏ. Cả hai gọi `DELETE /admin/questions/{id}`, backend tự quyết ẩn hay xoá (kể cả khi vừa có phiên mới). Câu đã ẩn: "Hiện lại" (`POST /restore`).
+- Form thêm/sửa có ô Trạng thái (Hiển thị / Ẩn), gửi `status` trong body. Hiện lại qua PUT cần permission `questions.restore` (`AdminQuestionService.requireRestorePermission`).
+- Đáp án tham chiếu bắt buộc với câu Kỹ thuật **ở frontend** (theo Figma); backend vẫn cho phép trống để không chặn sửa câu cũ chưa có đáp án.
+- Nhật ký: `audit_logs.entity_label` lưu nội dung câu hỏi / email lúc thao tác (V8), nên dòng DELETE vẫn đọc được; `detail` mô tả thay đổi (trường đã sửa, "Hiển thị → Ẩn", số phiên khi ẩn...). Ẩn câu đã có phiên ghi `HIDE` (trước V8 ghi `DELETE`).
+- Cấu hình chấm điểm đọc từ hằng số bộ chấm (`ScoringConfigService`): ngưỡng WPM và từ đệm là bảng dữ liệu `DeliveryCalculator.WPM_BANDS` / `FILLER_BANDS`, đổi ở một chỗ thì trang tự đổi.
+- Đổi mật khẩu: sai mật khẩu hiện tại cộng `failed_login_count` như đăng nhập sai, đủ 5 lần khoá tạm 15 phút (429 `ACCOUNT_LOCKED`).
+- Thông báo thành công: `components/Toast.jsx` (nền đậm góc trên phải, tự ẩn 4,5 giây); id tạo bằng `makeToast` (không dùng `Date.now` trong render).
 
 ## Lỗi & trường hợp biên
-- 400 `fieldErrors` -> dưới từng ô; 409 `DUPLICATE_QUESTION` -> thông báo tiếng Việt, form giữ nguyên; 404 (câu đã mất) -> làm mới danh sách; 403 -> "không có quyền", không đăng xuất.
-- Chưa có: bật lại câu HIDDEN, chi tiết theo user, audit log (backend chưa có API) — xem [tech-debt.md](../tech-debt.md).
+- 400 `fieldErrors` -> dưới từng ô; 409 `DUPLICATE_QUESTION` -> lỗi dưới ô Nội dung, form giữ nguyên; 404 (câu/người dùng đã mất) -> báo lý do rồi tải lại; 403 -> "không có quyền", không đăng xuất.
+- Tìm kiếm dùng `ILIKE`: không phân biệt hoa thường với chữ ASCII, nhưng chữ tiếng Việt có dấu phải đúng hoa/thường (CSDL locale C).
 
 ## Test hiện có
-Không có test tự động frontend. Kiểm tĩnh + thủ công Prism: `specs/20261120-frontend-noi-api-moi/test-report.md` (còn chưa kiểm: sửa/xoá thật, tải CSV thật, giao diện 1280px).
+- Backend: `AdminFigmaApiIntegrationTest` (lọc/đếm câu hỏi, ẩn qua PUT, nhật ký, cấu hình chấm, breakdown, tài khoản), `AdminQuestionServiceTest`, `QuestionApiIntegrationTest`, `AdminAnalyticsIntegrationTest`.
+- Frontend: không có test tự động; kiểm tay trên trình duyệt ở 1366px và 390px (iframe) ngày 2026-12-16.
 
-Cập nhật lần cuối: 2026-11-20
+Cập nhật lần cuối: 2026-12-16

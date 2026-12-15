@@ -95,7 +95,9 @@ public class AdminUserService {
         user.setStatus(status);
         users.saveAndFlush(user);
         if (changed) {
-            auditService.record(admin.id(), status == User.Status.LOCKED ? "LOCK" : "UNLOCK", ENTITY_TYPE, userId);
+            boolean locking = status == User.Status.LOCKED;
+            auditService.record(admin.id(), locking ? "LOCK" : "UNLOCK", ENTITY_TYPE, userId, user.getEmail(),
+                    locking ? "Hoạt động → Đã khoá" : "Đã khoá → Hoạt động");
         }
         return UserDto.from(user);
     }

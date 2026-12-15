@@ -1,0 +1,450 @@
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-body);
+  cursor: pointer;
+}
+
+.segmented button:hover {
+  color: var(--primary);
+}
+
+.segmented .segActive,
+.segmented .segActive:hover {
+  background: var(--primary);
+  color: #fff;
+}
+
+.export {
+  min-height: 44px;
+}
+
+.customRange {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 16px 20px;
+}
+
+.errorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 20px;
+  transition: opacity 0.15s;
+}
+
+.stale {
+  opacity: 0.55;
+}
+
+/* ---------- Ô số liệu ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 20px 24px;
+}
+
+.stat dd {
+  margin: 0;
+}
+
+.statLabel {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.statValue {
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.statUnit {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.statNote {
+  min-height: 1.2em;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.positive {
+  color: var(--green);
+}
+
+/* ---------- Thẻ biểu đồ ---------- */
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.chartCard,
+.sideCard {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.cardMeta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.small {
+  margin: auto 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Cột theo ngày: cột hẹp, đầu tròn 4px, bám đáy; nhãn trục và đường đáy trầm */
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 220px;
+  padding-top: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.barCol {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  min-width: 0;
+  padding-bottom: 0;
+}
+
+.bar {
+  width: min(44px, 70%);
+  min-height: 2px;
+  border-radius: 4px 4px 0 0;
+  background: var(--primary-muted);
+  transition: background-color 0.15s;
+}
+
+.barPeak {
+  background: var(--primary);
+}
+
+.barHover {
+  background: var(--primary-hover);
+}
+
+.barValue {
+  margin-bottom: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.barTip {
+  position: absolute;
+  top: -4px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--text-strong);
+  color: #fff;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.barLabel {
+  position: absolute;
+  bottom: -22px;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.chartCard .bars {
+  margin-bottom: 24px;
+}
+
+/* ---------- Thanh đo (AI, tiêu chí) ---------- */
+.meterList,
+.criteria,
+.errorList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.meterList {
+  gap: 16px;
+}
+
+.meterHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.meterLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-strong);
+}
+
+.meterLabel :global(.pill) {
+  margin-left: 6px;
+  font-weight: 500;
+}
+
+.meterValue,
+.criterionValue {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meterNote {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.track {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-gray);
+  overflow: hidden;
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.track > .trackLow {
+  background: var(--amber-bar);
+}
+
+.criteria {
+  gap: 14px;
+}
+
+.criterion {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(0, 2fr) 70px;
+  align-items: center;
+  gap: 16px;
+}
+
+.criterionName {
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.criterionName .meterNote {
+  margin-top: 0;
+}
+
+.criterionValue {
+  text-align: right;
+}
+
+.lowText {
+  color: var(--amber);
+}
+
+/* ---------- Phiên chấm lỗi ---------- */
+.errorTotal {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--rose);
+  font-variant-numeric: tabular-nums;
+}
+
+.errorList li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border-soft);
+  font-size: 14px;
+  color: var(--text-strong);
+}
+
+.errorList li:last-child {
+  border-bottom: 1px solid var(--border-soft);
+}
+
+.errorList strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.code {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.footNote {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-gray);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-body);
+}
+
+.footNote svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+@media (max-width: 1100px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .titleRow,
+  .controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .segmented {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .segmented button {
+    justify-content: center;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+
+  .segmented button svg {
+    display: none;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+
+  .bars {
+    height: 180px;
+  }
+
+  .criterion {
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+  }
+
+  .criterion .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -2,9 +2,11 @@ import { Navigate, Route, Routes } from 'react-router'
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RequireAuth'
 import AppLayout from './layouts/AppLayout'
 import AdminLayout from './layouts/AdminLayout'
-import AdminAnalyticsPage from './pages/AdminAnalyticsPage'
+import AdminAccountPage from './pages/AdminAccountPage'
+import AdminAuditLogPage from './pages/AdminAuditLogPage'
+import AdminOverviewPage from './pages/AdminOverviewPage'
 import AdminQuestionsPage from './pages/AdminQuestionsPage'
-import AdminUsersPage from './pages/AdminUsersPage'
+import AdminScoringConfigPage from './pages/AdminScoringConfigPage'
 import DashboardPage from './pages/DashboardPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import HistoryPage from './pages/HistoryPage'
@@ -50,10 +52,14 @@ export default function App() {
         {/* Khu quản trị có vỏ riêng (header QUẢN TRỊ), chỉ ADMIN vào được */}
         <Route element={<RequireAdmin />}>
           <Route element={<AdminLayout />}>
-            <Route path="/admin" element={<Navigate to="/admin/questions" replace />} />
+            <Route path="/admin" element={<AdminOverviewPage />} />
             <Route path="/admin/questions" element={<AdminQuestionsPage />} />
-            <Route path="/admin/users" element={<AdminUsersPage />} />
-            <Route path="/admin/analytics" element={<AdminAnalyticsPage />} />
+            <Route path="/admin/audit-logs" element={<AdminAuditLogPage />} />
+            <Route path="/admin/scoring-config" element={<AdminScoringConfigPage />} />
+            <Route path="/admin/account" element={<AdminAccountPage />} />
+            {/* Đường dẫn cũ: danh sách người dùng và thống kê nay nằm trong Tổng quan */}
+            <Route path="/admin/users" element={<Navigate to="/admin" replace />} />
+            <Route path="/admin/analytics" element={<Navigate to="/admin" replace />} />
           </Route>
         </Route>
       </Route>

@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.interviewpractice.dto.AdminQuestionDto;
 import com.example.interviewpractice.dto.PageResponse;
+import com.example.interviewpractice.dto.QuestionStats;
 import com.example.interviewpractice.dto.QuestionUpsertRequest;
 import com.example.interviewpractice.entity.Question;
 import com.example.interviewpractice.repository.QuestionSpecifications;
@@ -44,13 +45,24 @@ public class AdminQuestionController {
             @RequestParam(required = false) Question.Status status,
             @RequestParam(required = false)
             @Size(max = QuestionSpecifications.MAX_KEYWORD_LENGTH, message = "Từ khóa tối đa 200 ký tự") String keyword,
+            @RequestParam(required = false) @Size(max = 100, message = "Ngành tối đa 100 ký tự") String industry,
+            @RequestParam(required = false) @Size(max = 100, message = "Vị trí tối đa 100 ký tự") String position,
+            @RequestParam(required = false) Question.Level level,
+            @RequestParam(required = false) Question.Type questionType,
             @RequestParam(defaultValue = "0")
             @Min(value = 0, message = "page phải từ 0 đến 1000000")
             @Max(value = QuestionSpecifications.MAX_PAGE, message = "page phải từ 0 đến 1000000") int page,
             @RequestParam(defaultValue = "20")
             @Min(value = 1, message = "size phải từ 1 đến 100")
             @Max(value = 100, message = "size phải từ 1 đến 100") int size) {
-        return adminQuestionService.search(status, keyword, page, size);
+        return adminQuestionService.search(new AdminQuestionService.Filter(status, keyword, blankToNull(industry),
+                blankToNull(position), level, questionType), page, size);
+    }
+
+    /** Số câu tổng, đang hiển thị, đã ẩn (không phụ thuộc bộ lọc). */
+    @GetMapping("/stats")
+    public QuestionStats stats() {
+        return adminQuestionService.stats();
     }
 
     @PostMapping
@@ -75,5 +87,9 @@ public class AdminQuestionController {
     @PostMapping("/{id}/restore")
     public AdminQuestionDto restore(@PathVariable UUID id, @AuthenticationPrincipal AuthUser admin) {
         return adminQuestionService.restore(id, admin);
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

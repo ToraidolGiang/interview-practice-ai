@@ -11,7 +11,7 @@
 
 .dialog {
   width: 100%;
-  max-width: 440px;
+  max-width: 500px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -46,4 +46,37 @@
   .actions {
     flex-direction: column-reverse;
   }
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.iconWarn {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.iconDanger {
+  background: var(--rose-bg);
+  color: var(--rose);
+}
+
+.quote {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--text-body);
+  overflow-wrap: anywhere;
 }

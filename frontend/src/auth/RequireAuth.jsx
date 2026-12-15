@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
+import ForbiddenPage from '../pages/ForbiddenPage'
 import { useAuth } from './AuthContext'
 
 export function RequireAuth() {
@@ -8,10 +9,10 @@ export function RequireAuth() {
   return <Outlet />
 }
 
-// Bọc trong RequireAuth: không phải ADMIN thì về dashboard
+// Bọc trong RequireAuth: không phải ADMIN thì hiện trang 403 (Figma "Admin - 403"), không có header quản trị
 export function RequireAdmin() {
   const { isAdmin } = useAuth()
-  if (!isAdmin) return <Navigate to="/dashboard" replace />
+  if (!isAdmin) return <ForbiddenPage />
   return <Outlet />
 }
 

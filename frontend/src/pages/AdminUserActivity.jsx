@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState } from 'react'
 import { listAdminUsers, updateUserStatus } from '../api/adminUsers'
 import { useAuth } from '../auth/AuthContext'
-import Breadcrumb from '../components/Breadcrumb'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import Pagination from '../components/Pagination'
 import AdminUserDetail from './AdminUserDetail'
 import { apiErrorMessage } from '../constants/scoring'
-// Dùng chung bố cục bảng, bộ lọc, thẻ di động với trang Quản lý câu hỏi; file riêng chỉ chứa phần khác
+import { formatActivity, initials } from '../utils/format'
+// Dùng chung bố cục bảng và thẻ di động với trang Quản lý câu hỏi; file riêng chỉ chứa phần khác
 import base from './AdminQuestionsPage.module.css'
-import styles from './AdminUsersPage.module.css'
+import styles from './AdminUserActivity.module.css'
 
 const PAGE_SIZE = 10
 const DEBOUNCE_MS = 400
 const STATUS_OPTIONS = [
-  { value: '', label: 'Tất cả' },
-  { value: 'ACTIVE', label: 'Đang hoạt động' },
-  { value: 'LOCKED', label: 'Đã khoá' },
+  { value: '', label: 'Trạng thái: Tất cả' },
+  { value: 'ACTIVE', label: 'Trạng thái: Hoạt động' },
+  { value: 'LOCKED', label: 'Trạng thái: Đã khoá' },
 ]
-const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-const scoreFmt = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 })
+const nf = new Intl.NumberFormat('en-US')
+const scoreFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 // 404 ở thao tác khoá: người dùng không còn (hoặc là tài khoản Hệ thống) -> tải lại danh sách
 function statusErrorMessage(err) {
@@ -27,7 +27,12 @@ function statusErrorMessage(err) {
   return apiErrorMessage(err, 'Không đổi được trạng thái tài khoản. Vui lòng thử lại.')
 }
 
-export default function AdminUsersPage() {
+/**
+ * Khối "Hoạt động người dùng" trên trang Tổng quan (Figma admin): tìm theo tên/email, lọc trạng thái, xem chi tiết
+ * trong ngăn phải, khoá/mở khoá có xác nhận. onToast(title, text) báo thành công; cảnh báo (người dùng không còn)
+ * hiện ngay trên bảng và mất khi có thao tác tiếp theo.
+ */
+export default function AdminUserActivity({ onToast }) {
   const { user: me } = useAuth()
   const [status, setStatus] = useState('')
   const [queryInput, setQueryInput] = useState('')
@@ -36,13 +41,13 @@ export default function AdminUsersPage() {
   const [reloadKey, setReloadKey] = useState(0)
   const [result, setResult] = useState({ key: null, data: null, error: null })
   const [target, setTarget] = useState(null) // { user, next: 'LOCKED' | 'ACTIVE' }
-  const [notice, setNotice] = useState(null)
   const [detailId, setDetailId] = useState(null)
+  const [warning, setWarning] = useState(null)
   // Ổn định để effect tải chi tiết không chạy lại mỗi lần trang render
   const closeDetail = useCallback(() => setDetailId(null), [])
   const detailGone = useCallback(() => {
     setDetailId(null)
-    setNotice({ tone: 'warn', text: 'Không tìm thấy người dùng này nữa. Danh sách đã được tải lại.' })
+    setWarning('Không tìm thấy người dùng này nữa. Danh sách đã được tải lại.')
     setReloadKey((k) => k + 1)
   }, [])
 
@@ -78,57 +83,53 @@ export default function AdminUsersPage() {
   const data = result.data
   const total = data?.totalElements ?? 0
 
-  function ask(user, next) {
-    setNotice(null)
-    setTarget({ user, next })
-  }
-
   return (
-    <div className="container page">
-      <Breadcrumb items={[{ label: 'Tổng quan', to: '/dashboard' }]} current="Người dùng" />
-      <div className={base.titleRow}>
+    <section className={`card ${styles.section}`} aria-labelledby="user-activity-title">
+      <div className={styles.head}>
         <div>
-          <h1 className="page-title">Người dùng</h1>
-          <p className="page-sub">Tìm tài khoản, xem mức độ luyện tập, khoá hoặc mở khoá đăng nhập.</p>
+          <h2 id="user-activity-title" className="section-title">
+            Hoạt động người dùng
+          </h2>
+          <p className={styles.sub}>Số bài đã luyện và lần hoạt động gần nhất của từng tài khoản.</p>
+        </div>
+        <div className={styles.tools}>
+          <label className={styles.search}>
+            <span className="visually-hidden">Tìm theo tên hoặc email</span>
+            <Icon name="search" size={14} />
+            <input
+              type="search"
+              className="input"
+              maxLength={200}
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
+              placeholder="Tìm theo tên hoặc email"
+            />
+          </label>
+          <label>
+            <span className="visually-hidden">Lọc trạng thái</span>
+            <select
+              className="select"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value)
+                setPage(0)
+              }}
+            >
+              {STATUS_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 
-      {notice && (
-        <p role="status" className={`alert ${notice.tone === 'warn' ? 'alert-warn' : 'alert-success'} ${base.alert}`}>
-          {notice.text}
+      {warning && (
+        <p className={`alert alert-warn ${base.alert}`} role="status">
+          {warning}
         </p>
       )}
-
-      <section className={`card ${base.filters}`}>
-        <label className="field">
-          <span className={base.label}>Tìm kiếm</span>
-          <input
-            type="search"
-            className="input"
-            maxLength={200}
-            value={queryInput}
-            onChange={(e) => setQueryInput(e.target.value)}
-            placeholder="Họ tên hoặc email..."
-          />
-        </label>
-        <label className="field">
-          <span className={base.label}>Trạng thái</span>
-          <select
-            className="select"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value)
-              setPage(0)
-            }}
-          >
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      </section>
 
       {result.error && !loading && (
         <div role="alert" className={`alert ${base.alert} ${styles.errorRow}`}>
@@ -146,30 +147,24 @@ export default function AdminUsersPage() {
       )}
 
       {data && data.content.length === 0 && (
-        <section className={`card ${base.empty}`}>
-          <h3>Không có người dùng nào</h3>
-          <p>{query || status ? 'Thử đổi từ khoá hoặc bộ lọc trạng thái.' : 'Chưa có tài khoản nào đăng ký.'}</p>
-        </section>
+        <p className={`${base.state} ${styles.empty}`}>
+          {query || status ? 'Không có người dùng nào khớp bộ lọc.' : 'Chưa có tài khoản nào đăng ký.'}
+        </p>
       )}
 
       {data && data.content.length > 0 && (
         <>
-          <div className={`${base.tableWrap} ${loading ? base.loading : ''}`}>
+          <div className={`${base.tableWrap} ${styles.tableWrap} ${loading ? base.loading : ''}`}>
             <table className={base.table}>
               <thead>
                 <tr>
                   <th scope="col">Người dùng</th>
-                  <th scope="col">Vai trò</th>
+                  <th scope="col">Số bài</th>
+                  <th scope="col">Điểm TB</th>
+                  <th scope="col">Hoạt động gần nhất</th>
                   <th scope="col">Trạng thái</th>
-                  <th scope="col" className={styles.num}>
-                    Số phiên
-                  </th>
-                  <th scope="col" className={styles.num}>
-                    Điểm TB
-                  </th>
-                  <th scope="col">Luyện gần nhất</th>
-                  <th scope="col">
-                    <span className="visually-hidden">Thao tác</span>
+                  <th scope="col" className={base.actionsHead}>
+                    Thao tác
                   </th>
                 </tr>
               </thead>
@@ -179,9 +174,12 @@ export default function AdminUsersPage() {
                     key={u.id}
                     user={u}
                     isSelf={u.id === me?.id}
-                    onAsk={ask}
+                    onAsk={(user, next) => {
+                      setWarning(null)
+                      setTarget({ user, next })
+                    }}
                     onOpen={() => {
-                      setNotice(null)
+                      setWarning(null)
                       setDetailId(u.id)
                     }}
                   />
@@ -194,25 +192,18 @@ export default function AdminUsersPage() {
               page={data.page ?? page}
               totalPages={data.totalPages ?? 0}
               onChange={setPage}
-              summary={`Hiển thị ${(data.page ?? 0) * PAGE_SIZE + 1}–${Math.min(total, ((data.page ?? 0) + 1) * PAGE_SIZE)} trên ${total.toLocaleString('vi-VN')} người dùng`}
-              aside={`${PAGE_SIZE} / trang`}
+              summary={`Hiển thị ${(data.page ?? 0) * PAGE_SIZE + 1}–${Math.min(total, ((data.page ?? 0) + 1) * PAGE_SIZE)} trên ${nf.format(total)} người dùng`}
             />
           </div>
         </>
       )}
-
-      <p className={base.footNote}>
-        <Icon name="info" size={14} />
-        Tài khoản bị khoá không đăng nhập được và bị đăng xuất ở lần thao tác kế tiếp; dữ liệu luyện tập vẫn được giữ.
-        Không khoá được tài khoản quản trị viên hay chính mình.
-      </p>
 
       {detailId && (
         <AdminUserDetail
           userId={detailId}
           isSelf={detailId === me?.id}
           reloadKey={reloadKey}
-          onAsk={ask}
+          onAsk={(user, next) => setTarget({ user, next })}
           onClose={closeDetail}
           onGone={detailGone}
         />
@@ -223,20 +214,20 @@ export default function AdminUsersPage() {
         <StatusDialog
           target={target}
           onCancel={() => setTarget(null)}
-          onDone={(message) => {
+          onDone={(title) => {
             setTarget(null)
-            setNotice({ tone: 'success', text: message })
+            onToast(title, 'Thao tác đã được ghi vào Nhật ký thao tác.')
             setReloadKey((k) => k + 1)
           }}
           onGone={(message) => {
             setTarget(null)
             // Báo lý do trước khi tải lại, để dòng biến mất không gây khó hiểu
-            setNotice({ tone: 'warn', text: message })
+            setWarning(message)
             setReloadKey((k) => k + 1)
           }}
         />
       )}
-    </div>
+    </section>
   )
 }
 
@@ -247,21 +238,28 @@ function UserRow({ user: u, isSelf, onAsk, onOpen }) {
   return (
     <tr>
       <td data-label="Người dùng" className={styles.userCell}>
-        <button
-          type="button"
-          className={`${base.contentText} ${styles.nameBtn}`}
-          onClick={onOpen}
-          aria-label={`Xem chi tiết ${u.fullName}`}
-        >
-          {u.fullName}
-          {isSelf && <span className={styles.self}> (bạn)</span>}
-        </button>
-        <span className={`${base.meta} ${styles.email}`}>{u.email}</span>
-      </td>
-      <td data-label="Vai trò">
-        <span className={`pill ${u.role === 'ADMIN' ? 'pill-indigo' : 'pill-gray'}`}>
-          {u.role === 'ADMIN' ? 'Quản trị viên' : 'Thí sinh'}
+        <span className={styles.user}>
+          <span className={styles.avatar} aria-hidden>
+            {initials(u.fullName)}
+          </span>
+          <span className={styles.identity}>
+            <span className={styles.name}>
+              {u.fullName}
+              {isSelf && <span className={styles.self}> (bạn)</span>}
+              {u.role === 'ADMIN' && <span className={`pill pill-indigo ${styles.rolePill}`}>Quản trị viên</span>}
+            </span>
+            <span className={`${base.meta} ${styles.email}`}>{u.email}</span>
+          </span>
         </span>
+      </td>
+      <td data-label="Số bài" className={styles.num}>
+        {nf.format(u.totalSessions)}
+      </td>
+      <td data-label="Điểm TB" className={styles.num}>
+        {u.averageScore == null ? '—' : scoreFmt.format(u.averageScore)}
+      </td>
+      <td data-label="Hoạt động gần nhất">
+        {u.lastPracticeAt ? formatActivity(u.lastPracticeAt) : <span className={base.meta}>Chưa luyện</span>}
       </td>
       <td data-label="Trạng thái">
         {locked ? (
@@ -270,18 +268,12 @@ function UserRow({ user: u, isSelf, onAsk, onOpen }) {
           <span className="pill pill-green pill-dot">Hoạt động</span>
         )}
       </td>
-      <td data-label="Số phiên" className={styles.num}>
-        {u.totalSessions.toLocaleString('vi-VN')}
-      </td>
-      <td data-label="Điểm TB" className={styles.num}>
-        {u.averageScore == null ? '—' : scoreFmt.format(u.averageScore)}
-      </td>
-      <td data-label="Luyện gần nhất">
-        {u.lastPracticeAt ? dateFmt.format(new Date(u.lastPracticeAt)) : <span className={base.meta}>Chưa luyện</span>}
-      </td>
       <td className={`${base.actions} ${styles.actionCell}`}>
+        <button type="button" className={base.link} onClick={onOpen} aria-label={`Xem chi tiết ${u.fullName}`}>
+          Xem chi tiết
+        </button>
         {locked && (
-          <button type="button" className={base.link} onClick={() => onAsk(u, 'ACTIVE')}>
+          <button type="button" className={`${base.link} ${base.linkGreen}`} onClick={() => onAsk(u, 'ACTIVE')}>
             Mở khoá
           </button>
         )}
@@ -307,7 +299,7 @@ function StatusDialog({ target, onCancel, onDone, onGone }) {
     setError(null)
     try {
       await updateUserStatus(user.id, next)
-      onDone(locking ? `Đã khoá tài khoản ${user.email}.` : `Đã mở khoá tài khoản ${user.email}.`)
+      onDone(locking ? `Đã khoá tài khoản ${user.email}` : `Đã mở khoá tài khoản ${user.email}`)
     } catch (err) {
       if (err.status === 404) onGone(statusErrorMessage(err))
       else {
@@ -319,11 +311,13 @@ function StatusDialog({ target, onCancel, onDone, onGone }) {
 
   return (
     <ConfirmDialog
-      title={locking ? 'Khoá tài khoản?' : 'Mở khoá tài khoản?'}
+      icon={locking ? 'danger' : undefined}
+      title={locking ? 'Khoá tài khoản này?' : 'Mở khoá tài khoản?'}
+      quote={`${user.fullName} · ${user.email}`}
       message={
         locking
-          ? `${user.fullName} (${user.email}) sẽ không đăng nhập được và bị đăng xuất ở lần thao tác kế tiếp. Dữ liệu luyện tập vẫn được giữ, có thể mở khoá lại bất cứ lúc nào.`
-          : `${user.fullName} (${user.email}) sẽ đăng nhập lại được. Khoá tạm do nhập sai mật khẩu (nếu có) cũng được xoá.`
+          ? 'Người dùng sẽ không đăng nhập được và bị đăng xuất ở lần thao tác kế tiếp, khi đăng nhập sẽ thấy “Tài khoản đã bị khoá”. Lịch sử luyện tập vẫn được giữ, có thể mở khoá lại bất cứ lúc nào.'
+          : 'Người dùng sẽ đăng nhập lại được. Khoá tạm do nhập sai mật khẩu (nếu có) cũng được xoá.'
       }
       confirmLabel={locking ? 'Khoá tài khoản' : 'Mở khoá'}
       confirmTone={locking ? 'danger' : 'primary'}

@@ -115,6 +115,7 @@ public class AuthService {
 
         user.setFailedLoginCount(0);
         user.setLockedUntil(null);
+        user.setLastLoginAt(now);
         return new LoginResponse(jwtService.generate(user), jwtProperties.expirationHours(), UserDto.from(user));
     }
 

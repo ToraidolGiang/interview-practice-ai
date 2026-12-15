@@ -17,7 +17,7 @@ export default function LoginPage() {
     remember: false,
   })
   const [errors, setErrors] = useState({})
-  // null | 'invalid' (sai email/mật khẩu) | 'locked' (khoá 15 phút) | { message }
+  // null | 'invalid' (sai email/mật khẩu) | 'locked' (khoá 15 phút) | 'disabled' (admin khoá) | { message }
   const [failure, setFailure] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -26,7 +26,7 @@ export default function LoginPage() {
     setForm((f) => ({ ...f, [field]: value }))
     setErrors((errs) => ({ ...errs, [field]: undefined }))
     // Đổi email thì cho thử lại tài khoản khác
-    if (field === 'email' && failure === 'locked') setFailure(null)
+    if (field === 'email' && (failure === 'locked' || failure === 'disabled')) setFailure(null)
   }
 
   async function handleSubmit(e) {
@@ -41,7 +41,8 @@ export default function LoginPage() {
       await login({ email: form.email.trim(), password: form.password, remember: form.remember })
       navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
     } catch (err) {
-      if (err.code === 'ACCOUNT_LOCKED' || err.status === 423) setFailure('locked')
+      if (err.code === 'ACCOUNT_DISABLED') setFailure('disabled')
+      else if (err.code === 'ACCOUNT_LOCKED' || err.status === 423) setFailure('locked')
       else if (err.status === 401) setFailure('invalid')
       else if (err.status === 400) setErrors(toFieldErrors(err))
       else setFailure({ message: err.message })
@@ -83,7 +84,13 @@ export default function LoginPage() {
               </Link>
             </FormAlert>
           )}
-          {failure?.message && <FormAlert title="Không đăng nhập được">{failure.message}</FormAlert>}
+          {failure === 'disabled' && (
+            <FormAlert title="Tài khoản đã bị khoá">
+              Quản trị viên đã khoá tài khoản này nên bạn không thể đăng nhập. Đặt lại mật khẩu không mở được khoá; hãy
+              liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn.
+            </FormAlert>
+          )}
+          {failure?.message &&<FormAlert title="Không đăng nhập được">{failure.message}</FormAlert>}
 
           <TextField
             label="Email"
@@ -117,7 +124,7 @@ export default function LoginPage() {
             Ghi nhớ đăng nhập
           </Checkbox>
 
-          <SubmitButton icon="login" loading={submitting} disabled={failure === 'locked'}>
+          <SubmitButton icon="login" loading={submitting} disabled={failure === 'locked' || failure === 'disabled'}>
             Đăng nhập
           </SubmitButton>
           <Divider>Hoặc đăng nhập với</Divider>

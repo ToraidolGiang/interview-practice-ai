@@ -93,3 +93,24 @@ Môi trường: `npm run dev:mock` (Prism cổng 4010, Vite cổng 5173); phiên
 - 403 ở rescore và 429 ở trang luyện tập (PracticePage); phiên FAILED tại PracticePage.
 - CRUD admin thành công: mới thấy "Đã thêm câu hỏi."; lùi trang sau xóa, sửa và xóa chưa kiểm.
 - Tải CSV thật (cần backend thật), giao diện 1280px các trang ngoài admin, bàn phím trang quản trị ngoài hộp thoại xóa.
+
+## Kiểm với backend thật (2026-11-20, sau khi #22 merge, `main` 0f3a600)
+Môi trường: Spring backend `localhost:8080/api` (Postgres 5433, JDK 23), Vite `npm run dev` proxy `/api`, Chrome. Hai tài khoản thử tạo qua `POST /auth/register` rồi nâng một tài khoản lên ADMIN bằng SQL trên DB local. Đăng nhập qua API thật, token thật nạp vào sessionStorage (không gõ mật khẩu vào form).
+
+| Mục | Kịch bản | Kết quả |
+|---|---|---|
+| G3 | `POST /auth/login` | PASS: backend luôn trả `user.role` (ADMIN/CANDIDATE) |
+| AC-10/11 | CANDIDATE gọi `GET /admin/analytics/overview` | PASS: 403 (backend chặn thật) |
+| AC-21 | Trang `/admin/analytics`, dữ liệu thật (3 người dùng, 0 phiên) | PASS: hiển thị đúng; `averageScore` null hiện "Chưa có"; chi phí 0 kèm "ước tính" |
+| AC-22 | Nút "Xuất CSV" gọi `downloadBlob` thật | PASS: 1 lần tạo liên kết tải, tên file `.csv` (không có `/` hay `\`), blob CSV 4 dòng (1 tiêu đề + 3 người dùng), 6 cột, không lỗi, nút trở lại bình thường. Bước tải bị chặn trong trang nên không lưu file vào máy |
+| AC-14 | Gửi form thêm trống | PASS: backend trả 400 `fieldErrors`, UI hiện banner + lỗi dưới 3 trường, `aria-invalid` |
+| AC-13 | Thêm câu TECHNICAL có đáp án tham chiếu | PASS: 201, thông báo "Đã thêm câu hỏi.", tổng 815 -> 816 |
+| AC-12 | Ô từ khóa tìm câu vừa thêm | PASS: debounce đúng (200 ms vẫn 10 dòng, sau đó 1 dòng), nhãn "Đang hiển thị" |
+| AC-16/18 | Sửa câu | PASS: form sửa hiện sẵn đáp án tham chiếu, PUT 200 "Đã lưu thay đổi.", dòng cập nhật |
+| AC-17 | Xóa qua hộp thoại | PASS: focus đầu vào "Huỷ", sau xác nhận "Đã xoá câu hỏi."; câu chưa ai dùng bị xóa cứng, tổng về 815 (DB như cũ) |
+
+Đã dọn: câu thử đã xóa; backend, Vite, tab Chrome đã tắt. Hai tài khoản thử (`manual-admin@example.test` ADMIN, `manual-user@example.test` CANDIDATE) vẫn còn trong DB local; mật khẩu không được lưu lại.
+
+### Vẫn chưa kiểm
+- 429 `TOO_MANY_PROCESSING`/`DAILY_LIMIT_EXCEEDED` và `PROCESSING_TIMEOUT`/`INTERNAL_ERROR` với backend thật (cần chạy chấm điểm thật với Gemini và S3, hoặc tạo trạng thái đó trong DB). Đã kiểm với phản hồi giả lập ở mục trên.
+- Lùi một trang sau khi xóa câu cuối của trang N>0; 409 trùng câu hỏi với backend thật; trạng thái HIDDEN thật (câu đã có người luyện bị ẩn thay vì xóa).

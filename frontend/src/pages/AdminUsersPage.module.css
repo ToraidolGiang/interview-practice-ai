@@ -1,0 +1,56 @@
+/* Phần riêng của trang Người dùng; bảng, bộ lọc, thẻ di động dùng AdminQuestionsPage.module.css */
+
+.userCell {
+  min-width: 220px;
+  color: var(--text-strong);
+}
+
+/* Tên mở ngăn chi tiết: trông như chữ thường, gạch chân khi trỏ */
+.nameBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-strong);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nameBtn:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+.self {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+/* th/td để thắng `.table th, .table td { text-align: left }` của file dùng chung */
+th.num,
+td.num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Khoá" và "Mở khoá" dài khác nhau: giữ cột thao tác cùng một độ rộng để bảng không xô lệch giữa các trang */
+@media (min-width: 601px) {
+  .actionCell button {
+    min-width: 4.5em;
+    text-align: left;
+  }
+}
+
+.errorRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}

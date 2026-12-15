@@ -114,7 +114,11 @@ export const HTTP_ERROR_MESSAGES = {
   TOO_MANY_PROCESSING: 'Đang có quá nhiều phiên đang chấm. Hãy chờ phiên hiện tại hoàn tất rồi thử lại.',
   DAILY_LIMIT_EXCEEDED: 'Bạn đã hết lượt chấm điểm trong ngày (tính theo giờ Việt Nam). Hãy thử lại vào ngày mai.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
+  ACCOUNT_DISABLED: 'Tài khoản đã bị quản trị viên khoá. Hãy liên hệ quản trị viên.',
   TOO_MANY_REQUESTS: 'Bạn thao tác quá nhanh hoặc hệ thống đang bận. Vui lòng thử lại sau ít phút.',
+  CANNOT_LOCK_SELF: 'Bạn không thể tự khoá tài khoản của chính mình.',
+  CANNOT_LOCK_ADMIN: 'Không thể khoá tài khoản quản trị viên khác.',
+  CONCURRENT_UPDATE: 'Một quản trị viên khác đang thao tác trên tài khoản này. Vui lòng thử lại.',
 }
 
 // Chọn thông điệp tiếng Việt cho ApiError; không khớp thì dùng fallback (hoặc err.message)

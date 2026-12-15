@@ -28,3 +28,8 @@ export function updateAdminQuestion(id, body) {
 export function deleteAdminQuestion(id) {
   return request(`/admin/questions/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
+
+// 200 trả câu hỏi đã bật lại (HIDDEN -> ACTIVE); backend ghi audit
+export function restoreAdminQuestion(id) {
+  return request(`/admin/questions/${encodeURIComponent(id)}/restore`, { method: 'POST' })
+}

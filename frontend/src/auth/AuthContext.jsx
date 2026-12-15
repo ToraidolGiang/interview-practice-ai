@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import * as authApi from '../api/auth'
 import { UNAUTHORIZED_EVENT } from '../api/client'
-import { clearSession, loadSession, saveSession } from './authStorage'
+import { clearSession, loadSession, saveSession, updateStoredUser } from './authStorage'
 
 const AuthContext = createContext(null)
 
@@ -30,6 +30,12 @@ export function AuthProvider({ children }) {
     return next.user
   }, [])
 
+  // Chỉ đổi phần hiển thị (họ tên...); quyền vẫn do backend kiểm ở mỗi request
+  const updateUser = useCallback((patch) => {
+    const next = updateStoredUser(patch)
+    if (next) setSession(next)
+  }, [])
+
   const value = useMemo(
     () => ({
       user: session?.user ?? null,
@@ -37,8 +43,9 @@ export function AuthProvider({ children }) {
       isAdmin: session?.user?.role === 'ADMIN',
       login,
       logout,
+      updateUser,
     }),
-    [session, login, logout],
+    [session, login, logout, updateUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -20,3 +20,9 @@ export function exportAnalyticsCsv(range) {
     filename: 'analytics.csv',
   })
 }
+
+// { daily: [{date, sessions}], criteria: [{code, average, count}], errors: [{code, count}] }; bắt buộc from và to
+export function getAnalyticsBreakdown(range) {
+  const query = new URLSearchParams(rangeQuery(range)).toString()
+  return request(`/admin/analytics/breakdown${query ? `?${query}` : ''}`)
+}

@@ -642,6 +642,25 @@ paths:
           schema:
             type: string
             maxLength: 200
+        - name: industry
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+        - name: position
+          in: query
+          description: Khớp đúng vị trí (không gộp câu "Chung" như GET /questions)
+          schema:
+            type: string
+            maxLength: 100
+        - name: level
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionLevel'
+        - name: questionType
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionType'
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
     post:
@@ -682,11 +701,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/stats:
+    get:
+      tags: [Admin - Questions]
+      summary: Số câu hỏi theo trạng thái (chip dưới tiêu đề trang Quản lý câu hỏi) — chỉ ADMIN
+      description: Không phụ thuộc bộ lọc. Cần permission questions.write.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Tổng, đang hiển thị, đã ẩn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionStats'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/questions/{id}:
     put:
       tags: [Admin - Questions]
       summary: Sửa câu hỏi — chỉ ADMIN
-      description: Cùng quy tắc kiểm tra như POST. Ghi AuditLog (action UPDATE). Không đổi người tạo.
+      description: >
+        Cùng quy tắc kiểm tra như POST. Ghi AuditLog UPDATE (detail liệt kê trường đã đổi; không đổi gì thì không ghi).
+        Không đổi người tạo. `status` khác hiện tại thì đổi luôn trạng thái và ghi thêm HIDE hoặc RESTORE; hiện lại câu
+        đã ẩn cần permission questions.restore (thiếu thì 403).
       security:
         - bearerAuth: [ADMIN]
       parameters:
@@ -988,6 +1032,50 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /admin/analytics/breakdown:
+    get:
+      tags: [Admin - Analytics]
+      summary: Số liệu chi tiết cho trang Tổng quan — chỉ ADMIN (UC9)
+      description: >
+        Lượt luyện theo ngày (đủ mọi ngày trong khoảng, ngày theo app.scoring.day-zone), điểm trung bình từng tiêu chí
+        (thang 1-5; DELIVERY lấy từ delivery_score) và số phiên FAILED theo error_code. Bắt buộc from và to, tối đa 366 ngày.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Số liệu chi tiết
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalyticsBreakdown'
+        '400':
+          description: Thiếu from/to, from sau to hoặc quá 366 ngày (VALIDATION_ERROR)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /admin/analytics/users/{userId}:
     get:
       tags: [Admin - Analytics]
@@ -1073,6 +1161,172 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: Không có quyền ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin - Audit]
+      summary: Nhật ký thao tác quản trị, chỉ đọc — permission audit.read
+      description: >
+        Mới nhất trước. `q` khớp nhãn đối tượng (nội dung câu hỏi hoặc email lúc thao tác), không phân biệt hoa thường
+        với chữ ASCII. Khoảng [from, to] là ngày lịch theo app.scoring.day-zone.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE]
+        - name: adminId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - name: from
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          schema:
+            type: string
+            format: date
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Trang nhật ký
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/audit-logs/admins:
+    get:
+      tags: [Admin - Audit]
+      summary: Quản trị viên đã có thao tác trong nhật ký (bộ lọc) — permission audit.read
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Danh sách theo tên
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditActor'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/scoring-config:
+    get:
+      tags: [Admin - Scoring]
+      summary: Cấu hình chấm điểm đang chạy, chỉ xem — permission scoring.read
+      description: Đọc từ hằng số của bộ chấm (RubricConfig, DeliveryCalculator...) nên luôn khớp cách hệ thống tính điểm.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Cấu hình
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoringConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /account:
+    get:
+      tags: [Account]
+      summary: Hồ sơ của chính người đang đăng nhập (mọi role)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Hồ sơ
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /account/profile:
+    put:
+      tags: [Account]
+      summary: Sửa họ tên của chính mình (email không đổi ở đây)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Hồ sơ sau khi sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /account/password:
+    put:
+      tags: [Account]
+      summary: Đổi mật khẩu khi đang đăng nhập
+      description: >
+        Sai mật khẩu hiện tại: 400 fieldErrors currentPassword, được đếm chung với đăng nhập sai; đủ 5 lần thì khoá tạm
+        15 phút (429 ACCOUNT_LOCKED, đăng nhập cũng bị chặn). Mật khẩu mới trùng mật khẩu cũ: 400 trên newPassword.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Đã đổi
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          description: Nhập sai quá nhiều lần (ACCOUNT_LOCKED)
           content:
             application/json:
               schema:
@@ -1376,6 +1630,28 @@ components:
               type: string
               nullable: true
               description: Các ý chính cần có khi chấm câu TECHNICAL; null với câu không phải TECHNICAL
+            updatedAt:
+              type: string
+              format: date-time
+              nullable: true
+              description: Lần sửa gần nhất (nội dung hoặc trạng thái); null nếu chưa sửa
+            practiceCount:
+              type: integer
+              format: int64
+              description: Số phiên luyện tập đã dùng câu hỏi; lớn hơn 0 thì chỉ ẩn được, không xoá vĩnh viễn
+
+    QuestionStats:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        active:
+          type: integer
+          format: int64
+        hidden:
+          type: integer
+          format: int64
 
     QuestionUpsertRequest:
       type: object
@@ -1398,6 +1674,8 @@ components:
           description: >
             Các ý chính cần có, dùng làm đáp án tham chiếu khi chấm câu TECHNICAL. Chỉ ADMIN gửi
             và xem; KHÔNG trả về cho người luyện tập.
+        status:
+          $ref: '#/components/schemas/QuestionStatus'
 
     PracticeSession:
       type: object
@@ -1650,6 +1928,49 @@ components:
           type: number
           format: float
           description: Tổng chi phí ước tính của các lượt gọi AI (từ api_usages)
+        newUsers:
+          type: integer
+          description: Tài khoản tạo trong khoảng
+        failedSessions:
+          type: integer
+          description: Phiên FAILED trong khoảng
+    AnalyticsBreakdown:
+      type: object
+      properties:
+        daily:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              sessions:
+                type: integer
+        criteria:
+          type: array
+          description: Luôn đủ 5 phần tử theo thứ tự RELEVANCE, STRUCTURE, DEPTH, CORRECTNESS, DELIVERY
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                enum: [RELEVANCE, STRUCTURE, DEPTH, CORRECTNESS, DELIVERY]
+              average:
+                type: number
+                nullable: true
+              count:
+                type: integer
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                description: error_code của phiên; UNKNOWN nếu trống
+              count:
+                type: integer
     UserActivity:
       type: object
       description: Hoạt động luyện tập của một người dùng (UC9)
@@ -1796,3 +2117,178 @@ components:
           type: array
           items:
             type: string
+    AuditLogItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        adminId:
+          type: string
+          format: uuid
+        adminName:
+          type: string
+        action:
+          type: string
+        entityType:
+          type: string
+          enum: [QUESTION, USER, ROLE_ASSIGNMENT]
+        entityId:
+          type: string
+          format: uuid
+          nullable: true
+        entityLabel:
+          type: string
+          nullable: true
+          description: Nội dung câu hỏi hoặc email lúc thao tác (còn khi đối tượng đã bị xoá)
+        detail:
+          type: string
+          nullable: true
+    AuditLogPage:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogItem'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    AuditActor:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+    ScoringConfig:
+      type: object
+      properties:
+        versions:
+          type: object
+          properties:
+            rubric:
+              type: string
+            prompt:
+              type: string
+            fillerList:
+              type: string
+        weights:
+          type: array
+          items:
+            type: object
+            properties:
+              questionType:
+                $ref: '#/components/schemas/QuestionType'
+              weights:
+                type: object
+                description: Trọng số % theo mã tiêu chí (gồm DELIVERY); tiêu chí không áp dụng thì không có khoá
+                additionalProperties:
+                  type: integer
+        wpmBands:
+          type: array
+          items:
+            type: object
+            properties:
+              score:
+                type: integer
+              ranges:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    min:
+                      type: integer
+                    max:
+                      type: integer
+        fillerBands:
+          type: array
+          items:
+            type: object
+            properties:
+              score:
+                type: integer
+              maxRate:
+                type: integer
+        fillerTerms:
+          type: array
+          items:
+            type: string
+        notFillers:
+          type: array
+          items:
+            type: string
+        rules:
+          type: object
+          properties:
+            minWords:
+              type: integer
+            offTopicCap:
+              type: number
+            minScoreRequiringQuote:
+              type: integer
+            downgradedScore:
+              type: integer
+            minWordsForDelivery:
+              type: integer
+        models:
+          type: object
+          properties:
+            provider:
+              type: string
+            stt:
+              type: string
+            llm:
+              type: string
+            tts:
+              type: string
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        createdAt:
+          type: string
+          format: date-time
+        lastLoginAt:
+          type: string
+          format: date-time
+          nullable: true
+    UpdateProfileRequest:
+      type: object
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+          maxLength: 100
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword, confirmPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+          description: Tối đa 72 byte UTF-8
+        confirmPassword:
+          type: string

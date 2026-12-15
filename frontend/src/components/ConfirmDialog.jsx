@@ -8,8 +8,11 @@ const FOCUSABLE = 'button:not([disabled]), [href], input, select, textarea, [tab
  * Hộp thoại xác nhận hành động (role=alertdialog; confirmTone "danger" mặc định, "primary" cho thao tác không phá huỷ). Render có điều kiện: có mặt = đang mở.
  * Focus vào nút Huỷ khi mở, Escape đóng, Tab xoay vòng trong hộp, trả focus về phần tử trước đó khi đóng.
  */
+// quote: trích nội dung đối tượng (vd câu hỏi) trong khung xám; icon: "warn" (vàng) | "danger" (đỏ) | không có
 export default function ConfirmDialog({
   title,
+  quote,
+  icon,
   message,
   confirmLabel,
   confirmTone = 'danger',
@@ -82,9 +85,15 @@ export default function ConfirmDialog({
         aria-labelledby="confirm-title"
         aria-describedby="confirm-desc"
       >
+        {icon && (
+          <span className={`${styles.icon} ${icon === 'warn' ? styles.iconWarn : styles.iconDanger}`} aria-hidden>
+            !
+          </span>
+        )}
         <h2 id="confirm-title" className={styles.title}>
           {title}
         </h2>
+        {quote && <blockquote className={styles.quote}>“{quote}”</blockquote>}
         <p id="confirm-desc" className={styles.message}>
           {message}
         </p>

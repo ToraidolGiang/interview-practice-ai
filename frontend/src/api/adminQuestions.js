@@ -9,17 +9,23 @@ function toQuery(params) {
   return query ? `?${query}` : ''
 }
 
-// params: { status (ACTIVE|HIDDEN), keyword, page, size }
+// params: { status (ACTIVE|HIDDEN), keyword, industry, position, level, questionType, page, size }.
+// Mỗi câu có practiceCount (số phiên đã dùng) và updatedAt (null nếu chưa sửa)
 export function listAdminQuestions(params) {
   return request(`/admin/questions${toQuery(params)}`)
 }
 
-// body: { content, industry, position, level, questionType, answerHint?, referenceAnswer? }
+// { total, active, hidden }: không phụ thuộc bộ lọc
+export function getAdminQuestionStats() {
+  return request('/admin/questions/stats')
+}
+
+// body: { content, industry, position, level, questionType, answerHint?, referenceAnswer?, status? }
 export function createAdminQuestion(body) {
   return request('/admin/questions', { method: 'POST', body })
 }
 
-// PUT không có status: đổi trạng thái không thuộc phạm vi màn này
+// status (tuỳ chọn) đổi trạng thái luôn; hiện lại câu đã ẩn cần quyền questions.restore
 export function updateAdminQuestion(id, body) {
   return request(`/admin/questions/${encodeURIComponent(id)}`, { method: 'PUT', body })
 }

@@ -67,8 +67,10 @@
 }
 
 .table th {
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--text-muted);
   background: var(--surface-muted);
   white-space: nowrap;
@@ -92,13 +94,13 @@
    khi trang có hoặc không có câu đã ẩn. min-width trên ô bảng bị Chrome bỏ qua nên đặt lên nút. */
 @media (min-width: 601px) {
   .actions .link + .link {
-    min-width: 5.25em;
-    text-align: left;
+    min-width: 4.5em;
+    text-align: right;
   }
 }
 
 .actions .link + .link {
-  margin-left: 16px;
+  margin-left: 14px;
 }
 
 .pagination {
@@ -192,7 +194,171 @@
   gap: 12px;
 }
 
+/* ---------- Theo Figma: chip đếm, bộ lọc 6 ô, bảng trong thẻ ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.filtersWide {
+  grid-template-columns: minmax(200px, 1.6fr) repeat(5, minmax(110px, 1fr)) auto;
+  align-items: end;
+}
+
+.searchBox {
+  position: relative;
+  display: block;
+}
+
+.searchBox svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: var(--text-subtle);
+  pointer-events: none;
+}
+
+.searchBox input {
+  width: 100%;
+  padding-left: 32px;
+}
+
+.clear {
+  align-self: center;
+  margin-top: 22px;
+  white-space: nowrap;
+}
+
+.errorRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tableCard {
+  padding: 20px 24px 16px;
+}
+
+.tableCard .tableWrap {
+  border: 0;
+  border-radius: 0;
+}
+
+.tableCard .table th:first-child {
+  border-top-left-radius: var(--radius-sm);
+}
+
+.tableCard .table th:last-child {
+  border-top-right-radius: var(--radius-sm);
+}
+
+.actionsHead {
+  text-align: right !important;
+}
+
+.table td.actions {
+  text-align: right;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-strong);
+}
+
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.rowHidden td {
+  background: var(--surface-muted);
+}
+
+.rowHidden .contentText,
+.rowHidden .industry {
+  color: var(--text-muted);
+}
+
+.linkAmber {
+  color: var(--amber);
+}
+
+.linkGreen {
+  color: var(--green);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.radioGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.radioGroup legend {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+.radio input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .filtersWide {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .filtersWide > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .clear {
+    margin-top: 0;
+    justify-self: start;
+  }
+}
+
 @media (max-width: 600px) {
+  .tableCard {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .filtersWide {
+    grid-template-columns: 1fr;
+  }
+
+  .clamp {
+    -webkit-line-clamp: unset;
+  }
+
   .titleRow {
     flex-direction: column;
     align-items: stretch;
@@ -274,6 +440,7 @@
 
 /* Loại và Mức là nhãn ngắn: không để xuống dòng giữa chữ (vd "Kỹ / thuật") */
 .table td[data-label='Loại'],
+.table td[data-label='Độ khó'],
 .table td[data-label='Mức'] {
   white-space: nowrap;
 }

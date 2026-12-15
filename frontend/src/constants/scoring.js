@@ -119,6 +119,9 @@ export const HTTP_ERROR_MESSAGES = {
   CANNOT_LOCK_SELF: 'Bạn không thể tự khoá tài khoản của chính mình.',
   CANNOT_LOCK_ADMIN: 'Không thể khoá tài khoản quản trị viên khác.',
   CONCURRENT_UPDATE: 'Một quản trị viên khác đang thao tác trên tài khoản này. Vui lòng thử lại.',
+  DUPLICATE_QUESTION: 'Câu hỏi này đã có trong ngân hàng (trùng nội dung ở cùng vị trí).',
+  ACCOUNT_LOCKED: 'Nhập sai mật khẩu quá nhiều lần. Vui lòng thử lại sau ít phút.',
+  NOT_FOUND: 'Không tìm thấy dữ liệu (có thể đã bị xoá). Vui lòng tải lại trang.',
 }
 
 // Chọn thông điệp tiếng Việt cho ApiError; không khớp thì dùng fallback (hoặc err.message)

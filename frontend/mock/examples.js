@@ -63,7 +63,7 @@ const questions = [
 }))
 
 const adminQuestions = [
-  ...questions.slice(0, 3).map((q) => ({ ...q, referenceAnswer: null })),
+  ...questions.slice(0, 3).map((q, i) => ({ ...q, referenceAnswer: null, updatedAt: null, practiceCount: [1894, 0, 412][i] })),
   {
     ...questions[0],
     id: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c20',
@@ -71,12 +71,16 @@ const adminQuestions = [
     content: 'Giải thích sự khác nhau giữa transaction isolation level READ COMMITTED và REPEATABLE READ.',
     answerHint: 'Nêu hiện tượng non-repeatable read và phantom read.',
     referenceAnswer: 'READ COMMITTED chỉ thấy dữ liệu đã commit tại mỗi câu lệnh; REPEATABLE READ giữ snapshot cố định trong transaction; nêu non-repeatable read, phantom read.',
+    updatedAt: '2026-10-27T07:05:00Z',
+    practiceCount: 940,
   },
   {
     ...questions[3],
     id: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c21',
     status: 'HIDDEN',
     referenceAnswer: null,
+    updatedAt: '2026-10-26T09:40:00Z',
+    practiceCount: 112,
   },
 ]
 
@@ -120,6 +124,65 @@ export const SCHEMA_EXAMPLES = {
     averageScore: 71.35,
     aiApiCalls: { stt: 412, llm: 801, tts: 150 },
     estimatedCost: 12.3456,
+    newUsers: 36,
+    failedSessions: 23,
+  },
+  QuestionStats: { total: 1240, active: 1198, hidden: 42 },
+  AnalyticsBreakdown: {
+    daily: [812, 905, 768, 941, 1020, 694, 790].map((sessions, i) => ({ date: `2026-10-${String(19 + i).padStart(2, '0')}`, sessions })),
+    criteria: [
+      { code: 'RELEVANCE', average: 4.2, count: 5612 },
+      { code: 'STRUCTURE', average: 3.6, count: 5612 },
+      { code: 'DEPTH', average: 3.1, count: 5612 },
+      { code: 'CORRECTNESS', average: 3.4, count: 1840 },
+      { code: 'DELIVERY', average: 4.0, count: 5390 },
+    ],
+    errors: [
+      { code: 'STT_ERROR', count: 142 },
+      { code: 'ANSWER_TOO_SHORT', count: 121 },
+      { code: 'LLM_ERROR', count: 39 },
+      { code: 'SERVER_RESTART', count: 16 },
+    ],
+  },
+  AuditLogPage: {
+    content: [
+      {
+        id: '5b2f0d1e-1111-4a00-9000-000000000001',
+        createdAt: '2026-10-27T07:05:00Z',
+        adminId: '6a4ef4e5-2341-4b48-a423-e0fbfefb5e01',
+        adminName: 'Lê Minh Quân',
+        action: 'CREATE',
+        entityType: 'QUESTION',
+        entityId: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c20',
+        entityLabel: 'REST khác SOAP ở những điểm nào? Khi nào bạn chọn REST cho một hệ thống mới?',
+        detail: 'IT · Backend Developer · Kỹ thuật · Trung bình',
+      },
+      {
+        id: '5b2f0d1e-1111-4a00-9000-000000000002',
+        createdAt: '2026-10-26T09:40:00Z',
+        adminId: '6a4ef4e5-2341-4b48-a423-e0fbfefb5e02',
+        adminName: 'Trần Thu Hà',
+        action: 'HIDE',
+        entityType: 'QUESTION',
+        entityId: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c21',
+        entityLabel: 'Quy trình giải quyết tranh chấp quyền lợi giữa nhân sự thử việc và quản lý trực tiếp.',
+        detail: 'Đã dùng trong 112 phiên nên chuyển sang Ẩn thay vì xoá',
+      },
+    ],
+    page: 0,
+    size: 20,
+    totalElements: 2,
+    totalPages: 1,
+  },
+  AuditActor: { id: '6a4ef4e5-2341-4b48-a423-e0fbfefb5e01', fullName: 'Lê Minh Quân' },
+  Account: {
+    id: '6a4ef4e5-2341-4b48-a423-e0fbfefb5e01',
+    fullName: 'Lê Minh Quân',
+    email: 'admin@example.com',
+    role: 'ADMIN',
+    status: 'ACTIVE',
+    createdAt: '2026-09-02T02:00:00Z',
+    lastLoginAt: '2026-10-27T07:00:00Z',
   },
   QuestionPage: { content: questions, page: 0, size: 6, totalElements: 128, totalPages: 22 },
   RegisterResponse: { id: '3f6c1f0e-2a54-4a54-9b1e-0d5e2f7a9c11', email: 'cand@example.com' },

@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
-import { PASSWORD_MIN_LENGTH } from '../auth/validation'
 import Breadcrumb from '../components/Breadcrumb'
+import ChangePasswordCard from '../components/ChangePasswordCard'
 import Icon from '../components/Icon'
 import { loadPrefs, savePrefs } from '../utils/preferences'
 import styles from './AccountPages.module.css'
@@ -111,87 +110,5 @@ function Toggle({ title, sub, checked, onChange }) {
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className={styles.switch} aria-hidden />
     </label>
-  )
-}
-
-// Contract API chỉ có đặt lại mật khẩu qua email; đổi mật khẩu khi đã đăng nhập chưa có endpoint
-function ChangePasswordCard() {
-  const [form, setForm] = useState({ current: '', next: '', confirm: '' })
-  const [errors, setErrors] = useState({})
-  const [notice, setNotice] = useState(false)
-
-  const update = (field) => (e) => {
-    setForm((f) => ({ ...f, [field]: e.target.value }))
-    setErrors((errs) => ({ ...errs, [field]: undefined }))
-    setNotice(false)
-  }
-
-  function submit(e) {
-    e.preventDefault()
-    const next = {}
-    if (!form.current) next.current = 'Vui lòng nhập mật khẩu hiện tại'
-    if (form.next.length < PASSWORD_MIN_LENGTH) next.next = `Mật khẩu tối thiểu ${PASSWORD_MIN_LENGTH} ký tự`
-    if (form.confirm !== form.next) next.confirm = 'Mật khẩu xác nhận không khớp'
-    setErrors(next)
-    if (!Object.keys(next).length) setNotice(true)
-  }
-
-  return (
-    <form className="card" onSubmit={submit} noValidate>
-      <h2 className={styles.cardTitle}>Đổi mật khẩu</h2>
-      <div className={styles.stackFields}>
-        <label className="field">
-          <span className="label">Mật khẩu hiện tại *</span>
-          <input
-            className={`input ${errors.current ? 'input-error' : ''}`}
-            type="password"
-            autoComplete="current-password"
-            value={form.current}
-            onChange={update('current')}
-          />
-          {errors.current && <span className="field-error">{errors.current}</span>}
-        </label>
-        <label className="field">
-          <span className="label">Mật khẩu mới *</span>
-          <input
-            className={`input ${errors.next ? 'input-error' : ''}`}
-            type="password"
-            autoComplete="new-password"
-            value={form.next}
-            onChange={update('next')}
-          />
-          {errors.next ? (
-            <span className="field-error">{errors.next}</span>
-          ) : (
-            <span className="hint">Tối thiểu 8 ký tự, nên có chữ hoa, chữ thường và chữ số.</span>
-          )}
-        </label>
-        <label className="field">
-          <span className="label">Xác nhận mật khẩu mới *</span>
-          <input
-            className={`input ${errors.confirm ? 'input-error' : ''}`}
-            type="password"
-            autoComplete="new-password"
-            value={form.confirm}
-            onChange={update('confirm')}
-          />
-          {errors.confirm && <span className="field-error">{errors.confirm}</span>}
-        </label>
-      </div>
-      {notice && (
-        <p role="status" className={`alert alert-warn ${styles.notice}`}>
-          Máy chủ chưa hỗ trợ đổi mật khẩu khi đang đăng nhập. Bạn có thể đặt lại mật khẩu qua email tại{' '}
-          <Link className="link" to="/forgot-password">
-            Quên mật khẩu
-          </Link>
-          .
-        </p>
-      )}
-      <div className={styles.formActions}>
-        <button type="submit" className="btn btn-primary">
-          Cập nhật mật khẩu
-        </button>
-      </div>
-    </form>
   )
 }

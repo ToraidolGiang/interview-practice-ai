@@ -1,6 +1,7 @@
 # Đề xuất API: quản lý tài khoản cho admin
 
-- Trạng thái: **nháp để thảo luận**, chưa sửa `openapi.yaml`.
+- Trạng thái: **đã hiện thực** (12/2026). Hợp đồng chính thức nằm ở `docs/api/openapi.yaml` (`/admin/users`, `/admin/users/{userId}/status`); khi lệch nhau thì theo `openapi.yaml`. Tài liệu này giữ lại làm lịch sử đề xuất.
+- Khác đề xuất khi làm: tham số tìm kiếm của `GET /admin/users` là `q` (không phải `keyword`). Q1 chốt là không cho khoá admin khác (`409 CANNOT_LOCK_ADMIN`).
 - Ngày: 30/11/2026. Người đề xuất: Tuấn Anh. Người duyệt hợp đồng: Giang.
 - Thiết kế liên quan: Figma `InterviewAI-Prototype`, trang `admin` (Tổng quan, Chi tiết người dùng, Xác nhận khoá/mở khoá).
 

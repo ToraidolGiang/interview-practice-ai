@@ -20,15 +20,16 @@ const scoreFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maxi
 /**
  * Khối "Câu hỏi cần chú ý" trên trang Quản lý câu hỏi: luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất.
  * Bấm một câu để mở form Sửa (onOpen). Thu gọn được; reloadKey đổi thì tải lại. Lỗi tải chỉ ẩn khối, không chặn trang.
+ * industry/position: lọc theo cùng ngành, vị trí đang chọn ở bảng để hai phần trên trang không lệch nhau.
  */
-export default function QuestionInsightsPanel({ reloadKey, onOpen }) {
+export default function QuestionInsightsPanel({ reloadKey, industry, position, onOpen }) {
   const [open, setOpen] = useState(initialOpen)
   const [data, setData] = useState(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
-    getQuestionInsights(LIMIT)
+    getQuestionInsights(LIMIT, { industry, position })
       .then((d) => {
         if (cancelled) return
         setData(d)
@@ -38,9 +39,10 @@ export default function QuestionInsightsPanel({ reloadKey, onOpen }) {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [reloadKey, industry, position])
 
   if (failed) return null
+  const scope = [industry, position].filter(Boolean).join(' · ')
   const empty = data && !data.mostPracticed.length && !data.lowestScore.length && !data.mostFailed.length
 
   return (
@@ -62,13 +64,18 @@ export default function QuestionInsightsPanel({ reloadKey, onOpen }) {
       >
         <h2 id="insights-title" className={styles.title}>
           Câu hỏi cần chú ý
+          {scope && <span className={styles.scope}> · {scope}</span>}
         </h2>
         <Icon name={open ? 'chevronUp' : 'chevronDown'} size={16} />
       </button>
       {open && (
         <div id="insights-body">
           {!data && <p className={styles.muted}>Đang tải...</p>}
-          {empty && <p className={styles.muted}>Chưa có phiên luyện tập nào để thống kê.</p>}
+          {empty && (
+            <p className={styles.muted}>
+              {scope ? `Chưa có phiên luyện tập nào ở ${scope}.` : 'Chưa có phiên luyện tập nào để thống kê.'}
+            </p>
+          )}
           {data && !empty && (
             <div className={styles.grid}>
               <InsightList

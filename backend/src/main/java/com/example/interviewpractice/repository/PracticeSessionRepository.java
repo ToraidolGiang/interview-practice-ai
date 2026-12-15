@@ -36,20 +36,29 @@ public interface PracticeSessionRepository extends JpaRepository<PracticeSession
             + "GROUP BY question_id", nativeQuery = true)
     List<Object[]> usageByQuestionIds(@Param("ids") Collection<UUID> ids);
 
-    /** Id câu hỏi luyện nhiều nhất (nhiều phiên trước). */
-    @Query(value = "SELECT question_id FROM practice_sessions GROUP BY question_id "
+    /** Câu hỏi trong phạm vi lọc: industry/position null thì không lọc theo trường đó (CAST để Postgres biết kiểu của null). */
+    String QUESTION_SCOPE = "question_id IN (SELECT id FROM questions WHERE "
+            + "(CAST(:industry AS varchar) IS NULL OR industry = CAST(:industry AS varchar)) AND "
+            + "(CAST(:position AS varchar) IS NULL OR position = CAST(:position AS varchar)))";
+
+    /** Id câu hỏi luyện nhiều nhất (nhiều phiên trước) trong phạm vi ngành/vị trí. */
+    @Query(value = "SELECT question_id FROM practice_sessions WHERE " + QUESTION_SCOPE + " GROUP BY question_id "
             + "ORDER BY COUNT(*) DESC, question_id LIMIT :limit", nativeQuery = true)
-    List<UUID> mostPracticedQuestionIds(@Param("limit") int limit);
+    List<UUID> mostPracticedQuestionIds(@Param("industry") String industry, @Param("position") String position,
+            @Param("limit") int limit);
 
     /** Id câu hỏi có điểm TB thấp nhất, chỉ xét câu có ít nhất minScored phiên đã chấm. */
-    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'SCORED' GROUP BY question_id "
-            + "HAVING COUNT(*) >= :minScored ORDER BY AVG(total_score), question_id LIMIT :limit", nativeQuery = true)
-    List<UUID> lowestScoreQuestionIds(@Param("minScored") int minScored, @Param("limit") int limit);
+    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'SCORED' AND " + QUESTION_SCOPE
+            + " GROUP BY question_id HAVING COUNT(*) >= :minScored ORDER BY AVG(total_score), question_id LIMIT :limit",
+            nativeQuery = true)
+    List<UUID> lowestScoreQuestionIds(@Param("industry") String industry, @Param("position") String position,
+            @Param("minScored") int minScored, @Param("limit") int limit);
 
     /** Id câu hỏi có nhiều phiên chấm lỗi nhất. */
-    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'FAILED' GROUP BY question_id "
-            + "ORDER BY COUNT(*) DESC, question_id LIMIT :limit", nativeQuery = true)
-    List<UUID> mostFailedQuestionIds(@Param("limit") int limit);
+    @Query(value = "SELECT question_id FROM practice_sessions WHERE status = 'FAILED' AND " + QUESTION_SCOPE
+            + " GROUP BY question_id ORDER BY COUNT(*) DESC, question_id LIMIT :limit", nativeQuery = true)
+    List<UUID> mostFailedQuestionIds(@Param("industry") String industry, @Param("position") String position,
+            @Param("limit") int limit);
 
     /**
      * Ghi nhận audio đã tải lên; chỉ khi phiên đang CREATED/UPLOADED/FAILED (một UPDATE có điều kiện nên không

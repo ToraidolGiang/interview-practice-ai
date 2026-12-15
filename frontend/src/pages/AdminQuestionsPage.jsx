@@ -214,14 +214,6 @@ export default function AdminQuestionsPage() {
         </p>
       )}
 
-      <QuestionInsightsPanel
-        reloadKey={reloadKey}
-        onOpen={(q) => {
-          setActionError(null)
-          setForm({ question: q })
-        }}
-      />
-
       <section className={`card ${styles.filters} ${styles.filtersWide}`} aria-label="Bộ lọc câu hỏi">
         <label className="field">
           <span className={styles.label}>Tìm kiếm</span>
@@ -276,6 +268,16 @@ export default function AdminQuestionsPage() {
           Xoá lọc
         </button>
       </section>
+
+      <QuestionInsightsPanel
+        reloadKey={reloadKey}
+        industry={filters.industry}
+        position={filters.position}
+        onOpen={(q) => {
+          setActionError(null)
+          setForm({ question: q })
+        }}
+      />
 
       {result.error && !loading && (
         <div role="alert" className={`alert ${styles.alert} ${styles.errorRow}`}>

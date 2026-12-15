@@ -711,6 +711,14 @@ paths:
       security:
         - bearerAuth: [ADMIN]
       parameters:
+        - name: industry
+          in: query
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
         - name: limit
           in: query
           schema:
@@ -1095,7 +1103,9 @@ paths:
     get:
       tags: [Admin - Analytics]
       summary: Dashboard tổng quan hoạt động người dùng — chỉ ADMIN (UC9)
-      description: B2 — không truy cập được mật khẩu/thông tin nhạy cảm của user.
+      description: >
+        B2 — không truy cập được mật khẩu/thông tin nhạy cảm của user. Có `industry` thì số phiên, điểm, phiên lỗi và
+        lượt gọi AI chỉ tính phiên của ngành đó; totalUsers và newUsers không đổi (tài khoản không có ngành).
       security:
         - bearerAuth: [ADMIN]
       parameters:
@@ -1109,6 +1119,11 @@ paths:
           schema:
             type: string
             format: date
+        - name: industry
+          in: query
+          description: Chỉ tính phiên luyện câu hỏi thuộc ngành này (đúng giá trị taxonomy); ngành lạ trả 400
+          schema:
+            type: string
       responses:
         '200':
           description: Số liệu tổng quan (số user, số phiên luyện tập, số lượt gọi AI API...)
@@ -1147,6 +1162,11 @@ paths:
           schema:
             type: string
             format: date
+        - name: industry
+          in: query
+          description: Chỉ tính phiên luyện câu hỏi thuộc ngành này (đúng giá trị taxonomy); ngành lạ trả 400
+          schema:
+            type: string
       responses:
         '200':
           description: Số liệu chi tiết
@@ -1232,6 +1252,11 @@ paths:
           schema:
             type: string
             format: date
+        - name: industry
+          in: query
+          description: Chỉ tính phiên luyện câu hỏi thuộc ngành này (đúng giá trị taxonomy); ngành lạ trả 400
+          schema:
+            type: string
       responses:
         '200':
           description: File báo cáo

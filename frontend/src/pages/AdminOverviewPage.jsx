@@ -4,6 +4,7 @@ import { getScoringConfig } from '../api/adminScoring'
 import Icon from '../components/Icon'
 import Toast, { makeToast } from '../components/Toast'
 import { apiErrorMessage, CRITERIA, RUBRIC_VERSION } from '../constants/scoring'
+import { INDUSTRIES } from '../constants/taxonomy'
 import AdminUserActivity from './AdminUserActivity'
 import styles from './AdminOverviewPage.module.css'
 
@@ -61,6 +62,7 @@ function daysBetween(from, to) {
 export default function AdminOverviewPage() {
   const [preset, setPreset] = useState('week')
   const [custom, setCustom] = useState(() => presetRange('week'))
+  const [industry, setIndustry] = useState('')
   const [state, setState] = useState({ key: null, overview: null, breakdown: null, error: null })
   const [models, setModels] = useState(null)
   const [exporting, setExporting] = useState(false)
@@ -70,7 +72,7 @@ export default function AdminOverviewPage() {
   const hideToast = useCallback(() => setToast(null), [])
   const showToast = useCallback((title, text) => setToast(makeToast(title, text)), [])
 
-  const range = preset === 'custom' ? custom : presetRange(preset)
+  const range = { ...(preset === 'custom' ? custom : presetRange(preset)), industry }
   const rangeError =
     preset !== 'custom'
       ? null
@@ -81,14 +83,15 @@ export default function AdminOverviewPage() {
           : daysBetween(custom.from, custom.to) > MAX_CUSTOM_DAYS
             ? `Khoảng ngày tối đa ${MAX_CUSTOM_DAYS} ngày.`
             : null
-  const key = `${range.from}|${range.to}|${retry}`
+  const key = `${range.from}|${range.to}|${industry}|${retry}`
   const noun = RANGES.find((r) => r.value === preset).noun
 
   useEffect(() => {
     if (rangeError) return undefined
     let cancelled = false
-    const [from, to] = key.split('|')
-    Promise.all([getAnalyticsOverview({ from, to }), getAnalyticsBreakdown({ from, to })])
+    const [from, to, scoped] = key.split('|')
+    const query = { from, to, industry: scoped }
+    Promise.all([getAnalyticsOverview(query), getAnalyticsBreakdown(query)])
       .then(([overview, breakdown]) => !cancelled && setState({ key, overview, breakdown, error: null }))
       .catch((error) => !cancelled && setState({ key, overview: null, breakdown: null, error }))
     return () => {
@@ -112,7 +115,10 @@ export default function AdminOverviewPage() {
     setExportError(null)
     try {
       await exportAnalyticsCsv(range)
-      showToast('Đã xuất báo cáo CSV', `Số liệu từ ${range.from} đến ${range.to}.`)
+      showToast(
+        'Đã xuất báo cáo CSV',
+        `Số liệu từ ${range.from} đến ${range.to}${industry ? `, ngành ${industry}` : ''}.`,
+      )
     } catch (err) {
       setExportError(apiErrorMessage(err, 'Không xuất được báo cáo. Vui lòng thử lại.'))
     } finally {
@@ -132,6 +138,17 @@ export default function AdminOverviewPage() {
           <p className="page-sub">Số liệu sử dụng hệ thống, chất lượng chấm điểm và mức gọi dịch vụ AI.</p>
         </div>
         <div className={styles.controls}>
+          <label className={styles.industry}>
+            <span className="visually-hidden">Lọc theo ngành</span>
+            <select className="select" value={industry} onChange={(e) => setIndustry(e.target.value)}>
+              <option value="">Mọi ngành</option>
+              {INDUSTRIES.map((i) => (
+                <option key={i.value} value={i.value}>
+                  Ngành: {i.value}
+                </option>
+              ))}
+            </select>
+          </label>
           <div className={styles.segmented} role="group" aria-label="Khoảng thời gian">
             {RANGES.map((r) => (
               <button
@@ -208,8 +225,12 @@ export default function AdminOverviewPage() {
             label="Tổng người dùng"
             value={o ? nf.format(o.totalUsers) : '—'}
             unit="tài khoản"
-            note={o ? `+${nf.format(o.newUsers)} tài khoản mới ${noun}` : ' '}
-            positive={o?.newUsers > 0}
+            note={
+              o
+                ? `+${nf.format(o.newUsers)} tài khoản mới ${noun}${industry ? ' · không lọc theo ngành' : ''}`
+                : ' '
+            }
+            positive={o?.newUsers > 0 && !industry}
           />
           <Stat
             label="Lượt luyện tập"

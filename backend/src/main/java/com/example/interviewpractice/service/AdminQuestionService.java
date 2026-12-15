@@ -104,14 +104,15 @@ public class AdminQuestionService {
     }
 
     /**
-     * Ba danh sách "cần chú ý", mỗi danh sách tối đa limit câu: luyện nhiều nhất, điểm TB thấp nhất (câu có ít nhất
-     * {@value #MIN_SCORED_FOR_LOWEST} phiên đã chấm để một phiên điểm thấp không kéo câu lên đầu), chấm lỗi nhiều nhất.
+     * Ba danh sách "cần chú ý" trong phạm vi ngành/vị trí (null là mọi ngành/vị trí), mỗi danh sách tối đa limit câu:
+     * luyện nhiều nhất, điểm TB thấp nhất (câu có ít nhất {@value #MIN_SCORED_FOR_LOWEST} phiên đã chấm để một phiên
+     * điểm thấp không kéo câu lên đầu), chấm lỗi nhiều nhất.
      */
     @Transactional(readOnly = true)
-    public QuestionInsights insights(int limit) {
-        return new QuestionInsights(withUsage(sessions.mostPracticedQuestionIds(limit)),
-                withUsage(sessions.lowestScoreQuestionIds(MIN_SCORED_FOR_LOWEST, limit)),
-                withUsage(sessions.mostFailedQuestionIds(limit)), MIN_SCORED_FOR_LOWEST);
+    public QuestionInsights insights(String industry, String position, int limit) {
+        return new QuestionInsights(withUsage(sessions.mostPracticedQuestionIds(industry, position, limit)),
+                withUsage(sessions.lowestScoreQuestionIds(industry, position, MIN_SCORED_FOR_LOWEST, limit)),
+                withUsage(sessions.mostFailedQuestionIds(industry, position, limit)), MIN_SCORED_FOR_LOWEST);
     }
 
     /** Câu hỏi theo đúng thứ tự id, kèm số liệu luyện tập. */

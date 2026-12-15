@@ -84,10 +84,12 @@ public class AdminQuestionController {
     /** Câu hỏi cần chú ý: luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất. */
     @GetMapping("/insights")
     public QuestionInsights insights(
+            @RequestParam(required = false) @Size(max = 100, message = "Ngành tối đa 100 ký tự") String industry,
+            @RequestParam(required = false) @Size(max = 100, message = "Vị trí tối đa 100 ký tự") String position,
             @RequestParam(defaultValue = "5")
             @Min(value = 1, message = "limit phải từ 1 đến 20")
             @Max(value = 20, message = "limit phải từ 1 đến 20") int limit) {
-        return adminQuestionService.insights(limit);
+        return adminQuestionService.insights(blankToNull(industry), blankToNull(position), limit);
     }
 
     /** Số câu tổng, đang hiển thị, đã ẩn (không phụ thuộc bộ lọc). */

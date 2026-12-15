@@ -1,0 +1,64 @@
+# Triển khai một máy (EC2): Caddy (HTTPS + frontend + proxy /api) + backend + Postgres.
+# Chạy từ thư mục deploy/ trên máy chủ: docker compose --env-file .env up -d --build
+# Backend chạy đúng 1 instance vì hàng đợi chấm nằm trong bộ nhớ (ADR-001).
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: interview
+      POSTGRES_USER: interview
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Cần đặt POSTGRES_PASSWORD trong .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U interview -d interview"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    # Biến tùy chọn (AI_LLM_*, AI_CHECK_TIMEOUT, SPRING_MAIL_*, MAIL_FROM) chỉ cần có trong .env; mục environment bên dưới được ưu tiên
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/interview
+      SPRING_DATASOURCE_USERNAME: interview
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Cần đặt JWT_SECRET trong .env}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      FPT_AI_API_KEY: ${FPT_AI_API_KEY:-unused}
+      AUDIO_STORAGE: s3
+      AWS_REGION: ${AWS_REGION:-ap-southeast-1}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:-interview-ai-audio-giang}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?Cần đặt AWS_ACCESS_KEY_ID trong .env}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?Cần đặt AWS_SECRET_ACCESS_KEY trong .env}
+      FRONTEND_BASE_URL: https://${DOMAIN:?Cần đặt DOMAIN trong .env}
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -Duser.timezone=UTC
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

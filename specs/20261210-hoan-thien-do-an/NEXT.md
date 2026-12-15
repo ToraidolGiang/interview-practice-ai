@@ -38,3 +38,11 @@ Thứ tự merge gợi ý: #23 → #97/#98 → #101 → #102 → #103; sau đó 
 - Gmail SMTP giới hạn ~500 thư/ngày; thư có thể vào Spam.
 - Chi phí: `t3.small` chạy liên tục ~15–17 USD/tháng; dừng instance khi không dùng.
 - `git commit`: không thêm dòng Co-Authored-By/Generated with Claude (CLAUDE.md dự án).
+
+## Cập nhật 2026-12-15 (cuối ngày)
+- **T27 xong**: bản chính thức = `main` ff43773 trên EC2; tài khoản demo `demo.admin@…` và `demo.candidate@…` (@interview-practice.local), mật khẩu ở `~/demo-accounts.txt` trên EC2. Giang quyết định **không dọn DB**.
+- **T33 xong (PR #109)**: ablation 4 cấu hình, bảng mức khớp; kết luận: bốn cấu hình khớp ngang nhau (CI chồng), đối chiếu ý tác động rõ nhất lên CORRECTNESS; model đã đo gemini-3.5-flash khác model deploy.
+- **T34**: đã đo (6 bản ghi lặp lại), đóng cùng #104.
+- **Còn mở**: #99 (chờ Tuấn Anh duyệt lại), #104/#106/#107/#108/#109 (chờ review), T31 (gửi ~30 câu cho người IT rà), T36 và T41 (chờ T35). Bản port Python lệch `GeminiLlmClient.java`: cần chốt lại `SOURCE_PIN.md` sau khi đối chiếu tay.
+- Cổng 22 EC2 đang mở cho IP `42.112.94.68/32`; IP động, cân nhắc SSM Session Manager rồi đóng cổng.
+

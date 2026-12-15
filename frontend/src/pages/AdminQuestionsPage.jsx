@@ -233,7 +233,7 @@ export default function AdminQuestionsPage() {
                     <td data-label="Loại">
                       <span className="pill pill-gray">{questionTypeLabel(q.questionType)}</span>
                     </td>
-                    <td data-label="Mức">
+                    <td data-label="Độ khó">
                       <span className={`pill ${LEVEL_PILL[q.level] ?? 'pill-gray'}`}>
                         {levelOf(q.level)?.label ?? q.level}
                       </span>

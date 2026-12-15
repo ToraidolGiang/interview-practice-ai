@@ -55,7 +55,7 @@ class GeminiSttClientTest {
         AiProperties ai = new AiProperties(
                 new AiProperties.Gemini("secret-key", "http://gemini.test", "stt-model", "llm-model"),
                 new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(15), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(15), 0.2, null));
         client = new GeminiSttClient(builder.build(), new JsonMapper(), ai, recorder);
     }
 
@@ -86,7 +86,7 @@ class GeminiSttClientTest {
         AiProperties ai = new AiProperties(
                 new AiProperties.Gemini("secret-key", "http://gemini.test", "gemini-3.5-transcribe", "llm-model"),
                 new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(15), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(15), 0.2, null));
         GeminiSttClient transcribeClient = new GeminiSttClient(builder.build(), new JsonMapper(), ai, recorder);
         byte[] audio = {4, 5};
         transcribeServer.expect(once(),

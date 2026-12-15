@@ -36,7 +36,8 @@ class ConfigPropertiesTest {
         assertThat(ai.gemini().sttModel()).isNotBlank();
         assertThat(ai.gemini().llmModel()).isNotBlank();
         assertThat(ai.stt().timeout()).isEqualTo(Duration.ofSeconds(15));
-        assertThat(ai.llm().timeout()).isEqualTo(Duration.ofSeconds(15));
+        assertThat(ai.llm().timeout()).isEqualTo(Duration.ofSeconds(30));
+        assertThat(ai.llm().thinkingLevel()).isEqualTo("low");
         assertThat(ai.llm().temperature()).isEqualTo(0.2);
     }
 

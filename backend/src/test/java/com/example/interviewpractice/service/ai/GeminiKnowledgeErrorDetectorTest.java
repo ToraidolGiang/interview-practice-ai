@@ -51,7 +51,7 @@ class GeminiKnowledgeErrorDetectorTest {
         AiProperties ai = new AiProperties(
                 new AiProperties.Gemini("secret-key", "http://gemini.test", "stt-model", "llm-model"),
                 new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(15), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(15), 0.2, null));
         KnowledgeCheckProperties check = new KnowledgeCheckProperties(true, "check-model", "minimal",
                 Duration.ofSeconds(8));
         detector = new GeminiKnowledgeErrorDetector(builder.build(), new JsonMapper(), ai, check, recorder);

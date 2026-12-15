@@ -59,7 +59,7 @@ class GroqLlmAndCheckTest {
         AiProperties ai = new AiProperties(
                 new AiProperties.Gemini("unused", "http://gemini.test", "s", "l"),
                 new AiProperties.Fpt("x"), new AiProperties.Stt(Duration.ofSeconds(15)),
-                new AiProperties.Llm(Duration.ofSeconds(15), 0.2));
+                new AiProperties.Llm(Duration.ofSeconds(15), 0.2, null));
         llm = new GroqLlmClient(client, new JsonMapper(), ai, groq, recorder);
         detector = new GroqKnowledgeErrorDetector(client, new JsonMapper(), groq, recorder);
     }

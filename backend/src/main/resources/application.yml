@@ -53,14 +53,17 @@ ai:
   stt:
     timeout: 15s
   llm:
-    timeout: 15s
+    # Đo trên EC2: chấm một câu TECHNICAL mất 7-15 s, thỉnh thoảng hơn 25 s; 15 s cắt nhầm lượt chấm
+    timeout: ${AI_LLM_TIMEOUT:30s}
     temperature: 0.2
+    # low giảm độ trễ (gemini-3.8-flash không hỗ trợ minimal); đặt AI_LLM_THINKING_LEVEL= (rỗng) để dùng mặc định
+    thinking-level: ${AI_LLM_THINKING_LEVEL:low}
   # Lượt kiểm lỗi kiến thức chạy song song với lượt chấm chính (chỉ câu TECHNICAL có đáp án tham chiếu)
   check:
     enabled: ${KNOWLEDGE_CHECK_ENABLED:true}
     model: ${GEMINI_CHECK_MODEL:gemini-3-flash-preview}
     thinking-level: minimal
-    timeout: 8s
+    timeout: ${AI_CHECK_TIMEOUT:15s}
 
 aws:
   access-key-id: ${AWS_ACCESS_KEY_ID:}

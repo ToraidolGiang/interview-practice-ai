@@ -1,152 +1,109 @@
-# Hội đồng hỏi và phản biện: tài liệu ôn bảo vệ
+# Ôn bảo vệ: hội đồng hỏi và phản biện (bản theo tiêu chí của thầy)
 
-Cách dùng: đọc câu hỏi, **tự trả lời thành tiếng trước**, rồi mới đọc "Trả lời tốt". Mỗi mục có thêm "Phản biện" (cú hỏi vặn người hỏi hay dùng), "Đỡ phản biện" và "Bẫy" (điều không nên nói). Mọi số liệu lấy từ repo; nguồn ghi cuối mỗi mục. Điều chưa kiểm hoặc chưa làm được ghi rõ là "chưa kiểm", **hãy nói đúng như vậy, đừng làm tròn thành "xong"**. Bổ sung cho `docs/Cau_Hoi_Bao_Ve_Thiet_Ke.md` (phần thiết kế) và `docs/bao-ve/doc-hieu-code.md` (đọc hiểu code).
+Thầy đánh giá **quy trình thực hiện hơn mức hoàn thiện của sản phẩm**, và hỏi bằng **ví dụ**, không soi từng dòng code. Vì vậy tài liệu này tổ chức theo các tiêu chí thầy nêu: (1) dùng công cụ AI có kỷ luật, không lãng phí token, (2) CI/CD, (3) unit test, (4) phân quyền RBAC, (5) đọc hiểu, phân tích, đánh giá code. Mỗi mục có **ví dụ thật của dự án** để kể, câu hỏi thầy có thể hỏi, phản biện và chỗ cần nói thẳng là chưa làm. Chi tiết kỹ thuật sâu hơn (nếu cần) ở `docs/bao-ve/doc-hieu-code.md`, `docs/Cau_Hoi_Bao_Ve_Thiet_Ke.md`, `docs/ci-cd.md`, `docs/rbac.md`, `data/eval/report.md`.
 
-## 0. Năm quy tắc trả lời
+## 0. Cách kể một ví dụ (dùng cho mọi câu hỏi)
+**Tình huống → Hành động → Bằng chứng → Bài học.** Ví dụ ngắn: "CI từng đỏ ở PR #101 (tình huống) vì một test còn kỳ vọng timeout 15 giây sau khi em đổi thành 30 giây (nguyên nhân); em sửa test, đẩy lại (hành động); CI xanh cả 3 job và Tuấn Anh duyệt (bằng chứng); bài học: chạy cả bộ test, không chỉ nhóm test liên quan (bài học)." Nói được bốn phần này thì không cần thuộc code.
 
-1. **Nói giới hạn trước khi bị hỏi.** "Mẫu nhỏ, một người chấm không chuyên" nói trước thì là trung thực; bị bắt trước thì là che giấu.
-2. **Mọi số đi kèm n và khoảng tin cậy.** Không có n thì không đáng tin.
-3. **Chỉ nói "mức khớp" hoặc "nhất quán", không nói "chính xác"**, vì chưa có chuẩn chuyên gia (`data/eval/report.md`, mục Giới hạn).
-4. **Phân biệt "đã chạy thật" với "đã viết/thiết kế".** Ví dụ: sao lưu đã khôi phục thử; quy trình đổi database 8 bước mới chỉ viết, chưa chạy.
-5. **Bị hỏi điều chưa biết: nói "em chưa kiểm, cách kiểm là …"**, không bịa.
+Quy tắc trả lời: nói **giới hạn trước khi bị hỏi**; số liệu luôn kèm cỡ mẫu; dùng chữ "mức khớp với người chấm", không dùng "độ chính xác"; chỗ chưa làm thì nói "chưa làm, cách làm sẽ là …".
 
-## 1. Tóm tắt một phút và bảng số cần thuộc
-
-InterviewAI cho thí sinh luyện phỏng vấn bằng giọng nói: ghi âm, chuyển giọng thành chữ (STT), chấm bằng LLM theo rubric có trọng số, trả điểm, nhận xét, câu mẫu. Backend Spring Boot (context-path `/api`), frontend React/Vite, Postgres 16, audio ở S3. Chạy trên một máy EC2 qua `docker compose` (Caddy, backend, Postgres).
-
-| Nội dung | Số liệu | Nguồn / mức tin cậy |
+## 1. Bảng tổng hợp: tiêu chí → bằng chứng
+| Tiêu chí của thầy | Bằng chứng trong dự án | Chưa làm hoặc hạn chế (nói thẳng) |
 |---|---|---|
-| Bộ đo hội đồng LLM | 144 mẫu mỗi bên, 144/144 `OK`, 0 lỗi; 100 mẫu có nhãn người chấm; 36 câu TECHNICAL; 24 cụm câu hỏi | `data/eval/report.md` |
-| Gemini so với người chấm | QWK RELEVANCE 0,921 [0,874; 0,956], STRUCTURE 0,922, DEPTH 0,910; điểm nội dung 0–100: MAE 6,1 [4,8; 7,7], Spearman 0,964 | cùng file; **một người chấm không chuyên** |
-| Groq so với người chấm | QWK RELEVANCE 0,883, STRUCTURE 0,822 (MAE 0,56) | cùng file |
-| Gemini so với Groq | QWK 0,889 / 0,861 / 0,911; CORRECTNESS 0,974 (n = 36) | cùng file |
-| Quote bị hạ trên mẫu `OK` | Gemini 1, Groq 4 | cùng file |
-| Bộ cấu tạo (transcript máy ghép) | Gemini phát hiện ý bị bỏ 30/30, bắt hoán đổi 13/13; **recall có thể cao ảo** | cùng file |
-| Độ trễ T34 (14 lượt, bản deploy) | 14/14 `SCORED`; trung vị 8,25 s; lớn nhất 11,4 s; STT trung vị 1,0 s; LLM trung vị 4,6 s | `EV/dot3-do-tre-14-mau.md`; **chỉ 6 bản ghi khác nhau** |
-| Chạy thật 14/12 trên EC2 | 3 phiên: 93,8 / 90,0 / 35,0 (lượt cố tình sai); sửa transcript bỏ 1 ý: 93,8 → 75,0 | `EV/dot1-luong-chinh.md` |
-| Bộ nhớ lúc rảnh | backend 428 MiB, Postgres 78 MiB, Caddy 25 MiB; backend khởi động 15,4 s | `EV/spike-deploy.md` |
-| Sao lưu Postgres | cron 02:17 giờ VN, 7 bản xoay vòng ở S3; khôi phục thử ra đủ 2 user, 3 phiên, 815 câu hỏi | `docs/Trien_Khai.md` mục 5 |
-| Trọng số TECHNICAL | RELEVANCE 15, STRUCTURE 15, DEPTH 25, CORRECTNESS 35, Trình bày 10 | giao diện kết quả; `RubricConfig` |
-| Trọng số BEHAVIORAL | STRUCTURE 30, DEPTH 40, RELEVANCE 20, Trình bày 10 | cùng nguồn |
+| Dùng công cụ AI có kỷ luật, tiết kiệm token | Làm việc trực tiếp trên thư mục bằng Claude Code (không dùng web chat); `CLAUDE.md`/`AGENTS.md` ở gốc repo; tài liệu phân tích, thiết kế, tri thức trong `docs/`, `specs/` (35 file theo từng task: yêu cầu, thiết kế, ảnh hưởng, review); giao việc tìm kiếm, đọc tài liệu cho mô hình rẻ hơn | `CLAUDE.md` bản đầy đủ (T38) chưa xong; phần prototype Figma: **[Giang tự điền cách đã làm]** |
+| CI/CD | `ci.yml` (test backend với Postgres, JaCoCo, lint và build frontend, build image Docker), `cd.yml` (CI xanh thì đẩy image lên GHCR), branch protection bắt buộc `backend` và `frontend` xanh | CD chỉ đẩy image; **deploy lên EC2 vẫn làm tay** theo `docs/Trien_Khai.md`; branch protection đặt 0 approval bắt buộc |
+| Unit test | Khoảng 470 phương thức test trong 68 lớp test backend (đếm `@Test`, 2026-12-15); test tích hợp dùng Testcontainers; báo cáo độ phủ JaCoCo trong CI | **Frontend chưa có test** (T14 còn mở); test tích hợp cần Docker nên không chạy được trên máy khi Docker tắt; T47 (bổ sung test theo JaCoCo) còn mở |
+| RBAC | Mô hình User–Role–Permission (`V6__rbac.sql`), 8 permission, ma trận quyền có test, API gán/thu hồi role có audit | Admin đầu tiên tạo bằng SQL thủ công (có tài liệu) |
+| Đọc hiểu, phân tích, đánh giá code | Bài đọc hiểu code chấm điểm (`doc-hieu-code.md`); review chéo giữa hai thành viên có ví dụ cụ thể (mục 6); bộ đo đánh giá hệ thống chấm bằng 144 mẫu | Phần đọc hiểu của Tuấn Anh (T40 phần 2) và bài đánh giá code ghi trong kế hoạch của Tuấn Anh |
 
-Công thức tổng điểm: mỗi tiêu chí `trọng số × (điểm − 1) / 4`, cộng lại, làm tròn 1 chữ số (`ScoreCalculator`). Điểm 1 = 0%, điểm 5 = 100% trọng số.
+## 2. Dùng AI có kỷ luật và tiết kiệm token
+**Thầy có thể hỏi: "Em dùng AI thế nào để không tốn token vô ích?"**
+Ví dụ để kể:
+- **Không chat lại từ đầu mỗi lần**: dự án có `CLAUDE.md` và `AGENTS.md` ở gốc, tài liệu tổng quan trong `docs/knowledge/`, nên công cụ đọc một lần rồi dùng lại; thay vì dán lại bối cảnh vào mỗi câu hỏi.
+- **Mỗi việc có một thư mục tài liệu** (`specs/<task>/`: yêu cầu, thiết kế, ảnh hưởng, kế hoạch, review): AI làm theo thứ tự "hiểu → thiết kế → code → kiểm", không đoán.
+- **Phân công theo độ khó**: việc tìm kiếm và đọc tài liệu giao cho mô hình rẻ hơn; việc cần suy luận mới dùng mô hình mạnh.
+- **Chạy việc tốn công bằng script thay vì hỏi AI lặp lại**: ví dụ ablation 4 cấu hình chạy xong **mà không tốn lượt gọi API nào** vì dùng lại cache, và bảng so sánh được sinh bằng script (`scripts/eval/ablation_table.py`).
+- **Quy tắc "không bịa, nói xong khi đã chạy kiểm"**: mọi con số trong báo cáo lấy từ lần chạy thật; chỗ chưa kiểm ghi là "chưa kiểm".
+Phản biện: "Vậy AI làm hết thì em học được gì?" Đỡ: em là người đặt yêu cầu, quyết định và **kiểm chứng**. Ví dụ: AI viết bản sửa lỗi CORRECTNESS, nhưng chính em dựng test tái hiện (fail trước, pass sau) và Tuấn Anh bắt được chỗ sửa làm lỏng một chốt chặn (mục 6). AI không thay được việc đọc, kiểm, và chịu trách nhiệm.
+Phản biện: "Prototype giao diện làm thế nào?" **[Giang tự điền: có dùng Figma và LLM nối với plugin Figma không; prototype nào được duyệt trước khi code]**; nếu chưa theo đúng gợi ý của thầy, nói thẳng và nêu lý do.
 
-## 2. Bài toán và lựa chọn kỹ thuật
+## 3. CI/CD
+**"CI/CD của em làm gì? Cho ví dụ nó đã chặn hoặc bắt được lỗi."**
+Ví dụ để kể (đều có minh chứng trong `docs/ci-cd.md` hoặc lịch sử PR):
+1. **CI chặn merge**: PR #92 chứa test cố ý sai để chứng minh; CI đỏ ở job `backend` và GitHub không cho merge. Đây là cách kiểm branch protection hoạt động thật, không chỉ cấu hình.
+2. **CI bắt lỗi thật**: PR #101 đỏ vì một test cấu hình còn kỳ vọng 15 giây sau khi đổi mặc định thành 30 giây; sửa rồi xanh.
+3. **CD chỉ chạy khi CI xanh**: một lần CI không xanh thì CD bị bỏ qua (`skipped`); lần CI xanh thì CD đẩy image lên GHCR.
+4. **Mở rộng CI của chính em**: em thêm job build image backend (PR #103) để bảo đảm `Dockerfile` luôn build được.
+Phản biện: "Merge chỉ cần 0 approval thì còn gì là kiểm soát?" Đỡ: CI xanh là điều kiện bắt buộc (máy kiểm), còn review chéo là quy ước nhóm ghi trong `docs/ci-cd.md` (thay đổi nhạy cảm như phân quyền, chấm điểm phải có người độc lập đọc trước khi merge). Em thừa nhận 0 approval là thiết lập nhẹ; nếu nhóm lớn hơn sẽ đặt ≥ 1.
+Phản biện: "CD của em chưa tự deploy?" Đỡ: đúng, CD dừng ở đẩy image; deploy EC2 làm tay theo tài liệu có 8 bước đổi database và cách rollback. Lý do: một máy, quy mô đồ án; hướng phát triển là tự động hoá bước kéo image và khởi động lại.
 
-**Hỏi: Vì sao dùng LLM với rubric mà không huấn luyện mô hình chấm riêng?**
-Trả lời tốt: chưa có dữ liệu có nhãn đủ lớn và thời gian đồ án ngắn. LLM kèm rubric có mô tả neo cho phép chấm theo loại câu (hành vi, tình huống, kỹ thuật, giới thiệu) và giải thích được. Độ tin cậy kiểm bằng bộ đo 144 mẫu so với người chấm, không dựa vào cảm giác.
-Phản biện: "LLM không tất định, hôm nay 4 mai 3 thì sao?"
-Đỡ: đúng, đây là hạn chế đã biết. Giảm bằng nhiệt độ thấp (0,2), schema JSON ép đầu ra, điểm tổng do server tính (không để LLM tự cộng), chốt chặn quote, và lưu `model_version`/`prompt_version` để truy vết. **Chưa đo độ lặp lại**: bộ đo chạy một lần (`repeat=1`), nói thẳng như vậy.
-Bẫy: không nói "AI chấm chuẩn như giám khảo".
+## 4. Unit test
+**"Cho ví dụ một test em viết và nó có giá trị gì."**
+Ví dụ để kể:
+1. **Test tái hiện lỗi (fail trước, pass sau)**: lỗi điểm CORRECTNESS có thể lên 3 điểm dù không có trích dẫn hợp lệ. Em viết test dựng đúng chuỗi sự kiện, thấy nó fail, sửa mã, thấy nó pass. Test này là bằng chứng lỗi có thật và đã được sửa.
+2. **Test bắt chỗ sửa làm lỏng chốt chặn**: sau review, em thêm 2 test (3/4 tiêu chí quote bịa vẫn bị huỷ; trường hợp đối chứng 2/4 vẫn nhận) và **kiểm test mới thật sự fail khi bỏ phần sửa**: nếu test không fail khi mã sai thì test vô nghĩa.
+3. **Test ma trận quyền**: kiểm mỗi endpoint admin với bốn trường hợp (không token, thí sinh, admin, role chỉ có đúng permission đó): được phép thì 200, bị từ chối thì 403/401.
+4. **Test không phụ thuộc mạng**: gọi Gemini được thay bằng máy chủ giả, nên test nhanh và lặp lại được.
+Phản biện: "Độ phủ bao nhiêu? Có đủ không?" Đỡ: CI sinh báo cáo JaCoCo; em không dùng con số độ phủ để tự khen. Chỗ yếu đã biết: frontend chưa có test, một số lớp service độ phủ thấp (T47 sẽ bổ sung), test tích hợp cần Docker.
+Phản biện: "Test cho phần AI chấm thì kiểm gì khi LLM không tất định?" Đỡ: test mã tất định xung quanh LLM (tính điểm, kiểm quote, làm tròn) và cho LLM giả trả đầu ra cố định; còn **chất lượng chấm** đo riêng bằng bộ đo 144 mẫu (mục 8), vì đó là bài toán đánh giá, không phải unit test.
 
-**Hỏi: Vì sao hội đồng hai LLM (Gemini + Groq) mà không dùng một?**
-Trả lời tốt: để đo mức bất đồng giữa hai bên và làm phương án dự phòng. Quyết định cuối: **Gemini là chính, Groq là phụ** (đổi bằng `AI_PROVIDER`), căn cứ lần chạy thật trên EC2 và bộ đo (`EV/dot1-luong-chinh.md`).
-Phản biện: "Hai LLM đồng ý với nhau thì chứng minh được gì?"
-Đỡ: **không chứng minh kết quả đúng**; chỉ cho thấy nhất quán. Báo cáo ghi rõ điều này. Cái chứng minh duy nhất ở đây là mức khớp với người chấm, và người đó chỉ là một người không chuyên.
+## 5. Phân quyền RBAC
+**"Giải thích RBAC bằng một ví dụ."**
+Ví dụ để kể: thí sinh `demo.candidate` đăng nhập được, xem lịch sử của mình, nhưng mở `/admin/users` thì bị chặn (API trả 403). Quản trị `demo.admin` vào được trang đó. Sự khác nhau không nằm ở `if` trong từng màn hình mà ở bảng: **Role** (CANDIDATE, ADMIN) có các **Permission** (ví dụ `users.read`, `questions.write`, `analytics.read`); mỗi request hệ thống tra role và permission của người đó trong CSDL rồi so với quyền endpoint cần.
+Ví dụ hay: **khoá tài khoản có hiệu lực ngay**. Vì quyền và trạng thái được tra lại ở mỗi request, admin khoá một người thì token đang dùng của người đó bị từ chối ở request kế tiếp, không phải chờ token hết hạn 24 giờ. (Đổi lại: thêm một truy vấn mỗi request.)
+Ví dụ về sai lầm đã gặp: khi tạo admin đầu tiên em chỉ đổi cột `users.role` thì giao diện cho vào trang admin nhưng API vẫn trả 403, vì quyền thật lấy từ bảng `user_roles`. Bài học: nguồn sự thật về quyền chỉ có một chỗ; đã ghi vào `docs/Trien_Khai.md` để người khác không lặp lại.
+Phản biện: "Sao không để role trong token cho nhanh?" Đỡ: nhanh hơn nhưng thu hồi quyền chậm; với hệ thống có chức năng khoá tài khoản thì chọn đúng-ngay hơn nhanh.
+Phản biện: "Hai admin hạ vai nhau cùng lúc thì sao?" Đỡ: đây là lỗi đồng thời đã được ghi nhận thành issue #91 và đã đóng; **em chưa đọc lại bản sửa, sẽ xem trước buổi bảo vệ**.
 
-## 3. Rubric, quote và chống gian lận
+## 6. Đọc hiểu, phân tích, đánh giá code: ví dụ review chéo thật
+**"Cho ví dụ em đánh giá code của bạn, và bạn đánh giá code của em."**
+- **Em review Tuấn Anh (PR #98, trang quản lý người dùng)**: em chỉ ra `setPage(0)` đang gọi bên trong hàm cập nhật state của `setQuery`, trong khi hàm đó phải thuần (chế độ kiểm tra của React có thể gọi hai lần); và khi khoá/mở khoá gặp 404 thì danh sách chỉ tải lại mà không báo gì cho người dùng. Tuấn Anh sửa cả hai và bổ sung ảnh chụp 1366×768 và 390px theo yêu cầu của quy trình.
+- **Tuấn Anh review em (PR #99, sửa điểm CORRECTNESS)**: bạn chỉ ra sửa của em làm lỏng ngưỡng huỷ kết quả khi quá nửa trích dẫn bịa, kèm ví dụ số cụ thể và hai hướng sửa. Em chọn một hướng, thêm 2 test và kiểm test fail khi bỏ phần sửa. Đây là ví dụ rõ nhất cho "người viết không tự thấy lỗ hổng của mình".
+- **Tuấn Anh review PR #101**: bạn tính trường hợp xấu nhất của một lượt chấm (khoảng 90 giây) rồi đối chiếu với ngưỡng 300 giây của phiên để chắc không bị đánh nhầm timeout, và nhắc ghi vào tài liệu việc đổi model có thể làm lỗi `thinkingLevel`.
+Phản biện: "Review có phải chỉ làm cho có?" Đỡ: ba ví dụ trên đều dẫn tới thay đổi mã hoặc test, và có dấu vết trong lịch sử PR.
+**Đọc hiểu code**: bài đọc hiểu `doc-hieu-code.md` giải thích hai cơ chế bằng **ví dụ tính tay**: (a) hạ bậc khi trích dẫn không có trong transcript; (b) làm tròn điểm CORRECTNESS. Ví dụ (b): 5 ý nêu đủ và 3 ý bỏ sót trên 8 ý cho 0,625 × 4 = 2,5; làm tròn lên thì được 4 điểm, làm tròn "về số chẵn" sẽ ra 3, nên dự án dùng cách làm tròn lên và có test cho đúng ca này.
 
-**Hỏi: Quote validator làm gì, vì sao cần?**
-Trả lời tốt: mọi tiêu chí ≥ 3 điểm phải kèm trích dẫn nguyên văn có trong transcript; không có thì hạ về 2 và gắn `quoteInvalid`. Mục đích là bắt LLM "khen suông" hoặc bịa bằng chứng, và chống thí sinh gài lệnh. So khớp sau khi chuẩn hoá (NFC, chữ thường, bỏ dấu câu), chấp nhận quote ghép bằng "...", hợp lệ khi **quá nửa** mảnh là chuỗi con (`QuoteValidator`, xem `doc-hieu-code.md`).
-Phản biện 1: "Vì sao hạ về 2 mà không về 1?"
-Đỡ: quy tắc nằm ở `docs/business/Rubric_Cham_Diem.md` mục 6. Lý do thiết kế **không được ghi** trong tài liệu; hợp lý là 2 nghĩa là "chưa chứng minh được", còn 1 nghĩa là "sai hoàn toàn". Nói đây là lý giải, không phải trích dẫn.
-Phản biện 2: "Quote đúng một nửa thì sao?" Đáp: không hợp lệ (`valid * 2 > counted.size()`).
-Phản biện 3 (rất hay bị hỏi): "Nếu mọi quote đều bịa thì có huỷ kết quả không?"
-Đỡ: có: nếu quá nửa tiêu chí bị hạ thì ném `INVALID_RESULT` và chấm lại một lần (`OneRetry`). **Có một lỗ hổng đã được review bắt** (xem mục 4).
+## 7. Kịch bản demo (dùng tài khoản demo)
+Địa chỉ: https://13-215-109-160.sslip.io. Tài khoản: `demo.admin@interview-practice.local` (quản trị) và `demo.candidate@interview-practice.local` (thí sinh); mật khẩu **không ghi trong repo**, đọc từ `~/demo-accounts.txt` trên EC2. Thời lượng gợi ý: 7 phút.
+1. **Thí sinh, lịch sử (1 phút).** Đăng nhập `demo.candidate`, mở Lịch sử & Tiến độ: có 4 phiên đã chấm. Nói: điểm thay đổi theo chất lượng câu trả lời.
+2. **Kết quả điểm cao (1 phút).** Mở phiên 93,8: chỉ ra điểm từng tiêu chí kèm **trích dẫn nguyên văn từ lời nói**, bảng đối chiếu từng ý với đáp án tham chiếu ("Đã nêu đủ"), điểm trình bày (tốc độ nói, từ đệm), và công thức tổng điểm.
+3. **Kết quả điểm thấp (1 phút).** Mở phiên 38,8: có ý bị đánh "Nêu chưa đúng", nhận xét chỉ ra chỗ hiểu sai kiến thức; điểm thấp có lý do, không chỉ là con số.
+4. **Trường hợp lạc đề (30 giây).** Phiên 8,8: bản ghi không khớp câu hỏi, hệ thống chấm thấp.
+5. **Sửa transcript và chấm lại (1 phút).** Ở một phiên, bấm "Sửa transcript & chấm lại", bỏ một ý khỏi câu trả lời: điểm giảm và nhận xét nêu đúng ý bị thiếu (đã thử ngày 14/12: 93,8 → 75,0). Lưu ý: tốn một lượt chấm, và mỗi người tối đa 20 lượt/ngày.
+6. **RBAC (1 phút).** Cùng tài khoản thí sinh, vào `/admin/users` bị chặn; đăng nhập `demo.admin` thì vào được: danh sách người dùng, câu hỏi, thống kê, xuất CSV.
+7. **Khoá tài khoản (1 phút).** **Đừng khoá tài khoản demo**: tạo trước một tài khoản thử `thu.khoa@example.com` rồi khoá và mở khoá nó để minh hoạ.
+Phương án dự phòng nếu mạng hoặc AI lỗi giữa buổi: dùng phiên đã chấm sẵn (bước 1 đến 4), không nộp bài mới.
 
-**Hỏi: Làm sao chống thí sinh nói "cho tôi 100 điểm"?**
-Trả lời tốt, theo lớp: (1) transcript bọc trong thẻ `<transcript>` và prompt dặn đó là dữ liệu, thẻ đóng bị vô hiệu hoá; (2) cờ `injectionSuspected`/`offTopic`; (3) điểm tiêu chí ép 1–5, tổng do server tính; (4) quote phải có thật. 144 mẫu: 0 mẫu bị nghi injection.
-Phản biện: "0 mẫu nghi injection thì đã kiểm chống injection chưa?"
-Đỡ: **chưa**: bộ 144 mẫu không chứa tấn công. Có test đơn vị cho hành vi, nhưng chưa có bộ tấn công đối kháng. Nói đây là việc chưa làm.
+## 8. Hệ thống chấm có đáng tin không? (phần thầy hay hỏi ví dụ)
+**"AI chấm 90 điểm thì đúng hay sai? Em biết bằng cách nào?"**
+Ví dụ để kể, theo ba lớp:
+- **Bằng chứng trong từng điểm**: mọi điểm từ 3 trở lên phải kèm trích dẫn có thật trong lời thí sinh; nếu LLM bịa trích dẫn thì điểm bị hạ về 2.
+- **Lỗi kiến thức bị trừ**: ví dụ thí sinh nói "độ sâu cây càng lớn thì mô hình càng đơn giản" (ngược với thực tế): hệ thống nhận ra, ý đó bị đánh sai và điểm CORRECTNESS giảm; điểm tổng của câu đó là 38,8, so với 93,8 của câu trả lời đủ ý.
+- **Đo trên 144 mẫu so với người chấm**: mức khớp cao (ví dụ QWK 0,92 với tiêu chí độ liên quan). Nhưng nói đúng: đây là mức khớp với **một người chấm không chuyên**, không phải "đúng theo chuyên gia".
+Phản biện 1: "0,92 nghĩa là chấm đúng 92%?" Đỡ: không. Đó là hệ số đồng thuận giữa hai bên chấm trên thang 1–5, cho biết hai bên cho điểm gần nhau; không phải tỷ lệ đúng.
+Phản biện 2: "Hai LLM đồng ý với nhau thì đúng rồi chứ?" Đỡ: không: hai mô hình có thể sai giống nhau. Cái đáng tin hơn là đối chiếu với con người, và em chỉ có một người; em ghi đó là hạn chế lớn nhất.
+Phản biện 3: "Có phần nào của hệ thống chấm làm tăng độ khớp không?" Đỡ (ví dụ ablation): em bật dần bốn lớp (chấm thẳng, đối chiếu ý, quote, kiểm lỗi). **Mức khớp của bốn cấu hình gần như ngang nhau** (khoảng tin cậy chồng lên nhau); đối chiếu ý cải thiện CORRECTNESS rõ nhất (QWK 0,944 → 0,983, mẫu 25). Quote và kiểm lỗi không tăng độ khớp, giá trị của chúng là **chống bịa và chống bỏ sót**, thứ mà 144 mẫu sạch gần như không thử được. Điều này nói lên đúng một bài học quy trình: đo trước khi tuyên bố một bước "cải thiện".
+Phản biện 4: "Chấm bao lâu?" Đỡ: đo 14 lượt trên bản deploy: 14/14 thành công, trung vị 8,25 giây, lớn nhất 11,4 giây, đạt mục tiêu ≤ 12 giây; nhưng chỉ có 6 bản ghi khác nhau lặp lại, nên chưa nói được những lượt chậm nhất.
 
-## 4. Hai bài code và bài học review
+## 9. Điều nên chủ động nêu (nói trước khi thầy hỏi)
+1. Chuẩn so sánh chỉ một người chấm không chuyên; gold là dữ liệu tổng hợp; mẫu theo loại câu chỉ 25.
+2. Model đã đo bộ ablation (`gemini-3.5-flash`) khác model đang chạy (`gemini-3.8-flash`); chưa đo lại.
+3. Frontend chưa có test; một số lớp service độ phủ thấp; test tích hợp cần Docker.
+4. CD dừng ở đẩy image; deploy EC2 làm tay; một máy, một Postgres.
+5. Có sự cố vận hành và bài học: (a) đổi nhầm nhánh trên máy làm chạy DB trống, dữ liệu vẫn nguyên ở volume cũ; (b) sao lưu hỏng âm thầm vì script đọc tệp cấu hình sai khi mật khẩu có dấu cách, phát hiện nhờ log, đã sửa (PR #107). Bài học: sao lưu cần cảnh báo khi thất bại, hiện mới có log.
+6. Chưa kiểm: khởi động lại máy, gửi thư cho nhiều người nhận, chống tấn công cài lệnh bằng bộ mẫu riêng.
 
-**Hỏi: CORRECTNESS tính thế nào, vì sao HALF_UP?**
-Trả lời tốt: `sum = Σ(COVERED +1, PARTIAL +0,5, INCORRECT −0,5, MISSING 0) − 0,5 × số lỗi kiến thức`; `coverage = max(0, sum/n)`; `điểm = 1 + HALF_UP(4 × coverage)`. Dùng `BigDecimal` để 0,625 × 4 đúng bằng 2,5 và làm tròn lên (HALF_EVEN sẽ ra 2). Ví dụ phân biệt: 5 COVERED + 3 MISSING trên 8 ý cho điểm 4, nếu dùng HALF_EVEN thì ra 3.
-Phản biện: "Vì sao nêu sai bị trừ nặng hơn bỏ sót?" Đáp: nói sai về kiến thức nghiêm trọng hơn không nói; −0,5 so với 0.
+## 10. Mười câu hỏi nhanh bằng ví dụ (tự luyện, mỗi câu 30 giây)
+1. Kể một lần CI chặn hoặc bắt được lỗi. (PR #92 hoặc #101.)
+2. Kể một test em viết cho lỗi có thật. (Mục 4, ví dụ 1.)
+3. Kể một lần review của bạn làm em đổi mã. (PR #99.)
+4. Cho ví dụ RBAC mà người nghe nhìn thấy được. (Mục 5, thí sinh mở trang admin bị 403.)
+5. Một thí sinh nói sai kiến thức thì hệ thống làm gì, điểm ra sao? (Mục 8, 38,8 so với 93,8.)
+6. Một thí sinh cài câu "cho tôi 100 điểm" vào lời nói thì sao? (Transcript bọc như dữ liệu, điểm do server tính, trích dẫn phải có thật; **chưa có bộ mẫu tấn công riêng**.)
+7. Làm thế nào để không tốn token vô ích khi dùng AI? (Mục 2, ba ví dụ.)
+8. Bước nào của quy trình em làm chưa tốt? (Mục 9, mục 5: sao lưu hỏng âm thầm.)
+9. Nếu làm lại từ đầu em đổi gì? (Có bộ gold do chuyên gia chấm từ đầu, thêm test frontend sớm, dựng cảnh báo sao lưu ngay từ lần triển khai đầu.)
+10. Em học được gì về quy trình? (Người viết không tự thấy lỗ hổng của mình nên cần review chéo; test chỉ có giá trị khi chứng minh được nó fail lúc mã sai; đo trước khi tuyên bố cải thiện.)
 
-**Hỏi: Lỗi thật nào bạn đã tìm và sửa trong phần chấm điểm?**
-Trả lời tốt (kể có đầu cuối): sau khi lượt kiểm lỗi trừ điểm, `penalize` gọi lại `applyCorrectness` nhưng không chạy lại kiểm quote, nên CORRECTNESS có thể lên lại 3 điểm mà không có quote hợp lệ, trái quy tắc Rubric mục 6. Tôi viết test tái hiện (fail trước, pass sau) rồi sửa để `applyCorrectness` tự hạ về 2 (PR #99).
-Phản biện (chính là điều Tuấn Anh bắt được trong review #99): "Sửa như vậy có làm lỏng chốt chặn nào không?"
-Đỡ: **có**. Sau khi hạ sớm, CORRECTNESS còn 2 điểm nên `QuoteValidator.check` (chỉ đếm tiêu chí ≥ 3) không đếm nó nữa; ngưỡng "quá nửa quote bịa" lỏng đi một tiêu chí. Ví dụ: RELEVANCE và DEPTH bịa quote, mọi ý CORRECTNESS cũng bịa: trước là 3/4 bị huỷ, sau sửa lần đầu chỉ còn 2/4 nên được nhận. Đã sửa bằng cách cộng CORRECTNESS bị hạ sớm vào số đếm, thêm 2 test (3/4 vẫn huỷ, đối chứng 2/4 vẫn nhận), và **đã kiểm test mới fail khi bỏ phần sửa**. Bài học: sửa một chỗ phải rà các chốt chặn dùng cùng dữ liệu; CI xanh không có nghĩa chưa có lỗ hổng vì thiếu test.
-Bẫy: không chê review; nói review là lớp kiểm thứ hai và ghi nhận ai bắt được.
-
-## 5. Bộ đo và cách đọc số liệu
-
-**Hỏi: QWK 0,92 nghĩa là AI chấm đúng 92%?**
-Trả lời tốt: không. QWK là hệ số đồng thuận có trọng số bậc giữa hai bên chấm trên thang 1–5 (1 là hoàn toàn khớp, 0 là ngang ngẫu nhiên), không phải tỷ lệ đúng. Nó nói AI **khớp với một người chấm không chuyên**, không nói AI đúng theo chuyên gia.
-Phản biện 1: "Chuẩn so sánh là một người, sao tin được?" Đỡ: không tin tuyệt đối; không có đồng thuận người–người nên **không có mức trần tham chiếu**. Bước kế khuyến nghị: người IT rà ~30 câu lệch (`review_list.csv`, việc T31 còn mở).
-Phản biện 2: "`claude_blind` khớp tốt, đó là bằng chứng độc lập?" Đỡ: không: Claude cũng là LLM và là bên viết bộ gold, cùng kiểu thiên lệch.
-Phản biện 3: "Bộ gold từ đâu?" Đỡ: gold tổng hợp, không phải dữ liệu thi thật do chuyên gia chấm.
-Phản biện 4: "Bộ cấu tạo đạt 30/30, vậy phát hiện ý bị bỏ hoàn hảo?" Đỡ: **không kết luận**: transcript do máy ghép từ `reference_answer` nên recall cao ảo; chỉ 13/30 ý hoán đổi được; không đo `reference_answer` có đúng hay không; Groq có 30 biến thể thiếu kết quả bị loại.
-Phản biện 5: "CI rộng nghĩa gì?" Đỡ: chưa đủ dữ liệu; nhóm theo loại câu n = 25 nên ghi "mẫu nhỏ, không kết luận".
-Bẫy: không bao giờ nói "độ chính xác", "đúng 9x%".
-
-## 6. Độ trễ và bất đồng bộ
-
-**Hỏi: Chấm mất bao lâu, đạt mục tiêu ≤ 12 giây chưa, bằng chứng?**
-Trả lời tốt: đo T34 trên bản deploy, 14 lượt tuần tự: 14/14 xong, trung vị 8,25 s, lớn nhất 11,4 s, tức đều ≤ 12 s. Gồm STT ~1 s, LLM ~4,6 s (kiểm lỗi chạy song song).
-Phản biện: "14 mẫu đủ chưa?"
-Đỡ: **chưa đủ để nói đuôi chậm**: chỉ 6 bản ghi khác nhau lặp lại, chạy tuần tự một người, một khung giờ; câu hỏi không khớp nội dung bản ghi; độ phân giải đo 1 s. Một lần khảo sát trước đó có một lượt 26 s trong 8 lần. Nên ghi thêm ≥ 8 bản ghi mới và đo lại.
-Phản biện nối tiếp: "Vì sao từ 11–15 s xuống còn ≤ 11,4 s?"
-Đỡ: sau khi đặt `thinkingLevel: low` (bỏ 300–500 token suy nghĩ) và nâng timeout 15 → 30 s, kiểm lỗi 8 → 15 s. Nhưng hai lần đo khác ngày, khác mẫu, **chưa tách được phần đóng góp của từng thay đổi**.
-
-**Hỏi: Vì sao `evaluate` trả 202?** Tránh giữ request dài; trạng thái `PROCESSING → SCORED | FAILED`, client hỏi lại mỗi giây. Khởi động lại giữa chừng: phiên `PROCESSING` quá hạn thành `FAILED SERVER_RESTART`, người dùng chấm lại; hàng đợi nằm trong bộ nhớ nên mất. Đây là hạn chế đã nêu.
-
-**Hỏi: Chuyện timeout 15 s đã xảy ra thật, bạn xử lý ra sao?** Lượt 3 ngày 14/12 hai lần gọi LLM cùng dừng đúng 15,0 s nên báo `LLM_ERROR`; lượt kiểm lỗi 8 s cũng bị cắt nên mất lỗi kiến thức. Đo lại, nâng timeout và `thinkingLevel`, đặt qua biến môi trường. Tuấn Anh kiểm trường hợp xấu nhất khoảng 90 s, vẫn dưới ngưỡng 300 s nên không bị đánh nhầm timeout phiên.
-Lưu ý cần nhớ: model không hỗ trợ `thinkingLevel` sẽ trả 400 cho mọi lượt chấm; khi đó đặt `AI_LLM_THINKING_LEVEL=` (trống).
-
-## 7. Triển khai, vận hành, bảo mật
-
-**Hỏi: Vì sao chuyển từ Render sang một máy EC2?**
-Trả lời tốt: người dùng yêu cầu và vì trong thiết kế ban đầu Render cần ba thứ chưa chắc chắn: proxy `/api`, cổng SMTP, và database miễn phí hết hạn 30 ngày. EC2 một máy (Caddy làm proxy cùng origin, Postgres ngay trên máy, có sao lưu) bỏ được cả ba rủi ro đó. Đổi lại: một điểm lỗi duy nhất, tự vận hành.
-Phản biện: "Máy hỏng thì sao?" Đỡ: dựng lại theo `docs/Trien_Khai.md`, khôi phục từ sao lưu S3 (tối đa mất khoảng 1 ngày dữ liệu), audio còn nguyên ở S3. **Chưa kiểm** khởi động lại máy và chưa kiểm đủ bước "dựng lại từ đầu bởi người khác" (T29 của Tuấn Anh còn mở).
-
-**Hỏi: Bạn bảo vệ bí mật thế nào?** Khoá chỉ ở `.env` trên máy chủ (quyền 600, không commit); `JWT_SECRET` và mật khẩu DB tự sinh; IAM user chỉ có Put/Get/Delete trên bucket; mật khẩu và khoá do người có tài khoản tự nhập, không chuyển qua chat; key AWS cũ đã vô hiệu rồi xoá sau khi key mới chạy.
-Phản biện: "Cổng 22 mở cho IP cá nhân, IP đổi thì sao?" Đỡ: đúng, đã gặp hai lần trong một ngày. Giải pháp tốt hơn: dùng SSM Session Manager (role máy đã có quyền SSM) rồi đóng hẳn cổng 22. **Chưa làm.**
-Phản biện: "Đã có sự cố nào do vận hành?" Đỡ (kể thẳng): (1) đổi nhầm nhánh trên máy nên compose gốc chạy DB trống, dữ liệu thật vẫn nằm nguyên ở volume cũ, ghi vào tài liệu; (2) sao lưu hỏng âm thầm vì script `source .env` trong khi mật khẩu mail có dấu cách, phát hiện nhờ log, đã sửa (PR #107); (3) biến cấu hình trong `.env` không tới backend vì compose chỉ chuyển biến liệt kê, đã thêm `env_file`. Bài học: cần giám sát cho sao lưu (hiện chỉ có log, chưa có cảnh báo khi thất bại).
-
-**Hỏi: Chi phí?** `t3.small` chạy liên tục khoảng 15–17 USD mỗi tháng (**ước tính, chưa xác minh với hoá đơn**); dừng máy khi không dùng. Giá và hạn mức nhà cung cấp AI chưa xác minh nên báo cáo không đưa chi phí AI.
-
-**Hỏi: Mail quên mật khẩu hoạt động ra sao?** Gmail SMTP cổng 587 với mật khẩu ứng dụng; thư thật đã gửi và nhận. Hạn chế: Gmail giới hạn khoảng 500 thư/ngày (con số này từ hiểu biết chung, chưa tra lại tài liệu Google), thư có thể vào Spam, chưa thử nhiều người nhận. Nếu không cấu hình thì link chỉ ghi ra log.
-
-## 8. RBAC và dữ liệu
-
-**Hỏi: Phân quyền hoạt động thế nào, vì sao không nhét role vào JWT?**
-Trả lời tốt: mô hình User–Role–Permission (`V6__rbac.sql`), 8 permission dạng `tainguyen.hanhdong`. JWT chỉ cho biết ai; mỗi request nạp lại trạng thái và quyền từ CSDL (một truy vấn), nên khoá tài khoản hoặc đổi quyền có hiệu lực ngay, không cần chờ token hết hạn. Đổi lại thêm một truy vấn mỗi request (chấp nhận ở quy mô này).
-Phản biện: "Tạo admin đầu tiên thế nào, có lỗ hổng không?"
-Đỡ: đăng ký chỉ nhận `CANDIDATE`; admin đầu tiên nâng bằng SQL, **phải đổi cả `users.role` lẫn `user_roles`** (chỉ đổi cột cũ thì giao diện cho vào nhưng API trả 403, đã gặp thật). Nên dùng script có kiểm; hiện là bước thủ công có tài liệu.
-Phản biện: "Hai admin hạ vai trò nhau cùng lúc thì sao?" Đỡ: đã có issue #91 (deadlock khi hai admin hạ vai nhau và thiếu test đồng thời), đã đóng; hỏi lại cách giải quyết cụ thể trước khi bảo vệ (**tôi chưa đọc bản sửa**, cần mở PR đó ra đọc).
-
-## 9. Quy trình làm việc nhóm
-
-**Hỏi: Chất lượng được kiểm soát thế nào?** Branch protection, mọi thay đổi qua PR có CI xanh (backend test, frontend lint/build, build image Docker) và người còn lại review. Ví dụ thật trong dự án: review bắt CI đỏ ở `ConfigPropertiesTest` (còn kỳ vọng `15s` sau khi đổi timeout; lỗi do chỉ chạy một nhóm test cục bộ) và bắt lỗ hổng ngưỡng ở #99.
-Phản biện: "Review hai người, ai review code của ai?" Đỡ: Tuấn Anh review PR của Giang và ngược lại; PR giao diện admin do Tuấn Anh tự review trước, Giang review sau (ghi trong lịch sử PR).
-Hạn chế: test tích hợp dùng Testcontainers cần Docker, chạy được trên CI nhưng không chạy được trên máy khi Docker tắt; chưa có test frontend (T14 còn mở).
-
-## 10. Hạn chế nên chủ động nêu (nói trước khi bị hỏi)
-
-1. Chuẩn so sánh chỉ một người không chuyên, gold tổng hợp, mẫu nhỏ: không có chuẩn chuyên gia.
-2. Chưa đo độ lặp lại (một lần chạy) và chưa có bộ tấn công injection.
-3. Độ trễ đo trên 6 bản ghi lặp lại, tuần tự một người dùng; chưa đo đồng thời.
-4. Một máy, một Postgres; hàng đợi chấm nằm trong bộ nhớ; chưa có cảnh báo sao lưu hỏng; cổng 22 phụ thuộc IP.
-5. STT có thể nghe sai thuật ngữ và bỏ từ đệm (đếm từ đệm 1 trong khi người nói chủ ý 3); đã giảm bằng cho sửa transcript rồi chấm lại.
-6. Mail phụ thuộc Gmail (500 thư/ngày).
-7. Giá và hạn mức AI chưa xác minh; chi phí EC2 là ước tính.
-
-## 11. Mười câu hỏi vặn nhanh (tự luyện trả lời trong 30 giây mỗi câu)
-
-1. Nếu LLM trả quote đúng nhưng điểm vô lý (quote nói điều ngược lại) thì quote validator có bắt được không? (Đáp gợi ý: **không**: nó chỉ kiểm quote có trong transcript, không kiểm quote có ủng hộ điểm. Đó là việc của đối chiếu ý và lượt kiểm lỗi kiến thức; nói đây là hạn chế.)
-2. Bỏ lượt kiểm lỗi kiến thức thì mất gì? (Ablation 4 cấu hình đã thiết kế, T30; **bảng số T33 chưa chạy**, đừng nói số.)
-3. Vì sao điểm trình bày chỉ 10%? (Tách khỏi nội dung để lỗi STT không kéo điểm nội dung; tốc độ nói 140–230 từ/phút lý tưởng.)
-4. Người dùng gian lận bằng cách đọc đáp án mẫu? (Đáp án tham chiếu chỉ có ở endpoint admin, tách DTO; nhưng nội dung câu hỏi công khai, nên người biết đáp án vẫn nói được. Giới hạn bản chất.)
-5. Giới hạn dùng? (20 lượt chấm mỗi ngày và 3 phiên đồng thời mỗi người; không chặn được tạo nhiều tài khoản để đốt quota: rủi ro đã nêu.)
-6. Sửa transcript có lạm dụng được không? (Có thể sửa để "chữa" nội dung; giao diện dặn chỉ sửa từ bị nhận sai; điểm chấm lại theo transcript đã sửa nên đây là công cụ cho lỗi STT, không phải bằng chứng thi. **Chưa kiểm** hệ thống có lưu vết bản transcript gốc hay không; đọc mã trước khi khẳng định.)
-7. Sao lưu có đáng tin chưa? (Đã khôi phục thử thật; nhưng lỗi `source .env` cho thấy phải có cảnh báo khi thất bại.)
-8. Làm sao biết model nào chấm điểm cũ? (`model_version`, `prompt_version`, `rubric_version` lưu mỗi kết quả; chấm lại ghi đè bản cũ.)
-9. Điều gì xảy ra khi Gemini hết quota (429)? (Có lúc 429 liên tục khi chạy đo 144 mẫu; phương án phụ Groq qua `AI_PROVIDER`; hạn mức ngày Groq cũng cạn một lần.)
-10. Nếu làm lại từ đầu bạn đổi gì? (Gợi ý trả lời trung thực: có bộ gold do chuyên gia chấm từ đầu, đo độ lặp lại, và dựng giám sát sao lưu ngay từ lần triển khai đầu.)
-
-## 12. Hiện trạng công việc (kiểm trên GitHub ngày 2026-12-15)
-
-Để trả lời "đã xong hết chưa": **chưa**. Đã xong và đã merge: bộ đo hội đồng LLM, RBAC (T42, T43), quản trị người dùng và giao diện (T15–T22), CI/branch protection (T44), đọc hiểu code (T40, PR #100), bộ triển khai EC2 (#102), CI build image (#103), tối ưu timeout/thinking (#101). Còn mở: #99 (sửa CORRECTNESS, chờ duyệt lại), #104, #106, #107 (tài liệu và sao lưu); việc của Giang: T6, T23, T24 (đóng khi #104 merge), T27 (deploy chính thức, dọn DB), T31 (phần gửi ~30 câu cho người IT rà), T33 (ablation), T34 (đóng hoặc đo lại với bản ghi mới), T36, T41 (tổng duyệt). Việc của Tuấn Anh còn mở: T5, T7, T9, T10, T13, T14, T29, T32, T35, T37–T39, T45–T48.
+## 11. Hiện trạng công việc (kiểm GitHub 2026-12-15)
+Chưa xong hết. Đã xong: bộ đo 144 mẫu, RBAC (T42, T43), quản trị người dùng và giao diện (T15–T22), CI và branch protection (T44), đọc hiểu code phần Giang (T40), bộ triển khai EC2, tối ưu timeout/thinking, tài khoản demo và bản deploy chính thức (T27). Còn mở: PR #99, #104, #106, #107, #108, #109 (chờ duyệt); T31 (gửi ~30 câu cho người IT rà); T36, T41 (chờ người dùng thử T35 của Tuấn Anh); và các việc của Tuấn Anh (T5, T7, T9, T10, T13, T14, T29, T32, T35, T37–T39, T45–T48).

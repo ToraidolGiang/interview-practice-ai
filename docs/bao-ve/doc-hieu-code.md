@@ -94,7 +94,7 @@ Trước khi sửa: fail với "CORRECTNESS 3 điểm, quote null" (17 test cũ 
 `QuoteValidator.MIN_SCORE_REQUIRING_QUOTE` / `DOWNGRADED_SCORE` (đổi thành `public`). Nhờ vậy cả `score` lẫn `penalize` đều giữ quy tắc.
 
 **Chưa kiểm**: các test tích hợp (`EvaluationPipelineIntegrationTest`, `KnowledgeCheckPipelineTest`, `RescoreIntegrationTest`)
-cần Docker (Testcontainers), máy này chưa bật Docker nên chưa chạy; cần chạy trên CI hoặc sau khi bật Docker.
+cần một Postgres thật (CI cấp sẵn; trên máy chạy bằng Docker), máy này chưa bật Docker nên chưa chạy; cần chạy trên CI hoặc sau khi bật Docker.
 
 Câu hỏi bảo vệ gợi ý: "điều gì xảy ra nếu lượt kiểm lỗi làm điểm CORRECTNESS tăng lại mức đã bị hạ?".
 

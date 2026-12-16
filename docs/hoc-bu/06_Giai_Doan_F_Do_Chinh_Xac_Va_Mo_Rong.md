@@ -67,7 +67,7 @@ Thời gian: 06 - 22/11/2026. Tuấn Anh làm bộ dữ liệu chuẩn và công
 - **Tự test E2E 22/11 (backend thật, Gemini thật):** chấm lại phiên cây quyết định mất **5,4s**; bắt đúng lỗi nhập nhầm, CORRECTNESS 4 → 3, tổng 76,3 → 66,3. `api_usages`: lượt kiểm lỗi 514 token (2,1s), lượt chấm chính 1.908 token (4,1s), tức token tăng khoảng 27%.
 - **Giới hạn:** vẫn dựa vào kiến thức của LLM; mới thử trên một ca; chưa đo tỷ lệ bắt đúng/báo nhầm; đơn giá model preview chưa xác minh.
 
-### Bước 5. Hướng RAG (xem `docs/Huong_Mo_Rong.md`)
+### Bước 5. Hướng RAG (xem `docs/tien-do/Huong_Mo_Rong.md`)
 - **Vì sao:** `reference_answer` do AI soạn và chưa ai duyệt hết; kiểm lỗi dựa vào kiến thức LLM. Muốn điểm **có căn cứ**, cần nguồn tri thức độc lập, có trích dẫn.
 - **Các thành phần:** ingestion (nạp tài liệu, cắt đoạn, metadata, giấy phép), kho vector (đề xuất `pgvector` trong PostgreSQL, **chưa xác minh** trên môi trường deploy), retrieval theo (câu hỏi + từng ý), grounding (không có căn cứ thì `UNVERIFIED`), port `KnowledgeRetriever`, phiên bản `knowledgeVersion`. `KnowledgeErrorDetector` đã là port nên chỉ cần thay adapter.
 - **Thứ tự đề xuất:** hợp đồng đối chiếu theo ý (đã làm) → RAG → đo bằng người chấm (mở rộng `rater.html` sang mức từng ý) → tô màu trên transcript.

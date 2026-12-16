@@ -13,7 +13,11 @@ Mục lục và "đọc gì khi làm gì". Mã nguồn backend: `backend/src/mai
 | Sửa luồng quản trị câu hỏi/thống kê | [flows/admin.md](flows/admin.md) |
 | Build/test lỗi lạ | [lessons-learned.md](lessons-learned.md) |
 | Biết cái gì chưa làm / chưa xác minh | [tech-debt.md](tech-debt.md) |
+| Làm việc với AI: lệnh, cổng duyệt, hồ sơ `specs/` | [../agents/ai-workflow.md](../agents/ai-workflow.md) |
+| Hạ tầng đang chạy (EC2, S3, IAM), cập nhật bản deploy | [infrastructure.md](infrastructure.md), `docs/Trien_Khai.md` |
+| Phân quyền (role, permission, ma trận) | `docs/rbac.md` |
+| CI/CD, branch protection | `docs/ci-cd.md` |
 
 Nguồn đặc tả gốc: `docs/api/openapi.yaml` (OA), `docs/business/Rubric_Cham_Diem.md` (RB), `docs/architecture/Data_Dictionary.md`. Task nền tảng: `specs/AI-PIPELINE/`.
 
-Cập nhật lần cuối: 2026-11-20
+Cập nhật lần cuối: 2026-12-16

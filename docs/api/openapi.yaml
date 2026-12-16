@@ -1,3 +1,4 @@
+# Cập nhật 2026-12-16, đối chiếu với controller ở commit main
 openapi: 3.0.3
 info:
   title: Interview Practice AI API
@@ -10,7 +11,8 @@ info:
     Bản 0.3.0: thêm quản lý người dùng cho ADMIN (danh sách, khoá/mở khoá, chi tiết), bật lại câu hỏi đã ẩn,
     mã lỗi 403 ACCOUNT_DISABLED khi đăng nhập, bỏ endpoint feedback/audio (chưa có client TTS).
     Bản 0.2.0: chấm điểm bất đồng bộ (202 + polling), rubric đa chiều theo loại câu hỏi, đặt lại mật khẩu,
-    phân trang, response lỗi chuẩn. Backend (Spring Boot) chưa được implement — spec này là nguồn tham chiếu để build controller/service/entity.
+    phân trang, response lỗi chuẩn. Từ cập nhật 2026-12-16 file được đối chiếu lại với controller thật; quyền /admin/** ghi theo permission
+    (security scope của từng endpoint), không còn theo role ADMIN chung.
   version: 0.4.0
 servers:
   - url: /api
@@ -26,13 +28,25 @@ tags:
   - name: History
     description: Lịch sử luyện tập (UC7)
   - name: Admin - Questions
-    description: Quản lý ngân hàng câu hỏi (UC8, role ADMIN)
+    description: Quản lý ngân hàng câu hỏi (UC8, permission questions.write; bật lại câu hỏi cần questions.restore)
   - name: Admin - Users
-    description: Danh sách, khoá và mở khoá tài khoản người dùng (role ADMIN)
+    description: Danh sách, khoá và mở khoá tài khoản người dùng, đặt lại mật khẩu (permission users.read, users.lock, users.reset)
   - name: Admin - Roles
     description: Xem role và permission, gán/thu hồi role của người dùng (permission roles.manage)
   - name: Admin - Analytics
-    description: Theo dõi hoạt động người dùng (UC9, role ADMIN)
+    description: Theo dõi hoạt động người dùng (UC9, permission analytics.read)
+  - name: Account
+    description: Hồ sơ và đổi mật khẩu của chính người đang đăng nhập (mọi role)
+  - name: Announcements
+    description: Thông báo đang hiển thị cho người đã đăng nhập
+  - name: Admin - Audit
+    description: Nhật ký thao tác quản trị (permission audit.read)
+  - name: Admin - Scoring
+    description: Xem cấu hình chấm điểm (permission scoring.read)
+  - name: Admin - Monitoring
+    description: Báo cáo chất lượng và hàng đợi chấm điểm, chấm lại phiên lỗi (permission monitoring.read, scoring.retry)
+  - name: Admin - Operations
+    description: Thông báo hệ thống, giới hạn sử dụng, lịch sử đăng nhập của admin (permission operations.manage)
 
 security:
   - bearerAuth: []
@@ -283,6 +297,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PracticeSession'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '404':
@@ -407,6 +423,8 @@ paths:
               example:
                 id: 7e0f1a30-4a4e-4c0b-b6d2-1a2b3c4d5e6f
                 status: PROCESSING
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -575,6 +593,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/HistoryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
   /history/{id}:
@@ -610,10 +630,10 @@ paths:
   /admin/questions:
     get:
       tags: [Admin - Questions]
-      summary: Danh sách toàn bộ câu hỏi (bao gồm HIDDEN) — chỉ ADMIN
+      summary: Danh sách toàn bộ câu hỏi (bao gồm HIDDEN) — cần permission questions.write
       description: Phần tử trả về là AdminQuestion (có referenceAnswer). Sắp xếp mới nhất trước.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       responses:
         '200':
           description: Trang câu hỏi (kể cả HIDDEN)
@@ -626,7 +646,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -665,13 +685,13 @@ paths:
         - $ref: '#/components/parameters/Size'
     post:
       tags: [Admin - Questions]
-      summary: Thêm câu hỏi mới — chỉ ADMIN (UC8)
+      summary: Thêm câu hỏi mới — cần permission questions.write (UC8)
       description: >
         `industry` và `position` phải thuộc danh mục taxonomy-v1.0 (docs/business/Danh_Muc_Nganh_Vi_Tri.md),
         sai thì 400 gắn vào đúng trường. `content`, `industry`, `position` được bỏ khoảng trắng đầu cuối trước khi lưu.
         Ghi AuditLog (action CREATE).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       requestBody:
         required: true
         content:
@@ -690,7 +710,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -704,12 +724,12 @@ paths:
   /admin/questions/insights:
     get:
       tags: [Admin - Questions]
-      summary: Câu hỏi cần chú ý (luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất) — chỉ ADMIN
+      summary: Câu hỏi cần chú ý (luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất) — cần permission questions.write
       description: >
         Mỗi danh sách tối đa `limit` câu (AdminQuestion kèm số liệu). "Điểm TB thấp nhất" chỉ xét câu có ít nhất
         `minScoredForLowest` phiên đã chấm. Cần permission questions.write.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       parameters:
         - name: industry
           in: query
@@ -738,7 +758,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -746,7 +766,7 @@ paths:
   /admin/questions/import:
     post:
       tags: [Admin - Questions]
-      summary: Nhập câu hỏi từ CSV — chỉ ADMIN (UC8)
+      summary: Nhập câu hỏi từ CSV — cần permission questions.write (UC8)
       description: >
         CSV UTF-8, tối đa 1 MB và 500 câu. Dòng đầu là tiêu đề, tên cột tiếng Anh (content, industry, position, level,
         questionType, answerHint, referenceAnswer, status) hoặc tiếng Việt (Nội dung, Ngành, Vị trí, Độ khó, Loại, Gợi ý
@@ -757,7 +777,7 @@ paths:
         cho từng câu. Lỗi cấp file (thiếu cột, sai mã hoá, quá giới hạn) trả 400 INVALID_IMPORT_FILE với message
         tiếng Việt hiển thị được cho người dùng.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       parameters:
         - name: dryRun
           in: query
@@ -791,7 +811,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -805,13 +825,13 @@ paths:
   /admin/questions/bulk:
     post:
       tags: [Admin - Questions]
-      summary: Ẩn, hiện lại hoặc xoá nhiều câu một lần — chỉ ADMIN
+      summary: Ẩn, hiện lại hoặc xoá nhiều câu một lần — cần permission questions.write
       description: >
         Mỗi câu xử lý trong transaction riêng như thao tác từng câu và ghi nhật ký riêng. HIDE ẩn cả câu chưa có lượt
         luyện; DELETE xoá vĩnh viễn câu chưa có lượt luyện, câu đã có thì ẩn; RESTORE cần permission questions.restore
         (thiếu thì 403, không câu nào đổi). Câu không còn tồn tại được đếm vào notFound.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       requestBody:
         required: true
         content:
@@ -842,7 +862,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -850,12 +870,12 @@ paths:
   /admin/questions/export:
     get:
       tags: [Admin - Questions]
-      summary: Xuất ngân hàng câu hỏi ra CSV theo bộ lọc — chỉ ADMIN
+      summary: Xuất ngân hàng câu hỏi ra CSV theo bộ lọc — cần permission questions.write
       description: >
         Cùng cột và nhãn tiếng Việt với file nhập nên sửa rồi nhập lại được. UTF-8 có BOM; ô bắt đầu bằng = + - @ được
         thêm dấu nháy đơn (chống formula injection), bộ nhập bỏ dấu này khi đọc lại. Quá 10000 câu thì 400.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       parameters:
         - name: status
           in: query
@@ -894,7 +914,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -902,10 +922,10 @@ paths:
   /admin/questions/stats:
     get:
       tags: [Admin - Questions]
-      summary: Số câu hỏi theo trạng thái (chip dưới tiêu đề trang Quản lý câu hỏi) — chỉ ADMIN
+      summary: Số câu hỏi theo trạng thái (chip dưới tiêu đề trang Quản lý câu hỏi) — cần permission questions.write
       description: Không phụ thuộc bộ lọc. Cần permission questions.write.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       responses:
         '200':
           description: Tổng, đang hiển thị, đã ẩn
@@ -916,7 +936,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -924,13 +944,13 @@ paths:
   /admin/questions/{id}:
     put:
       tags: [Admin - Questions]
-      summary: Sửa câu hỏi — chỉ ADMIN
+      summary: Sửa câu hỏi — cần permission questions.write
       description: >
         Cùng quy tắc kiểm tra như POST. Ghi AuditLog UPDATE (detail liệt kê trường đã đổi; không đổi gì thì không ghi).
         Không đổi người tạo. `status` khác hiện tại thì đổi luôn trạng thái và ghi thêm HIDE hoặc RESTORE; hiện lại câu
         đã ẩn cần permission questions.restore (thiếu thì 403).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       parameters:
         - $ref: '#/components/parameters/QuestionId'
       requestBody:
@@ -951,7 +971,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -970,12 +990,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags: [Admin - Questions]
-      summary: Xoá câu hỏi — chỉ ADMIN
+      summary: Xoá câu hỏi — cần permission questions.write
       description: >
         Nếu câu hỏi đã từng được dùng trong ít nhất một PracticeSession → xoá mềm (status=HIDDEN).
         Nếu chưa từng dùng → xoá cứng khỏi DB. Mọi thao tác đều ghi AuditLog (NF2, action DELETE kể cả xoá mềm).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.write]
       parameters:
         - $ref: '#/components/parameters/QuestionId'
       responses:
@@ -986,7 +1006,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission questions.write (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1001,10 +1021,10 @@ paths:
   /admin/questions/{id}/restore:
     post:
       tags: [Admin - Questions]
-      summary: Bật lại câu hỏi đã ẩn — chỉ ADMIN
+      summary: Bật lại câu hỏi đã ẩn — cần permission questions.restore
       description: Đặt câu hỏi từ HIDDEN về ACTIVE để thí sinh chọn được. Ghi AuditLog.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [questions.restore]
       parameters:
         - $ref: '#/components/parameters/QuestionId'
       responses:
@@ -1017,7 +1037,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission questions.restore (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1031,12 +1051,12 @@ paths:
   /admin/users:
     get:
       tags: [Admin - Users]
-      summary: Danh sách người dùng — chỉ ADMIN
+      summary: Danh sách người dùng — cần permission users.read
       description: >
         Không trả tài khoản "Hệ thống". Sắp xếp theo lần luyện gần nhất trước, người chưa luyện xếp cuối.
         `averageScore` và `lastPracticeAt` là null khi chưa có phiên.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [users.read]
       parameters:
         - name: q
           in: query
@@ -1094,7 +1114,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission users.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1102,10 +1122,53 @@ paths:
   /admin/users/export:
     get:
       tags: [Admin - Users]
-      summary: Xuất danh sách người dùng ra CSV — permission users.read
+      summary: Xuất danh sách người dùng ra CSV — cần permission users.read
       description: Cùng bộ lọc và thứ tự với GET /admin/users (q, status, role, practiced, createdFrom, createdTo, sort, dir); tối đa 20000 người.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [users.read]
+      parameters:
+        - name: q
+          in: query
+          description: Khớp họ tên hoặc email, không phân biệt hoa thường
+          schema:
+            type: string
+            maxLength: 200
+        - name: status
+          in: query
+          description: Lọc theo trạng thái; bỏ trống là tất cả
+          schema:
+            $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/Role'
+        - name: practiced
+          in: query
+          description: true chỉ người đã có phiên luyện, false chỉ người chưa có
+          schema:
+            type: boolean
+        - name: createdFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: createdTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: Trống là luyện gần nhất trước; cột khác thì giá trị trống luôn ở cuối
+          schema:
+            type: string
+            enum: [name, email, createdAt, sessions, score, lastPractice]
+        - name: dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
       responses:
         '200':
           description: File CSV (UTF-8 có BOM)
@@ -1119,7 +1182,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission users.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1127,12 +1190,12 @@ paths:
   /admin/users/bulk-status:
     post:
       tags: [Admin - Users]
-      summary: Khoá hoặc mở khoá nhiều tài khoản — permission users.lock
+      summary: Khoá hoặc mở khoá nhiều tài khoản — cần permission users.lock
       description: >
         Mỗi tài khoản một transaction, cùng quy tắc như từng người; tài khoản quản trị viên và chính mình (khi khoá) bị
         bỏ qua và liệt kê trong skipped.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [users.lock]
       requestBody:
         required: true
         content:
@@ -1178,7 +1241,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission users.lock (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1186,12 +1249,12 @@ paths:
   /admin/users/{userId}/password-reset:
     post:
       tags: [Admin - Users]
-      summary: Gửi email đặt lại mật khẩu cho người dùng — permission users.reset
+      summary: Gửi email đặt lại mật khẩu cho người dùng — cần permission users.reset
       description: >
         Cùng token, thời hạn và khoảng chờ với "Quên mật khẩu". result SENT (đã gửi, ghi nhật ký SEND_RESET) hoặc
         RECENTLY_SENT (vừa gửi trong khoảng chờ nên không gửi thêm). 409 USER_LOCKED nếu tài khoản đang bị khoá.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [users.reset]
       parameters:
         - name: userId
           in: path
@@ -1213,7 +1276,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission users.reset (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1233,13 +1296,13 @@ paths:
   /admin/users/{userId}/status:
     patch:
       tags: [Admin - Users]
-      summary: Khoá hoặc mở khoá tài khoản — chỉ ADMIN
+      summary: Khoá hoặc mở khoá tài khoản — cần permission users.lock
       description: >
         Đặt đúng trạng thái đang có thì trả 200, không ghi nhật ký. Mở khoá đồng thời xoá khoá tạm do sai mật khẩu
         (lockedUntil, failedLoginCount). Mỗi lần đổi thật ghi AuditLog (action LOCK hoặc UNLOCK, entityType USER).
         Khoá có hiệu lực ở request kế tiếp của người bị khoá (401).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [users.lock]
       parameters:
         - name: userId
           in: path
@@ -1265,7 +1328,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission users.lock (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1287,7 +1350,7 @@ paths:
       tags: [Admin - Roles]
       summary: Danh sách role cùng permission của từng role — cần permission roles.manage
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [roles.manage]
       responses:
         '200':
           description: Mọi role, sắp theo mã
@@ -1300,7 +1363,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Thiếu permission roles.manage
+          description: Thiếu permission roles.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1315,7 +1378,7 @@ paths:
         detail ghi role và tập trước/sau). Tập không đổi thì trả 200, không ghi nhật ký. Cột `role` của User được
         đồng bộ: ADMIN nếu có role ADMIN, ngược lại CANDIDATE. Quyền mới có hiệu lực ở request kế tiếp của người đó.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [roles.manage]
       parameters:
         - name: userId
           in: path
@@ -1341,7 +1404,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Thiếu permission roles.manage
+          description: Thiếu permission roles.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1361,12 +1424,12 @@ paths:
   /admin/analytics/overview:
     get:
       tags: [Admin - Analytics]
-      summary: Dashboard tổng quan hoạt động người dùng — chỉ ADMIN (UC9)
+      summary: Dashboard tổng quan hoạt động người dùng — cần permission analytics.read (UC9)
       description: >
         B2 — không truy cập được mật khẩu/thông tin nhạy cảm của user. Có `industry` thì số phiên, điểm, phiên lỗi và
         lượt gọi AI chỉ tính phiên của ngành đó; totalUsers và newUsers không đổi (tài khoản không có ngành).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [analytics.read]
       parameters:
         - name: from
           in: query
@@ -1390,10 +1453,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AnalyticsOverview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission analytics.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1402,12 +1467,12 @@ paths:
   /admin/analytics/breakdown:
     get:
       tags: [Admin - Analytics]
-      summary: Số liệu chi tiết cho trang Tổng quan — chỉ ADMIN (UC9)
+      summary: Số liệu chi tiết cho trang Tổng quan — cần permission analytics.read (UC9)
       description: >
         Lượt luyện theo ngày (đủ mọi ngày trong khoảng, ngày theo app.scoring.day-zone), điểm trung bình từng tiêu chí
         (thang 1-5; DELIVERY lấy từ delivery_score) và số phiên FAILED theo error_code. Bắt buộc from và to, tối đa 366 ngày.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [analytics.read]
       parameters:
         - name: from
           in: query
@@ -1442,7 +1507,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission analytics.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1451,11 +1516,11 @@ paths:
   /admin/analytics/users/{userId}:
     get:
       tags: [Admin - Analytics]
-      summary: Chi tiết hoạt động của một người dùng — chỉ ADMIN
+      summary: Chi tiết hoạt động của một người dùng — cần permission analytics.read
       description: >
         Tối đa 10 phiên gần nhất. Phản hồi không chứa nhận xét AI (feedback) hay khoá file ghi âm (audioUrl).
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [analytics.read]
       parameters:
         - name: userId
           in: path
@@ -1473,7 +1538,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission analytics.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1488,12 +1553,12 @@ paths:
   /admin/analytics/export:
     get:
       tags: [Admin - Analytics]
-      summary: Xuất báo cáo hoạt động dạng Excel/CSV — chỉ ADMIN
+      summary: Xuất báo cáo hoạt động dạng CSV (xlsx chưa hỗ trợ) — cần permission analytics.read
       description: >
         Mỗi dòng là một người dùng (họ tên, email, số phiên, số phiên đã chấm, điểm trung bình, lần luyện tập gần nhất) trong
         khoảng [from, to]. Hiện chỉ hỗ trợ format=csv (UTF-8 có BOM, chống formula injection); xlsx trả 400 VALIDATION_ERROR.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [analytics.read]
       parameters:
         - name: format
           in: query
@@ -1537,7 +1602,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền ADMIN
+          description: Thiếu permission analytics.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1546,12 +1611,12 @@ paths:
   /admin/audit-logs:
     get:
       tags: [Admin - Audit]
-      summary: Nhật ký thao tác quản trị, chỉ đọc — permission audit.read
+      summary: Nhật ký thao tác quản trị, chỉ đọc — cần permission audit.read
       description: >
         Mới nhất trước. `q` khớp nhãn đối tượng (nội dung câu hỏi hoặc email lúc thao tác), không phân biệt hoa thường
         với chữ ASCII. Khoảng [from, to] là ngày lịch theo app.scoring.day-zone.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [audit.read]
       parameters:
         - name: q
           in: query
@@ -1598,7 +1663,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission audit.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1606,9 +1671,9 @@ paths:
   /admin/audit-logs/admins:
     get:
       tags: [Admin - Audit]
-      summary: Quản trị viên đã có thao tác trong nhật ký (bộ lọc) — permission audit.read
+      summary: Quản trị viên đã có thao tác trong nhật ký (bộ lọc) — cần permission audit.read
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [audit.read]
       responses:
         '200':
           description: Danh sách theo tên
@@ -1621,7 +1686,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission audit.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1629,10 +1694,10 @@ paths:
   /admin/scoring-config:
     get:
       tags: [Admin - Scoring]
-      summary: Cấu hình chấm điểm đang chạy, chỉ xem — permission scoring.read
+      summary: Cấu hình chấm điểm đang chạy, chỉ xem — cần permission scoring.read
       description: Đọc từ hằng số của bộ chấm (RubricConfig, DeliveryCalculator...) nên luôn khớp cách hệ thống tính điểm.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [scoring.read]
       responses:
         '200':
           description: Cấu hình
@@ -1643,7 +1708,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission scoring.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1651,13 +1716,13 @@ paths:
   /admin/monitoring:
     get:
       tags: [Admin - Monitoring]
-      summary: Giám sát chấm điểm và hệ thống — permission monitoring.read
+      summary: Giám sát chấm điểm và hệ thống — cần permission monitoring.read
       description: >
         Chất lượng chấm (số kết quả nghi chèn lệnh, lạc đề, có trích dẫn sai, có lỗi kiến thức; phiên phải chấm lại,
         phiên lỗi) và hiệu năng AI (lượt gọi, độ trễ TB và p95, chi phí theo dịch vụ và theo ngày) trong [from, to],
         cùng hàng đợi chấm ở thời điểm gọi. Bắt buộc from, to; tối đa 366 ngày.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [monitoring.read]
       parameters:
         - name: from
           in: query
@@ -1683,7 +1748,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission monitoring.read (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1691,14 +1756,14 @@ paths:
   /admin/monitoring/retry-failed:
     post:
       tags: [Admin - Monitoring]
-      summary: Chấm lại hàng loạt phiên lỗi — permission scoring.retry
+      summary: Chấm lại hàng loạt phiên lỗi — cần permission scoring.retry
       description: >
         Đưa tối đa `limit` phiên FAILED mới nhất có mã lỗi thử lại được (STT_ERROR, LLM_ERROR, INVALID_RESULT,
         PROCESSING_TIMEOUT, SERVER_RESTART, INTERNAL_ERROR; không gồm ANSWER_TOO_SHORT) và còn audio vào hàng đợi chấm.
         Không tính vào hạn mức lượt chấm/ngày của người dùng. Hàng đợi đầy thì trả phiên về FAILED với mã cũ và dừng.
         Ghi một dòng nhật ký RETRY_SCORING.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [scoring.retry]
       requestBody:
         required: true
         content:
@@ -1731,7 +1796,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission scoring.retry (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1766,9 +1831,9 @@ paths:
   /admin/announcements:
     get:
       tags: [Admin - Operations]
-      summary: Danh sách thông báo (kể cả đang tắt) — permission operations.manage
+      summary: Danh sách thông báo (kể cả đang tắt) — cần permission operations.manage
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       responses:
         '200':
           description: Tối đa 100 thông báo mới nhất trước, kèm showingNow
@@ -1781,17 +1846,17 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
     post:
       tags: [Admin - Operations]
-      summary: Thêm thông báo — permission operations.manage
+      summary: Thêm thông báo — cần permission operations.manage
       description: Ghi nhật ký CREATE (entityType ANNOUNCEMENT). endsAt phải sau startsAt.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       requestBody:
         required: true
         content:
@@ -1810,7 +1875,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1818,9 +1883,9 @@ paths:
   /admin/announcements/{id}:
     put:
       tags: [Admin - Operations]
-      summary: Sửa thông báo — permission operations.manage
+      summary: Sửa thông báo — cần permission operations.manage
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       parameters:
         - name: id
           in: path
@@ -1846,7 +1911,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1859,9 +1924,9 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags: [Admin - Operations]
-      summary: Xoá thông báo — permission operations.manage
+      summary: Xoá thông báo — cần permission operations.manage
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       parameters:
         - name: id
           in: path
@@ -1875,7 +1940,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1889,10 +1954,10 @@ paths:
   /admin/limits:
     get:
       tags: [Admin - Operations]
-      summary: Giới hạn chấm điểm đang áp dụng — permission operations.manage
+      summary: Giới hạn chấm điểm đang áp dụng — cần permission operations.manage
       description: Giá trị lưu ở app_settings nếu đã sửa, ngược lại lấy app.scoring.* trong cấu hình; kèm giá trị mặc định.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       responses:
         '200':
           description: Giới hạn
@@ -1903,19 +1968,19 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
     put:
       tags: [Admin - Operations]
-      summary: Đổi giới hạn chấm điểm, có hiệu lực ngay — permission operations.manage
+      summary: Đổi giới hạn chấm điểm, có hiệu lực ngay — cần permission operations.manage
       description: >
         Trường bỏ trống (null) giữ nguyên. maxEvaluationsPerDay 1-500, maxProcessingPerUser 1-20, sai thì 400 trên đúng
         trường. Mỗi giá trị đổi thật ghi nhật ký UPDATE (entityType SETTING, detail "trước → sau").
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       requestBody:
         required: true
         content:
@@ -1941,7 +2006,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -1949,10 +2014,10 @@ paths:
   /admin/login-events:
     get:
       tags: [Admin - Operations]
-      summary: Lịch sử đăng nhập của tài khoản quản trị — permission operations.manage
+      summary: Lịch sử đăng nhập của tài khoản quản trị — cần permission operations.manage
       description: Thành công và thất bại (SUCCESS, BAD_PASSWORD, TEMP_LOCKED, DISABLED), kèm IP và trình duyệt; chỉ ghi cho tài khoản ADMIN, giữ 90 ngày.
       security:
-        - bearerAuth: [ADMIN]
+        - bearerAuth: [operations.manage]
       parameters:
         - name: userId
           in: query
@@ -2005,10 +2070,12 @@ paths:
                     format: int64
                   totalPages:
                     type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Không có quyền
+          description: Thiếu permission operations.manage (code FORBIDDEN)
           content:
             application/json:
               schema:
@@ -2028,6 +2095,12 @@ paths:
                 $ref: '#/components/schemas/Account'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Không tìm thấy tài khoản (code NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/profile:
     put:
       tags: [Account]
@@ -2051,6 +2124,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Không tìm thấy tài khoản (code NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account/password:
     put:
       tags: [Account]
@@ -2073,6 +2152,12 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: Không tìm thấy tài khoản (code NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '429':
           description: Nhập sai quá nhiều lần (ACCOUNT_LOCKED)
           content:
@@ -2086,7 +2171,9 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: JWT trả về từ /auth/login, hạn dùng 24h.
+      description: >
+        JWT trả về từ /auth/login, hạn dùng 24h. Với endpoint /admin/**, giá trị trong ngoặc vuông của security là permission
+        bắt buộc (kiểm ở SecurityConfig), không phải scope OAuth; đường dẫn /admin/ chưa có quy tắc riêng bị từ chối mặc định (403).
 
   responses:
     Unauthorized:
@@ -2608,6 +2695,7 @@ components:
           items:
             $ref: '#/components/schemas/PointResult'
         ttsAudioUrl:
+          description: Chưa hỗ trợ - ScoreResultResponse hiện không trả trường này
           type: string
           format: uri
           nullable: true

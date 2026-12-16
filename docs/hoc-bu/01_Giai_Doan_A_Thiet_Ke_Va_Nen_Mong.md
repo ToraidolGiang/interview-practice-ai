@@ -35,7 +35,7 @@ Thời gian: 10/09 - 28/10/2026. Người làm chính: Giang. Mốc chính: `Ini
 
 ### Bước 2. Kiến trúc: monolith 3 tầng + adapter + bất đồng bộ
 - **Vì sao monolith:** quy mô 2 người, 2 tháng, ít người dùng. Microservices thêm chi phí vận hành (nhiều dịch vụ, mạng, theo dõi) mà không có lợi ích tương ứng. Ranh giới vẫn rõ nhờ 3 tầng và adapter nên tách dịch vụ sau này không khó.
-- **Vì sao bất đồng bộ:** STT từng mất tới 83 giây trong một lần đo thực tế và Render có cold start, nên không giữ một request HTTP chờ kết quả. API trả 202, client hỏi lại mỗi 2 giây.
+- **Vì sao bất đồng bộ:** STT từng mất tới 83 giây trong một lần đo thực tế, quá lâu để giữ một request HTTP chờ kết quả. API trả 202, client hỏi lại mỗi 2 giây.
 - **Ví dụ số nhỏ:** nếu STT 5s + LLM 5s = 10s mà request đồng bộ, trình duyệt phải chờ 10s trên một kết nối; bất đồng bộ cho phản hồi dưới 1s rồi poll.
 - **Quyết định ghi lại:** `docs/knowledge/decisions/ADR-001-cham-diem-bat-dong-bo.md`: `ThreadPoolTaskExecutor` trong tiến trình, trạng thái trong DB là nguồn sự thật, Gemini gọi bằng `RestClient`, server tính điểm. **Hệ quả phải nhớ:** mất job khi restart (bù bằng đánh `FAILED SERVER_RESTART`), không scale ngang, chỉ chạy đúng 1 instance.
 
@@ -58,7 +58,7 @@ Thời gian: 10/09 - 28/10/2026. Người làm chính: Giang. Mốc chính: `Ini
 - **Vì sao cần:** mỗi PR phải xanh mới merge, tránh "máy tôi chạy được".
 
 ### Bước 6. Kế hoạch coding và phân vai (22/10)
-`docs/Ke_Hoach_Coding.md`: chia theo Jira (65 ticket), phân vai Giang (backend core, pipeline AI, deploy) và Tuấn Anh (frontend, dữ liệu, chất lượng AI, một số chức năng trọn gói), ranh giới thư mục sở hữu, quy tắc nhánh/commit/PR, Definition of Done.
+`docs/tien-do/Ke_Hoach_Coding.md`: chia theo Jira (65 ticket), phân vai Giang (backend core, pipeline AI, deploy) và Tuấn Anh (frontend, dữ liệu, chất lượng AI, một số chức năng trọn gói), ranh giới thư mục sở hữu, quy tắc nhánh/commit/PR, Definition of Done.
 
 ## 4. Luồng nên nói được: một request đi qua các tầng
 `HTTP request → JwtAuthenticationFilter (xác thực) → Controller (kiểm dữ liệu vào) → Service (nghiệp vụ, kiểm sở hữu) → Repository → PostgreSQL`, lỗi bất kỳ được `GlobalExceptionHandler` đổi thành `ErrorResponse{code, message, ...}` thống nhất theo OpenAPI.

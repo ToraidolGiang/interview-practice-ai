@@ -68,8 +68,8 @@ Kết nối Atlassian MCP đang dùng endpoint v1 sắp bị gỡ (01/03/2027). 
 
 ## 6. Thay đổi chưa commit trên máy
 
-- `docs/Ke_Hoach_Coding.md`: đã tick mục 5 (Jira) một phần.
-- `docs/Ban_Giao_Tien_Do_20261117.md`: file này.
+- `docs/tien-do/Ke_Hoach_Coding.md`: đã tick mục 5 (Jira) một phần.
+- `docs/tien-do/Ban_Giao_Tien_Do_20261117.md`: file này.
 - `AGENTS.md` (chưa theo dõi): bản sao quy ước Git cho Codex, chưa quyết định có đưa vào repo không.
 
 ## 7. Quy ước nhớ

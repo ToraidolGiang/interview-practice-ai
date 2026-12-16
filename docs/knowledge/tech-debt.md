@@ -36,3 +36,12 @@ Cập nhật lần cuối: 2026-11-20
 - **STT chép sai thuật ngữ IT (2026-12-12, #37):** Groq Whisper chép HashMap thành "HSMAP", O(n) thành "O n". Đã đổi mặc định sang `whisper-large-v3` và thêm danh sách thuật ngữ vào prompt (WER ước lượng trung bình 4 file thật 0,30 xuống 0,25), nhưng chỉ giảm một phần lỗi, không loại bỏ; từ dễ nhầm như "REST" bị bỏ khỏi danh sách vì làm "get" bị chép thành "REST". Cách khắc phục chính vẫn là chức năng sửa transcript rồi chấm lại (AC-10).
 - (2026-12-16) Lịch sử đăng nhập quản trị lấy IP bằng `request.getRemoteAddr()`: sau reverse proxy/ALB sẽ là IP của proxy. Khi deploy cần bật `server.forward-headers-strategy` (hoặc đọc `X-Forwarded-For` đã tin cậy) rồi mới tin cột IP.
 - (2026-12-16) Thông báo ứng viên chưa hỗ trợ nhiều ngôn ngữ và chưa có lịch sử bản sửa; giới hạn chấm điểm chỉ có hai tham số (`max-evaluations-per-day`, `max-processing-per-user`), các tham số khác trong `application.yml` vẫn cần khởi động lại.
+
+## Kiểm thử và tài liệu: việc còn thiếu (đối chiếu 2026-12-16)
+Chi tiết từng mục kèm file:dòng: `docs/reports/Doi_Chieu_Tai_Lieu_Huong_Dan.md`.
+- Frontend chưa có test tự động nào (không có script `test`); CI chỉ lint và build.
+- Chưa có số % độ phủ backend chính thức và chưa đặt ngưỡng JaCoCo; kim tự tháp kiểm thử ngược (khoảng 19/79 file là unit thuần, 40 file là test Spring/DB). Còn `Thread.sleep(50)` ở `EvaluationAsyncIntegrationTest.java:55`.
+- Chưa có Postman collection, Swagger UI (không có `springdoc`), load test (k6) và rate limit chung theo IP; token hết hạn/sai chữ ký mới test ở mức unit (`JwtServiceTest`).
+- `questions.read` và `sessions.own` nằm trong seed nhưng không được enforce; `isAdmin` ở frontend (`AuthContext.jsx:43`) và `LoginAuditService` vẫn dựa vào cột legacy `users.role`. Chưa có API tạo role/đổi permission của role.
+- Mã AC chỉ được nhắc trong 9/79 file test; ánh xạ AC -> test nằm ở `specs/*/test-report.md`, lập sau khi test đã có.
+- `ERDDiagram.drawio.xml` và ảnh `docs/diagrams/export/erd*.png` chưa cập nhật theo migration V3–V11; hình 3 trong `Kien_Truc_He_Thong.docx` còn vẽ theo Render.

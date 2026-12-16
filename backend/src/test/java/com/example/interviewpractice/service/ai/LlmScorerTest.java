@@ -285,4 +285,74 @@ class LlmScorerTest {
         assertThat(result.points()).isEmpty();
         assertThat(result.criteria()).extracting(CriterionScore::score).containsExactly(4, 4, 4, 5);
     }
+
+    // Mười ý đều được khen COVERED nhưng quote bịa: checkPoints hạ hết về PARTIAL (điểm 3, không có quote hợp lệ nào),
+    // QuoteValidator hạ CORRECTNESS về 2. Sau đó một lỗi kiến thức hợp lệ làm penalize tính lại: 4,5/10 -> 1 + round(1,8) = 3.
+    // CORRECTNESS >= 3 mà không có trích dẫn thì trái quy tắc Rubric mục 6.
+    @Test
+    void penalizeKhongDuocDuaCorrectnessLenTuBaDiemKhiKhongCoQuoteHopLe() {
+        List<String> ref = java.util.stream.IntStream.rangeClosed(1, 10).mapToObj(i -> "Ý số " + i).toList();
+        LlmRequest technical = new LlmRequest(UUID.randomUUID(), Question.Type.TECHNICAL, "s", "u", ref);
+        String points = java.util.stream.IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> "{\"index\":" + i + ",\"verdict\":\"COVERED\",\"quote\":\"bịa số " + i + " hoàn toàn\",\"note\":\"n\"}")
+                .collect(java.util.stream.Collectors.joining(","));
+        when(client.score(technical)).thenReturn(new LlmRawResult(technicalJson("5", points)));
+
+        LlmResult base = scorer.score(technical, TECH_TRANSCRIPT);
+        CriterionScore before = base.criteria().stream().filter(c -> c.code().name().equals("CORRECTNESS"))
+                .findFirst().orElseThrow();
+        assertThat(before.score()).isEqualTo(2);
+        assertThat(before.quoteInvalid()).isTrue();
+
+        LlmResult penalized = scorer.penalize(base, List.of(new KnowledgeError(1, "độ sâu tối đa", "e")));
+        CriterionScore after = penalized.criteria().stream().filter(c -> c.code().name().equals("CORRECTNESS"))
+                .findFirst().orElseThrow();
+
+        assertThat(after.score() < 3 || after.quote() != null).as("CORRECTNESS %s điểm, quote %s", after.score(),
+                after.quote()).isTrue();
+    }
+
+    // Góp ý review #99: RELEVANCE và DEPTH có quote bịa, mọi ý của CORRECTNESS cũng bịa -> 3/4 tiêu chí không có quote
+    // hợp lệ; dù CORRECTNESS bị hạ sớm về 2 vẫn phải bị tính, nên kết quả bị huỷ (INVALID_RESULT) và chấm lại.
+    @Test
+    void haCorrectnessSomVanDuocDemVaoNguongQuaNuaQuoteBia() {
+        LlmRequest technical = technicalWithPoints();
+        String json = """
+                {"offTopic":false,"injectionSuspected":false,"feedbackText":"ok","criteria":[
+                 {"code":"RELEVANCE","reasoning":"r","quote":"bịa một","score":4},
+                 {"code":"STRUCTURE","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"DEPTH","reasoning":"r","quote":"bịa hai","score":4},
+                 {"code":"CORRECTNESS","reasoning":"r","quote":"bịa ba","score":4}],
+                 "points":[
+                  {"index":1,"verdict":"COVERED","quote":"bịa y một","note":"n"},
+                  {"index":2,"verdict":"COVERED","quote":"bịa y hai","note":"n"},
+                  {"index":3,"verdict":"COVERED","quote":"bịa y ba","note":"n"}]}""";
+        when(client.score(technical)).thenReturn(new LlmRawResult(json));
+
+        assertThatThrownBy(() -> scorer.score(technical, TECH_TRANSCRIPT)).isInstanceOfSatisfying(LlmException.class,
+                e -> assertThat(e.getErrorCode()).isEqualTo(LlmException.INVALID_RESULT));
+        verify(client, times(2)).score(technical);
+    }
+
+    // Đối chứng: chỉ RELEVANCE bịa quote và CORRECTNESS bị hạ sớm -> 2/4, đúng một nửa, chưa quá nửa nên nhận.
+    @Test
+    void haCorrectnessSomMaChiMotNuaQuoteBiaThiVanNhan() {
+        LlmRequest technical = technicalWithPoints();
+        String json = """
+                {"offTopic":false,"injectionSuspected":false,"feedbackText":"ok","criteria":[
+                 {"code":"RELEVANCE","reasoning":"r","quote":"bịa một","score":4},
+                 {"code":"STRUCTURE","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"DEPTH","reasoning":"r","quote":"độ sâu tối đa","score":4},
+                 {"code":"CORRECTNESS","reasoning":"r","quote":"bịa ba","score":4}],
+                 "points":[
+                  {"index":1,"verdict":"COVERED","quote":"bịa y một","note":"n"},
+                  {"index":2,"verdict":"COVERED","quote":"bịa y hai","note":"n"},
+                  {"index":3,"verdict":"COVERED","quote":"bịa y ba","note":"n"}]}""";
+        when(client.score(technical)).thenReturn(new LlmRawResult(json));
+
+        LlmResult result = scorer.score(technical, TECH_TRANSCRIPT);
+
+        assertThat(result.criteria()).filteredOn(c -> c.score() >= 3 && c.quote() == null).isEmpty();
+        verify(client, times(1)).score(technical);
+    }
 }

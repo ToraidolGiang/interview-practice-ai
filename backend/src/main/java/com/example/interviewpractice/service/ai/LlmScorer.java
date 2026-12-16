@@ -54,7 +54,10 @@ public class LlmScorer {
         List<PointScore> points = checkPoints(parsed.points(), transcript);
         List<CriterionScore> criteria = applyCorrectness(parsed.criteria(), points, 0);
         QuoteValidator.Checked checked = quoteValidator.check(criteria, transcript);
-        if (checked.moreThanHalfInvalid()) {
+        // CORRECTNESS đã bị applyCorrectness hạ về 2 vì không có quote hợp lệ thì QuoteValidator (chỉ đếm điểm >= 3)
+        // không đếm nữa; cộng lại để chốt chặn "quá nửa trích dẫn bịa" không lỏng đi so với trước khi hạ sớm
+        long loweredEarly = criteria.stream().filter(c -> c.code() == Code.CORRECTNESS && c.quoteInvalid()).count();
+        if ((checked.invalidCount() + loweredEarly) * 2 > criteria.size()) {
             throw new LlmException(LlmException.INVALID_RESULT, "Quá nửa trích dẫn không có trong transcript");
         }
         return new LlmResult(parsed.offTopic(), parsed.injectionSuspected(), checked.criteria(),
@@ -115,9 +118,13 @@ public class LlmScorer {
                 .map(PointScore::quote)
                 .findFirst()
                 .orElse(null);
+        // Điểm từ ngưỡng cần quote mà không có quote hợp lệ nào thì hạ như QuoteValidator; làm ngay đây vì penalize
+        // tính lại điểm sau bước kiểm quote và có thể đưa điểm lên lại
+        boolean unsupported = quote == null && score >= QuoteValidator.MIN_SCORE_REQUIRING_QUOTE;
+        int finalScore = unsupported ? QuoteValidator.DOWNGRADED_SCORE : score;
         return criteria.stream()
                 .map(c -> c.code() == Code.CORRECTNESS
-                        ? new CriterionScore(c.code(), score, c.reasoning(), quote, false)
+                        ? new CriterionScore(c.code(), finalScore, c.reasoning(), quote, unsupported)
                         : c)
                 .toList();
     }

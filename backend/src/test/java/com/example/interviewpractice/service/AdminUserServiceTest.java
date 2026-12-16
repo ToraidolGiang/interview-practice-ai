@@ -36,7 +36,9 @@ class AdminUserServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new AdminUserService(users, audit, mock(NamedParameterJdbcTemplate.class));
+        service = new AdminUserService(users, audit, mock(NamedParameterJdbcTemplate.class),
+                mock(PasswordResetService.class), new org.springframework.transaction.support.TransactionTemplate(
+                        mock(org.springframework.transaction.PlatformTransactionManager.class)), "Asia/Ho_Chi_Minh");
     }
 
     private User candidate(User.Status status) {

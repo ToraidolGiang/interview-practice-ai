@@ -30,6 +30,7 @@ import com.example.interviewpractice.exception.DbConstraints;
 import com.example.interviewpractice.repository.QuestionRepository;
 import com.example.interviewpractice.repository.UserRepository;
 import com.example.interviewpractice.security.AuthUser;
+import com.example.interviewpractice.util.CsvCells;
 import com.example.interviewpractice.util.CsvParser;
 
 /**
@@ -321,9 +322,10 @@ public class QuestionImportService {
         return result;
     }
 
+    /** Ô đã bỏ khoảng trắng hai đầu; bỏ dấu nháy đơn chống công thức do chính hệ thống thêm khi xuất CSV. */
     private static String cell(CsvParser.Row r, Map<Col, Integer> columns, Col col) {
         Integer i = columns.get(col);
-        return i == null || i >= r.cells().size() ? "" : r.cells().get(i).trim();
+        return i == null || i >= r.cells().size() ? "" : CsvCells.unprotect(r.cells().get(i).trim());
     }
 
     private static String md5(String value) {

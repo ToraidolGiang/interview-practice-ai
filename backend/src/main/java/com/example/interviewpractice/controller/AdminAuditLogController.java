@@ -35,6 +35,7 @@ public class AdminAuditLogController {
             @RequestParam(required = false) @Size(max = 200, message = "q tối đa 200 ký tự") String q,
             @RequestParam(required = false) String action,
             @RequestParam(required = false) UUID adminId,
+            @RequestParam(required = false) UUID entityId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "0")
@@ -43,8 +44,8 @@ public class AdminAuditLogController {
             @RequestParam(defaultValue = "20")
             @Min(value = 1, message = "size phải từ 1 đến 100")
             @Max(value = 100, message = "size phải từ 1 đến 100") int size) {
-        return auditLogs.list(q, action == null || action.isBlank() ? null : action.trim(), adminId, from, to,
-                page, size);
+        return auditLogs.list(q, action == null || action.isBlank() ? null : action.trim(), adminId, entityId, from,
+                to, page, size);
     }
 
     @GetMapping("/admins")

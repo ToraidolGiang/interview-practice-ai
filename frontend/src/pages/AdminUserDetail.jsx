@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getUserActivity, listRoles, setUserRoles } from '../api/adminUsers'
+import { getUserActivity, listRoles, sendUserPasswordReset, setUserRoles } from '../api/adminUsers'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import Modal from '../components/Modal'
@@ -121,6 +121,8 @@ export default function AdminUserDetail({ userId, isSelf, reloadKey, onAsk, onCl
           />
 
           <StatusAction user={u} isSelf={isSelf} onAsk={onAsk} />
+
+          <PasswordResetAction user={u} />
 
           <p className={styles.note}>
             <Icon name="info" size={14} />
@@ -308,5 +310,70 @@ function RolesEditor({ user: u, isSelf, onSaved }) {
         />
       )}
     </section>
+  )
+}
+
+/**
+ * Gửi email đặt lại mật khẩu (cùng token, hạn 30 phút và khoảng chờ như khi người dùng tự bấm Quên mật khẩu).
+ * Có xác nhận vì gửi email ra ngoài; tài khoản đang khoá thì không gửi (backend trả 409 USER_LOCKED).
+ */
+function PasswordResetAction({ user: u }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(null) // { tone, text }
+  const locked = u.status === 'LOCKED'
+
+  async function send() {
+    setBusy(true)
+    setMessage(null)
+    try {
+      const { result } = await sendUserPasswordReset(u.userId)
+      setMessage(
+        result === 'SENT'
+          ? { tone: 'success', text: `Đã gửi email đặt lại mật khẩu tới ${u.email}. Liên kết có hạn 30 phút.` }
+          : { tone: 'warn', text: 'Vừa gửi email trong ít phút trước nên chưa gửi thêm. Liên kết cũ vẫn dùng được.' },
+      )
+      setConfirming(false)
+    } catch (err) {
+      setMessage({ tone: 'error', text: apiErrorMessage(err, 'Không gửi được email. Vui lòng thử lại.') })
+      setConfirming(false)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className={styles.resetBlock}>
+      <button
+        type="button"
+        className={`btn btn-outline ${styles.action}`}
+        disabled={locked || busy}
+        onClick={() => setConfirming(true)}
+      >
+        <Icon name="mail" size={15} />
+        Gửi email đặt lại mật khẩu
+      </button>
+      {locked && <p className={styles.hint}>Mở khoá tài khoản trước rồi mới gửi được email đặt lại mật khẩu.</p>}
+      {message && (
+        <p
+          role={message.tone === 'error' ? 'alert' : 'status'}
+          className={`alert ${message.tone === 'success' ? 'alert-success' : message.tone === 'warn' ? 'alert-warn' : ''}`}
+        >
+          {message.text}
+        </p>
+      )}
+      {confirming && (
+        <ConfirmDialog
+          title="Gửi email đặt lại mật khẩu?"
+          quote={`${u.fullName} · ${u.email}`}
+          message="Người dùng nhận email có liên kết đặt mật khẩu mới (hạn 30 phút). Mật khẩu hiện tại vẫn dùng được cho đến khi họ đặt mật khẩu mới. Thao tác được ghi vào Nhật ký thao tác."
+          confirmLabel="Gửi email"
+          confirmTone="primary"
+          busy={busy}
+          onConfirm={send}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </div>
   )
 }

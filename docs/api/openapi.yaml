@@ -802,6 +802,103 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/bulk:
+    post:
+      tags: [Admin - Questions]
+      summary: Ẩn, hiện lại hoặc xoá nhiều câu một lần — chỉ ADMIN
+      description: >
+        Mỗi câu xử lý trong transaction riêng như thao tác từng câu và ghi nhật ký riêng. HIDE ẩn cả câu chưa có lượt
+        luyện; DELETE xoá vĩnh viễn câu chưa có lượt luyện, câu đã có thì ẩn; RESTORE cần permission questions.restore
+        (thiếu thì 403, không câu nào đổi). Câu không còn tồn tại được đếm vào notFound.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, ids]
+              properties:
+                action:
+                  type: string
+                  enum: [HIDE, RESTORE, DELETE]
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Số câu theo kết quả
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionBulkResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/questions/export:
+    get:
+      tags: [Admin - Questions]
+      summary: Xuất ngân hàng câu hỏi ra CSV theo bộ lọc — chỉ ADMIN
+      description: >
+        Cùng cột và nhãn tiếng Việt với file nhập nên sửa rồi nhập lại được. UTF-8 có BOM; ô bắt đầu bằng = + - @ được
+        thêm dấu nháy đơn (chống formula injection), bộ nhập bỏ dấu này khi đọc lại. Quá 10000 câu thì 400.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionStatus'
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: industry
+          in: query
+          schema:
+            type: string
+        - name: position
+          in: query
+          schema:
+            type: string
+        - name: level
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionLevel'
+        - name: questionType
+          in: query
+          schema:
+            $ref: '#/components/schemas/QuestionType'
+      responses:
+        '200':
+          description: File CSV
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/questions/stats:
     get:
       tags: [Admin - Questions]
@@ -952,6 +1049,37 @@ paths:
           description: Lọc theo trạng thái; bỏ trống là tất cả
           schema:
             $ref: '#/components/schemas/UserStatus'
+        - name: role
+          in: query
+          schema:
+            $ref: '#/components/schemas/Role'
+        - name: practiced
+          in: query
+          description: true chỉ người đã có phiên luyện, false chỉ người chưa có
+          schema:
+            type: boolean
+        - name: createdFrom
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: createdTo
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: sort
+          in: query
+          description: Trống là luyện gần nhất trước; cột khác thì giá trị trống luôn ở cuối
+          schema:
+            type: string
+            enum: [name, email, createdAt, sessions, score, lastPractice]
+        - name: dir
+          in: query
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Size'
       responses:
@@ -967,6 +1095,137 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           description: Không có quyền ADMIN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/export:
+    get:
+      tags: [Admin - Users]
+      summary: Xuất danh sách người dùng ra CSV — permission users.read
+      description: Cùng bộ lọc và thứ tự với GET /admin/users (q, status, role, practiced, createdFrom, createdTo, sort, dir); tối đa 20000 người.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: File CSV (UTF-8 có BOM)
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/bulk-status:
+    post:
+      tags: [Admin - Users]
+      summary: Khoá hoặc mở khoá nhiều tài khoản — permission users.lock
+      description: >
+        Mỗi tài khoản một transaction, cùng quy tắc như từng người; tài khoản quản trị viên và chính mình (khi khoá) bị
+        bỏ qua và liệt kê trong skipped.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, ids]
+              properties:
+                status:
+                  $ref: '#/components/schemas/UserStatus'
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  changed:
+                    type: integer
+                  unchanged:
+                    type: integer
+                  notFound:
+                    type: integer
+                  skipped:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        email:
+                          type: string
+                        reason:
+                          type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/users/{userId}/password-reset:
+    post:
+      tags: [Admin - Users]
+      summary: Gửi email đặt lại mật khẩu cho người dùng — permission users.reset
+      description: >
+        Cùng token, thời hạn và khoảng chờ với "Quên mật khẩu". result SENT (đã gửi, ghi nhật ký SEND_RESET) hoặc
+        RECENTLY_SENT (vừa gửi trong khoảng chờ nên không gửi thêm). 409 USER_LOCKED nếu tài khoản đang bị khoá.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    type: string
+                    enum: [SENT, RECENTLY_SENT]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy người dùng
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Tài khoản đang bị khoá (USER_LOCKED)
           content:
             application/json:
               schema:
@@ -1303,7 +1562,13 @@ paths:
           in: query
           schema:
             type: string
-            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE]
+            enum: [CREATE, UPDATE, HIDE, RESTORE, DELETE, LOCK, UNLOCK, ASSIGN_ROLE, REVOKE_ROLE, RETRY_SCORING, SEND_RESET]
+        - name: entityId
+          in: query
+          description: Lịch sử của một đối tượng (vd một câu hỏi)
+          schema:
+            type: string
+            format: uuid
         - name: adminId
           in: query
           schema:
@@ -1375,6 +1640,371 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ScoringConfig'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/monitoring:
+    get:
+      tags: [Admin - Monitoring]
+      summary: Giám sát chấm điểm và hệ thống — permission monitoring.read
+      description: >
+        Chất lượng chấm (số kết quả nghi chèn lệnh, lạc đề, có trích dẫn sai, có lỗi kiến thức; phiên phải chấm lại,
+        phiên lỗi) và hiệu năng AI (lượt gọi, độ trễ TB và p95, chi phí theo dịch vụ và theo ngày) trong [from, to],
+        cùng hàng đợi chấm ở thời điểm gọi. Bắt buộc from, to; tối đa 366 ngày.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Báo cáo giám sát
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MonitoringReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/monitoring/retry-failed:
+    post:
+      tags: [Admin - Monitoring]
+      summary: Chấm lại hàng loạt phiên lỗi — permission scoring.retry
+      description: >
+        Đưa tối đa `limit` phiên FAILED mới nhất có mã lỗi thử lại được (STT_ERROR, LLM_ERROR, INVALID_RESULT,
+        PROCESSING_TIMEOUT, SERVER_RESTART, INTERNAL_ERROR; không gồm ANSWER_TOO_SHORT) và còn audio vào hàng đợi chấm.
+        Không tính vào hạn mức lượt chấm/ngày của người dùng. Hàng đợi đầy thì trả phiên về FAILED với mã cũ và dừng.
+        Ghi một dòng nhật ký RETRY_SCORING.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limit]
+              properties:
+                limit:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+      responses:
+        '200':
+          description: Kết quả
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued:
+                    type: integer
+                  stoppedQueueFull:
+                    type: boolean
+                  remaining:
+                    type: integer
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /announcements/active:
+    get:
+      tags: [Announcements]
+      summary: Thông báo của quản trị viên đang hiện cho người dùng (mọi role)
+      description: Chỉ thông báo đang bật và trong khoảng thời gian; tối đa 3, cảnh báo trước rồi mới nhất trước.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách (có thể rỗng)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    message:
+                      type: string
+                    level:
+                      type: string
+                      enum: [INFO, WARNING]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/announcements:
+    get:
+      tags: [Admin - Operations]
+      summary: Danh sách thông báo (kể cả đang tắt) — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Tối đa 100 thông báo mới nhất trước, kèm showingNow
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Announcement'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [Admin - Operations]
+      summary: Thêm thông báo — permission operations.manage
+      description: Ghi nhật ký CREATE (entityType ANNOUNCEMENT). endsAt phải sau startsAt.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/announcements/{id}:
+    put:
+      tags: [Admin - Operations]
+      summary: Sửa thông báo — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '200':
+          description: Đã sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy thông báo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Admin - Operations]
+      summary: Xoá thông báo — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Đã xoá
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy thông báo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/limits:
+    get:
+      tags: [Admin - Operations]
+      summary: Giới hạn chấm điểm đang áp dụng — permission operations.manage
+      description: Giá trị lưu ở app_settings nếu đã sửa, ngược lại lấy app.scoring.* trong cấu hình; kèm giá trị mặc định.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Giới hạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags: [Admin - Operations]
+      summary: Đổi giới hạn chấm điểm, có hiệu lực ngay — permission operations.manage
+      description: >
+        Trường bỏ trống (null) giữ nguyên. maxEvaluationsPerDay 1-500, maxProcessingPerUser 1-20, sai thì 400 trên đúng
+        trường. Mỗi giá trị đổi thật ghi nhật ký UPDATE (entityType SETTING, detail "trước → sau").
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maxEvaluationsPerDay:
+                  type: integer
+                  nullable: true
+                maxProcessingPerUser:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Giới hạn sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/login-events:
+    get:
+      tags: [Admin - Operations]
+      summary: Lịch sử đăng nhập của tài khoản quản trị — permission operations.manage
+      description: Thành công và thất bại (SUCCESS, BAD_PASSWORD, TEMP_LOCKED, DISABLED), kèm IP và trình duyệt; chỉ ghi cho tài khoản ADMIN, giữ 90 ngày.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Trang lịch sử, mới nhất trước
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        at:
+                          type: string
+                          format: date-time
+                        userId:
+                          type: string
+                          format: uuid
+                        fullName:
+                          type: string
+                        email:
+                          type: string
+                        outcome:
+                          type: string
+                          enum: [SUCCESS, BAD_PASSWORD, TEMP_LOCKED, DISABLED]
+                        ip:
+                          type: string
+                          nullable: true
+                        userAgent:
+                          type: string
+                          nullable: true
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+                    format: int64
+                  totalPages:
+                    type: integer
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -1782,6 +2412,21 @@ components:
           items:
             $ref: '#/components/schemas/AdminQuestion'
         minScoredForLowest:
+          type: integer
+
+    QuestionBulkResult:
+      type: object
+      properties:
+        hidden:
+          type: integer
+        deleted:
+          type: integer
+        restored:
+          type: integer
+        unchanged:
+          type: integer
+          description: Câu đã ở trạng thái đích
+        notFound:
           type: integer
 
     QuestionImportResult:
@@ -2482,3 +3127,146 @@ components:
           description: Tối đa 72 byte UTF-8
         confirmPassword:
           type: string
+    MonitoringReport:
+      type: object
+      properties:
+        quality:
+          type: object
+          properties:
+            results:
+              type: integer
+            injectionSuspected:
+              type: integer
+            offTopic:
+              type: integer
+            quoteInvalid:
+              type: integer
+            knowledgeErrors:
+              type: integer
+            rescoredSessions:
+              type: integer
+            failedSessions:
+              type: integer
+            totalSessions:
+              type: integer
+        providers:
+          type: array
+          items:
+            type: object
+            properties:
+              provider:
+                type: string
+                enum: [STT, LLM, TTS]
+              calls:
+                type: integer
+              avgLatencyMs:
+                type: integer
+                nullable: true
+              p95LatencyMs:
+                type: integer
+                nullable: true
+              cost:
+                type: number
+        dailyCost:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              calls:
+                type: integer
+              cost:
+                type: number
+        queue:
+          type: object
+          properties:
+            processing:
+              type: integer
+            oldestProcessingSeconds:
+              type: integer
+              nullable: true
+            stuckAfterSeconds:
+              type: integer
+            workersActive:
+              type: integer
+            queued:
+              type: integer
+            queueCapacity:
+              type: integer
+            failedLast24h:
+              type: integer
+            retryable:
+              type: integer
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+        level:
+          type: string
+          enum: [INFO, WARNING]
+        active:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        showingNow:
+          type: boolean
+          description: Đang bật và trong khoảng thời gian, tức ứng viên đang thấy
+    AnnouncementRequest:
+      type: object
+      required: [message, level, active]
+      properties:
+        message:
+          type: string
+          maxLength: 500
+        level:
+          type: string
+          enum: [INFO, WARNING]
+        active:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+    Limits:
+      type: object
+      properties:
+        maxEvaluationsPerDay:
+          type: integer
+        maxProcessingPerUser:
+          type: integer
+        defaultMaxEvaluationsPerDay:
+          type: integer
+        defaultMaxProcessingPerUser:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedByName:
+          type: string
+          nullable: true

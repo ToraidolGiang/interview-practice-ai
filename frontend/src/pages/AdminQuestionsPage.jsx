@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { listAuditLogs } from '../api/adminAuditLogs'
 import {
+  bulkQuestions,
   createAdminQuestion,
   deleteAdminQuestion,
+  exportQuestionsCsv,
   getAdminQuestionStats,
   listAdminQuestions,
   restoreAdminQuestion,
@@ -12,6 +15,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import Icon from '../components/Icon'
 import Modal from '../components/Modal'
 import Pagination from '../components/Pagination'
+import QuestionPills from '../components/QuestionPills'
 import Toast, { makeToast } from '../components/Toast'
 import { apiErrorMessage } from '../constants/scoring'
 import { INDUSTRIES, LEVELS, levelOf, QUESTION_TYPES, questionTypeLabel } from '../constants/taxonomy'
@@ -80,9 +84,15 @@ export default function AdminQuestionsPage() {
   const [actionError, setActionError] = useState(null)
   const [restoringId, setRestoringId] = useState(null)
   const [importing, setImporting] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  // Chọn nhiều câu trên trang hiện tại; đổi trang hoặc bộ lọc thì bỏ chọn (listKey khác)
+  const [selection, setSelection] = useState({ listKey: null, ids: [] })
+  const [bulkAction, setBulkAction] = useState(null) // 'HIDE' | 'RESTORE' | 'DELETE'
   const hideToast = useCallback(() => setToast(null), [])
 
-  const key = `${JSON.stringify(filters)}|${keyword}|${page}|${reloadKey}`
+  const listKey = `${JSON.stringify(filters)}|${keyword}|${page}`
+  const key = `${listKey}|${reloadKey}`
+  const selectedIds = selection.listKey === listKey ? selection.ids : []
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -141,6 +151,30 @@ export default function AdminQuestionsPage() {
     setReloadKey((k) => k + 1)
   }
 
+  function toggleSelect(id) {
+    setSelection(() => ({
+      listKey,
+      ids: selectedIds.includes(id) ? selectedIds.filter((x) => x !== id) : [...selectedIds, id],
+    }))
+  }
+
+  function toggleSelectPage(ids) {
+    const all = ids.length > 0 && ids.every((id) => selectedIds.includes(id))
+    setSelection({ listKey, ids: all ? [] : ids })
+  }
+
+  async function exportCsv() {
+    setExporting(true)
+    setActionError(null)
+    try {
+      await exportQuestionsCsv({ ...filters, keyword })
+    } catch (err) {
+      setActionError(apiErrorMessage(err, 'Không xuất được CSV. Vui lòng thử lại.'))
+    } finally {
+      setExporting(false)
+    }
+  }
+
   function saved() {
     setForm(null)
     setPending(null)
@@ -183,6 +217,10 @@ export default function AdminQuestionsPage() {
           )}
         </div>
         <div className={styles.titleActions}>
+          <button type="button" className="btn btn-outline" onClick={exportCsv} disabled={exporting}>
+            <Icon name="download" size={14} />
+            {exporting ? 'Đang xuất...' : 'Xuất CSV'}
+          </button>
           <button
             type="button"
             className="btn btn-outline"
@@ -303,10 +341,35 @@ export default function AdminQuestionsPage() {
 
       {data && data.content.length > 0 && (
         <section className={`card ${styles.tableCard}`}>
+          {selectedIds.length > 0 && (
+            <div className={styles.bulkBar} role="region" aria-label="Thao tác với câu đã chọn">
+              <strong>Đã chọn {selectedIds.length} câu</strong>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setBulkAction('HIDE')}>
+                Ẩn
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setBulkAction('RESTORE')}>
+                Hiện lại
+              </button>
+              <button type="button" className={`btn btn-outline btn-sm ${styles.dangerOutline}`} onClick={() => setBulkAction('DELETE')}>
+                Xoá
+              </button>
+              <button type="button" className={styles.link} onClick={() => setSelection({ listKey, ids: [] })}>
+                Bỏ chọn
+              </button>
+            </div>
+          )}
           <div className={`${styles.tableWrap} ${loading ? styles.loading : ''}`}>
             <table className={styles.table}>
               <thead>
                 <tr>
+                  <th scope="col" className={styles.checkCell}>
+                    <input
+                      type="checkbox"
+                      aria-label="Chọn tất cả câu trên trang này"
+                      checked={data.content.length > 0 && data.content.every((q) => selectedIds.includes(q.id))}
+                      onChange={() => toggleSelectPage(data.content.map((q) => q.id))}
+                    />
+                  </th>
                   <th scope="col">Nội dung câu hỏi</th>
                   <th scope="col">Ngành · Vị trí</th>
                   <th scope="col">Loại</th>
@@ -324,6 +387,8 @@ export default function AdminQuestionsPage() {
                   <QuestionRow
                     key={q.id}
                     question={q}
+                    selected={selectedIds.includes(q.id)}
+                    onToggle={() => toggleSelect(q.id)}
                     restoring={restoringId === q.id}
                     restoreDisabled={restoringId !== null}
                     onEdit={() => {
@@ -357,10 +422,33 @@ export default function AdminQuestionsPage() {
         hỏi chưa có lượt luyện mới xoá được. Mọi thao tác đều được ghi vào Nhật ký thao tác.
       </p>
 
+      {bulkAction && (
+        <BulkDialog
+          action={bulkAction}
+          ids={selectedIds}
+          onCancel={() => setBulkAction(null)}
+          onDone={(r) => {
+            setBulkAction(null)
+            setSelection({ listKey, ids: [] })
+            const parts = [
+              r.hidden && `ẩn ${r.hidden}`,
+              r.restored && `hiện lại ${r.restored}`,
+              r.deleted && `xoá vĩnh viễn ${r.deleted}`,
+              r.unchanged && `${r.unchanged} câu không đổi`,
+              r.notFound && `${r.notFound} câu không còn`,
+            ].filter(Boolean)
+            setToast(makeToast(`Đã xử lý ${bulkTotal(r)} câu hỏi`, `${parts.join(', ')}. Đã ghi vào Nhật ký thao tác.`))
+            reload()
+          }}
+        />
+      )}
+
       {form && (
         <QuestionForm
-          key={form.question?.id ?? 'new'}
+          key={form.question?.id ?? (form.copyOf ? `copy-${form.copyOf.id}` : 'new')}
           question={form.question}
+          copyOf={form.copyOf}
+          onDuplicate={(q) => setForm({ question: null, copyOf: q })}
           onCancel={() => setForm(null)}
           onSaved={saved}
           onGone={() => {
@@ -419,12 +507,15 @@ function FilterSelect({ label, value, onChange, children }) {
   )
 }
 
-function QuestionRow({ question: q, restoring, restoreDisabled, onEdit, onRemove, onRestore }) {
+function QuestionRow({ question: q, selected, onToggle, restoring, restoreDisabled, onEdit, onRemove, onRestore }) {
   const hidden = q.status === 'HIDDEN'
   const level = levelOf(q.level)
   const date = rowDate(q)
   return (
-    <tr className={hidden ? styles.rowHidden : undefined}>
+    <tr className={`${hidden ? styles.rowHidden : ''} ${selected ? styles.rowSelected : ''}`}>
+      <td className={styles.checkCell}>
+        <input type="checkbox" aria-label={`Chọn câu: ${q.content.slice(0, 60)}`} checked={selected} onChange={onToggle} />
+      </td>
       <td data-label="Câu hỏi" className={styles.contentCell}>
         <span className={`${styles.contentText} ${styles.clamp}`} title={q.content}>
           {q.content}
@@ -539,9 +630,14 @@ function toFormValues(question) {
   }
 }
 
-function QuestionForm({ question, onCancel, onSaved, onGone }) {
+function QuestionForm({ question, copyOf, onDuplicate, onCancel, onSaved, onGone }) {
   const editing = question !== null
-  const initial = useMemo(() => toFormValues(question), [question])
+  // Nhân bản: giữ mọi trường của câu gốc, để Hiển thị; người soạn sửa nội dung hoặc vị trí trước khi lưu
+  const initial = useMemo(
+    () => (copyOf ? { ...toFormValues(copyOf), status: 'ACTIVE' } : toFormValues(question)),
+    [question, copyOf],
+  )
+  const [showPreview, setShowPreview] = useState(false)
   const [values, setValues] = useState(initial)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState(null)
@@ -615,10 +711,17 @@ function QuestionForm({ question, onCancel, onSaved, onGone }) {
 
   const subtitle = editing
     ? `Đã dùng trong ${nf.format(question.practiceCount ?? 0)} phiên. Sửa nội dung không làm thay đổi các kết quả đã chấm.`
-    : 'Các trường có dấu * là bắt buộc.'
+    : copyOf
+      ? 'Bản sao của câu đã chọn. Sửa nội dung hoặc chọn vị trí khác trước khi lưu, câu trùng sẽ bị chặn.'
+      : 'Các trường có dấu * là bắt buộc.'
 
   return (
-    <Modal title={editing ? 'Sửa câu hỏi' : 'Thêm câu hỏi mới'} subtitle={subtitle} busy={submitting} onClose={onCancel}>
+    <Modal
+      title={editing ? 'Sửa câu hỏi' : copyOf ? 'Nhân bản câu hỏi' : 'Thêm câu hỏi mới'}
+      subtitle={subtitle}
+      busy={submitting}
+      onClose={onCancel}
+    >
       <form className={styles.form} onSubmit={submit} noValidate>
         {error && (
           <p role="alert" className="alert">
@@ -780,6 +883,19 @@ function QuestionForm({ question, onCancel, onSaved, onGone }) {
           </label>
         </fieldset>
 
+        <div className={styles.formExtras}>
+          <button type="button" className={styles.link} onClick={() => setShowPreview((v) => !v)} aria-expanded={showPreview}>
+            {showPreview ? 'Ẩn xem trước' : 'Xem trước như ứng viên'}
+          </button>
+          {editing && (
+            <button type="button" className={styles.link} onClick={() => onDuplicate(question)} disabled={submitting}>
+              Nhân bản thành câu mới
+            </button>
+          )}
+        </div>
+        {showPreview && <CandidatePreview values={values} />}
+        {editing && <QuestionHistory questionId={question.id} />}
+
         <div className={styles.formActions}>
           <button type="button" className="btn btn-outline" onClick={onCancel} disabled={submitting}>
             Huỷ
@@ -818,6 +934,143 @@ function FormField({ label, error, hint, children }) {
             {hint}
           </span>
         )
+      )}
+    </div>
+  )
+}
+
+function bulkTotal(r) {
+  return r.hidden + r.restored + r.deleted + r.unchanged + r.notFound
+}
+
+const BULK_TEXT = {
+  HIDE: {
+    title: 'Ẩn các câu đã chọn?',
+    message: 'Ứng viên sẽ không thấy các câu này nữa; lịch sử và kết quả cũ giữ nguyên. Có thể hiện lại bất cứ lúc nào.',
+    confirm: 'Ẩn',
+    tone: 'warn',
+  },
+  RESTORE: {
+    title: 'Hiện lại các câu đã chọn?',
+    message: 'Các câu đang ẩn sẽ hiện lại trong danh sách luyện tập; câu đang hiển thị giữ nguyên.',
+    confirm: 'Hiện lại',
+  },
+  DELETE: {
+    title: 'Xoá các câu đã chọn?',
+    message:
+      'Câu chưa có lượt luyện bị xoá vĩnh viễn, không hoàn tác được. Câu đã có lượt luyện chỉ bị ẩn để giữ kết quả cũ.',
+    confirm: 'Xoá',
+    tone: 'danger',
+  },
+}
+
+function BulkDialog({ action, ids, onCancel, onDone }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const text = BULK_TEXT[action]
+
+  async function confirm() {
+    if (busy) return
+    setBusy(true)
+    setError(null)
+    try {
+      onDone(await bulkQuestions(action, ids))
+    } catch (err) {
+      setError(writeErrorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ConfirmDialog
+      icon={text.tone}
+      title={text.title}
+      quote={`${ids.length} câu hỏi`}
+      message={text.message}
+      confirmLabel={`${text.confirm} ${ids.length} câu`}
+      confirmTone={text.tone ? 'danger' : 'primary'}
+      busy={busy}
+      error={error}
+      onConfirm={confirm}
+      onCancel={onCancel}
+    />
+  )
+}
+
+// Thẻ câu hỏi như ứng viên thấy ở Ngân hàng câu hỏi (không có đáp án tham chiếu)
+function CandidatePreview({ values }) {
+  return (
+    <div className={styles.preview} aria-label="Xem trước như ứng viên">
+      <p className="eyebrow">Ứng viên sẽ thấy</p>
+      <QuestionPills question={values} />
+      <p className={styles.previewTitle}>{values.content.trim() || '(Chưa nhập nội dung)'}</p>
+      {values.answerHint.trim() && (
+        <p className={styles.previewHint}>
+          <strong>Gợi ý:</strong> {values.answerHint.trim()}
+        </p>
+      )}
+      {values.status === 'HIDDEN' && <p className={styles.previewHidden}>Câu đang Ẩn: ứng viên sẽ không thấy câu này.</p>}
+    </div>
+  )
+}
+
+const HISTORY_LABELS = {
+  CREATE: 'Thêm',
+  UPDATE: 'Sửa',
+  HIDE: 'Ẩn',
+  RESTORE: 'Hiện lại',
+  DELETE: 'Xoá',
+}
+const historyTime = new Intl.DateTimeFormat('vi-VN', {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+// Lịch sử thay đổi của câu lấy từ Nhật ký thao tác; cần quyền audit.read, thiếu quyền thì báo gọn
+function QuestionHistory({ questionId }) {
+  const [open, setOpen] = useState(false)
+  const [state, setState] = useState({ data: null, error: null })
+
+  useEffect(() => {
+    if (!open) return undefined
+    let cancelled = false
+    listAuditLogs({ entityId: questionId, size: 10 })
+      .then((data) => !cancelled && setState({ data, error: null }))
+      .catch((error) => !cancelled && setState({ data: null, error }))
+    return () => {
+      cancelled = true
+    }
+  }, [open, questionId])
+
+  return (
+    <div className={styles.history}>
+      <button type="button" className={styles.link} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+        {open ? 'Ẩn lịch sử thay đổi' : 'Xem lịch sử thay đổi'}
+      </button>
+      {open && !state.data && !state.error && <p className={styles.meta}>Đang tải...</p>}
+      {state.error && <p className={styles.meta}>Không tải được lịch sử: {apiErrorMessage(state.error)}</p>}
+      {state.data && state.data.content.length === 0 && <p className={styles.meta}>Chưa có thao tác nào được ghi.</p>}
+      {state.data && state.data.content.length > 0 && (
+        <ol className={styles.historyList}>
+          {state.data.content.map((log) => (
+            <li key={log.id}>
+              <span className={styles.historyWhen}>{historyTime.format(new Date(log.createdAt))}</span>
+              <span>
+                <strong>{HISTORY_LABELS[log.action] ?? log.action}</strong> bởi {log.adminName}
+                {log.detail && <span className={styles.meta}>{log.detail}</span>}
+              </span>
+            </li>
+          ))}
+          {state.data.totalElements > state.data.content.length && (
+            <li className={styles.meta}>
+              Còn {state.data.totalElements - state.data.content.length} thao tác cũ hơn trong Nhật ký thao tác.
+            </li>
+          )}
+        </ol>
       )}
     </div>
   )

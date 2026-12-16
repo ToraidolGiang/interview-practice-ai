@@ -25,6 +25,17 @@ const ACTIONS = {
   UNLOCK: { label: 'Mở khoá tài khoản', pill: 'pill-green' },
   ASSIGN_ROLE: { label: 'Gán vai trò', pill: 'pill-indigo' },
   REVOKE_ROLE: { label: 'Thu hồi vai trò', pill: 'pill-gray' },
+  RETRY_SCORING: { label: 'Chấm lại phiên lỗi', pill: 'pill-amber' },
+  SEND_RESET: { label: 'Gửi đặt lại mật khẩu', pill: 'pill-gray' },
+}
+// Thông báo và giới hạn chấm điểm dùng chung mã CREATE/UPDATE/DELETE với câu hỏi nên nhãn phải theo loại đối tượng
+const ENTITY_ACTIONS = {
+  ANNOUNCEMENT: {
+    CREATE: { label: 'Thêm thông báo', pill: 'pill-green' },
+    UPDATE: { label: 'Sửa thông báo', pill: 'pill-indigo' },
+    DELETE: { label: 'Xoá thông báo', pill: 'pill-red' },
+  },
+  SETTING: { UPDATE: { label: 'Đổi giới hạn chấm', pill: 'pill-amber' } },
 }
 const PERIODS = [
   { value: '7', label: '7 ngày qua' },
@@ -212,7 +223,8 @@ export default function AdminAuditLogPage() {
               </thead>
               <tbody>
                 {data.content.map((log) => {
-                  const a = ACTIONS[log.action] ?? { label: 'Thao tác khác', pill: 'pill-gray' }
+                  const a = ENTITY_ACTIONS[log.entityType]?.[log.action] ??
+                    ACTIONS[log.action] ?? { label: 'Thao tác khác', pill: 'pill-gray' }
                   const at = new Date(log.createdAt)
                   return (
                     <tr key={log.id}>

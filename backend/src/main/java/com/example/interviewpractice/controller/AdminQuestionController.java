@@ -1,10 +1,14 @@
 package com.example.interviewpractice.controller;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +24,9 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.interviewpractice.dto.AdminQuestionDto;
+import com.example.interviewpractice.dto.BulkResult;
 import com.example.interviewpractice.dto.PageResponse;
+import com.example.interviewpractice.dto.QuestionBulkRequest;
 import com.example.interviewpractice.dto.QuestionImportResult;
 import com.example.interviewpractice.dto.QuestionInsights;
 import com.example.interviewpractice.dto.QuestionStats;
@@ -79,6 +85,30 @@ public class AdminQuestionController {
             throws IOException {
         byte[] bytes = file.getBytes();
         return dryRun ? questionImportService.preview(bytes) : questionImportService.importFile(bytes, admin);
+    }
+
+    /** Ẩn, hiện lại hoặc xoá nhiều câu một lần; xem AdminQuestionService.bulk. */
+    @PostMapping("/bulk")
+    public BulkResult bulk(@Valid @RequestBody QuestionBulkRequest request, @AuthenticationPrincipal AuthUser admin) {
+        return adminQuestionService.bulk(request.ids(), request.action(), admin);
+    }
+
+    /** CSV ngân hàng câu hỏi theo bộ lọc (cùng định dạng file nhập). */
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(required = false) Question.Status status,
+            @RequestParam(required = false)
+            @Size(max = QuestionSpecifications.MAX_KEYWORD_LENGTH, message = "Từ khóa tối đa 200 ký tự") String keyword,
+            @RequestParam(required = false) @Size(max = 100, message = "Ngành tối đa 100 ký tự") String industry,
+            @RequestParam(required = false) @Size(max = 100, message = "Vị trí tối đa 100 ký tự") String position,
+            @RequestParam(required = false) Question.Level level,
+            @RequestParam(required = false) Question.Type questionType) {
+        byte[] body = adminQuestionService.exportCsv(new AdminQuestionService.Filter(status, keyword,
+                blankToNull(industry), blankToNull(position), level, questionType)).getBytes(StandardCharsets.UTF_8);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("ngan-hang-cau-hoi.csv").build().toString())
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8)).body(body);
     }
 
     /** Câu hỏi cần chú ý: luyện nhiều nhất, điểm TB thấp nhất, chấm lỗi nhiều nhất. */

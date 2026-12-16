@@ -34,3 +34,5 @@ Nợ frontend:
 
 Cập nhật lần cuối: 2026-11-20
 - **STT chép sai thuật ngữ IT (2026-12-12, #37):** Groq Whisper chép HashMap thành "HSMAP", O(n) thành "O n". Đã đổi mặc định sang `whisper-large-v3` và thêm danh sách thuật ngữ vào prompt (WER ước lượng trung bình 4 file thật 0,30 xuống 0,25), nhưng chỉ giảm một phần lỗi, không loại bỏ; từ dễ nhầm như "REST" bị bỏ khỏi danh sách vì làm "get" bị chép thành "REST". Cách khắc phục chính vẫn là chức năng sửa transcript rồi chấm lại (AC-10).
+- (2026-12-16) Lịch sử đăng nhập quản trị lấy IP bằng `request.getRemoteAddr()`: sau reverse proxy/ALB sẽ là IP của proxy. Khi deploy cần bật `server.forward-headers-strategy` (hoặc đọc `X-Forwarded-For` đã tin cậy) rồi mới tin cột IP.
+- (2026-12-16) Thông báo ứng viên chưa hỗ trợ nhiều ngôn ngữ và chưa có lịch sử bản sửa; giới hạn chấm điểm chỉ có hai tham số (`max-evaluations-per-day`, `max-processing-per-user`), các tham số khác trong `application.yml` vẫn cần khởi động lại.

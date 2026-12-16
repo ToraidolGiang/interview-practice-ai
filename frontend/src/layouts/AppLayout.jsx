@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
+import AnnouncementBanner from '../components/AnnouncementBanner'
 import Avatar from '../components/Avatar'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
@@ -24,6 +25,7 @@ export default function AppLayout() {
 
   return (
     <div className={styles.shell}>
+      <AnnouncementBanner />
       <header className={styles.header}>
         <Logo to="/dashboard" />
 

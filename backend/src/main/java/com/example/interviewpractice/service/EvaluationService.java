@@ -33,17 +33,13 @@ public class EvaluationService {
     private final ScoringPipeline pipeline;
     private final TaskExecutor executor;
     private final Clock clock;
-    private final int maxProcessingPerUser;
-    private final int maxEvaluationsPerDay;
+    private final SettingsService settings;
     private final ZoneId dayZone;
 
     public EvaluationService(PracticeSessionRepository sessions, SessionAccess access, ScoringPipeline pipeline,
-            @Qualifier("scoringExecutor") TaskExecutor executor, Clock clock,
-            @Value("${app.scoring.max-processing-per-user}") int maxProcessingPerUser,
-            @Value("${app.scoring.max-evaluations-per-day}") int maxEvaluationsPerDay,
+            @Qualifier("scoringExecutor") TaskExecutor executor, Clock clock, SettingsService settings,
             @Value("${app.scoring.day-zone}") String dayZone) {
-        this.maxProcessingPerUser = maxProcessingPerUser;
-        this.maxEvaluationsPerDay = maxEvaluationsPerDay;
+        this.settings = settings;
         this.dayZone = ZoneId.of(dayZone);
         this.sessions = sessions;
         this.access = access;
@@ -104,6 +100,9 @@ public class EvaluationService {
     private void enforceLimits(AuthUser user) {
         // Giới hạn mềm (F4): kiểm tra rồi mới giành quyền nên có thể vượt 1-2 phiên khi request đồng thời,
         // đủ để một user không lấp đầy hàng đợi chung; không cần khóa vì mục tiêu là chặn lạm dụng, không phải đếm chính xác
+        // Giới hạn đọc mỗi lần từ trang Vận hành (SettingsService) nên admin đổi có hiệu lực ngay
+        int maxProcessingPerUser = settings.maxProcessingPerUser();
+        int maxEvaluationsPerDay = settings.maxEvaluationsPerDay();
         if (sessions.countProcessingByUser(user.id()) >= maxProcessingPerUser) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_PROCESSING",
                     "Bạn đang có quá nhiều phiên đang chấm, vui lòng đợi một phiên xong rồi thử lại");

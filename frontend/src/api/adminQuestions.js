@@ -1,4 +1,4 @@
-import { request } from './client'
+import { downloadBlob, request } from './client'
 
 function toQuery(params) {
   const search = new URLSearchParams()
@@ -51,4 +51,15 @@ export function importQuestionsCsv(file, dryRun) {
   const body = new FormData()
   body.append('file', file)
   return request(`/admin/questions/import?dryRun=${dryRun ? 'true' : 'false'}`, { method: 'POST', body })
+}
+
+// action: HIDE | RESTORE | DELETE; ids tối đa 200. Trả { hidden, deleted, restored, unchanged, notFound }
+export function bulkQuestions(action, ids) {
+  return request('/admin/questions/bulk', { method: 'POST', body: { action, ids } })
+}
+
+// CSV ngân hàng theo bộ lọc (cùng định dạng file nhập)
+export function exportQuestionsCsv(params) {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+  return downloadBlob('/admin/questions/export', { params: clean, filename: 'ngan-hang-cau-hoi.csv' })
 }

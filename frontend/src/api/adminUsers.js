@@ -1,4 +1,4 @@
-import { request } from './client'
+import { downloadBlob, request } from './client'
 
 function toQuery(params) {
   const search = new URLSearchParams()
@@ -32,4 +32,20 @@ export function listRoles() {
 // Thay toàn bộ tập role; 409 CANNOT_REVOKE_OWN_ADMIN / LAST_ADMIN / CONCURRENT_UPDATE
 export function setUserRoles(userId, roleCodes) {
   return request(`/admin/users/${encodeURIComponent(userId)}/roles`, { method: 'PUT', body: { roleCodes } })
+}
+
+// CSV danh sách người dùng theo cùng bộ lọc và thứ tự với listAdminUsers
+export function exportUsersCsv(params) {
+  const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== ''))
+  return downloadBlob('/admin/users/export', { params: clean, filename: 'nguoi-dung.csv' })
+}
+
+// status: LOCKED | ACTIVE; ids tối đa 200. Trả { changed, unchanged, notFound, skipped: [{ email, reason }] }
+export function bulkUserStatus(status, ids) {
+  return request('/admin/users/bulk-status', { method: 'POST', body: { status, ids } })
+}
+
+// { result: 'SENT' | 'RECENTLY_SENT' }; 409 USER_LOCKED nếu tài khoản đang bị khoá
+export function sendUserPasswordReset(userId) {
+  return request(`/admin/users/${encodeURIComponent(userId)}/password-reset`, { method: 'POST' })
 }

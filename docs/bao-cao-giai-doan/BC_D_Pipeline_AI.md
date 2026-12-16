@@ -24,7 +24,7 @@ Người dùng nộp ghi âm, hệ thống lưu, chuyển thành chữ, chấm t
 | Ghi `api_usages` mỗi lần gọi AI (nguồn cho thống kê #163) | #156 | 04/11 | Xong |
 | TTS đọc phản hồi (FPT.AI) | #121 | - | Chưa làm |
 | Dockerfile | #131 | nhánh riêng | Chưa merge |
-| Deploy Render, CD | #132, #133 | - | Chưa làm |
+| Deploy (đổi từ Render sang EC2), CD | #132, #133 | - | Đã làm (2026-12-16): deploy tay lên EC2, CD đẩy image lên GHCR; CD chưa tự deploy |
 
 ## 3. Kết quả và số liệu thật
 - **STT (22/11, giọng tiếng Việt thật, 61 giây):** chính xác thuật ngữ (Gini, entropy, siêu tham số), giữ "Ờ", "Ừ".

@@ -1,7 +1,7 @@
 # Đề xuất hướng triển khai và mở rộng sau demo v1
 
 - Ngày viết: 22/11/2026. Người viết: Giang (nháp để thảo luận với Tuấn Anh).
-- Nguồn: kết quả chạy thật ngày 22/11, `docs/Ban_Giao_Tien_Do_20261119.md`, `docs/knowledge/tech-debt.md`, `docs/Ke_Hoach_Coding.md` (EP7).
+- Nguồn: kết quả chạy thật ngày 22/11, `docs/tien-do/Ban_Giao_Tien_Do_20261119.md`, `docs/knowledge/tech-debt.md`, `docs/tien-do/Ke_Hoach_Coding.md` (EP7).
 - Điều chưa kiểm chứng được ghi rõ là "chưa xác minh".
 
 ## 1. Vì sao cần hướng này

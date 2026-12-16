@@ -15,11 +15,11 @@ Nền tảng luyện phỏng vấn xin việc tích hợp AI (tiếng Việt là
 | STT + LLM | Gemini: `gemini-3.5-transcribe` (STT, chế độ VERBATIM giữ từ đệm), `gemini-3.8-flash` (chấm điểm) | Qua `generateContent`; đổi bằng `GEMINI_STT_MODEL`/`GEMINI_LLM_MODEL` |
 | TTS | FPT.AI Text-to-Speech | Giọng tiếng Việt bản địa |
 | Object Storage | AWS S3 | Lưu file ghi âm câu trả lời |
-| Auth | JWT | Token 24h, RBAC qua role claim |
-| Deploy | Docker + Render | Backend (Web Service) và Frontend (Static Site) |
+| Auth | JWT | Token 24h; quyền (RBAC) nạp từ CSDL mỗi request qua `user_roles`, xem `docs/rbac.md` |
+| Deploy | Docker Compose trên AWS EC2 (một máy) | Caddy (HTTPS, phục vụ frontend, proxy `/api`) + backend + Postgres 16; deploy tay, xem `docs/Trien_Khai.md` |
 | Tools | Git (GitHub), Jira, Postman | |
 
-Kiến trúc: Web API monolithic, 3-layer (Controller – Service – Repository); các dịch vụ AI (STT/LLM/TTS) tách theo Adapter Pattern trong `service/adapter/` (cùng MailService, FileStorageService); chấm điểm chạy bất đồng bộ (202 + polling). Chi tiết đầy đủ xem `docs/architecture/Kien_Truc_He_Thong.docx`, schema CSDL xem `docs/architecture/Data_Dictionary.md`.
+Kiến trúc: Web API monolithic, 3-layer (Controller – Service – Repository); các dịch vụ AI (STT/LLM/TTS) tách theo Adapter Pattern trong `service/adapter/` (cùng MailService, FileStorageService); chấm điểm chạy bất đồng bộ (202 + polling). Chi tiết đầy đủ xem `docs/knowledge/architecture.md` (kèm sơ đồ triển khai), `docs/architecture/Kien_Truc_He_Thong.docx`; schema CSDL xem `docs/architecture/ERD.md` và `Data_Dictionary.md`.
 
 ## Cấu trúc repo
 
@@ -28,10 +28,20 @@ interview-practice-ai/
 ├── backend/    # Spring Boot API
 ├── frontend/   # React (Vite)
 ├── docs/
-│   ├── architecture/  # Kiến trúc hệ thống
-│   ├── business/      # User Story, đặc tả use case, project proposal
-│   ├── diagrams/       # Use case/activity/sequence/class diagram (.drawio.xml)
-│   └── api/            # Đặc tả API (openapi.yaml)
+│   ├── architecture/  # Kiến trúc hệ thống, ERD, từ điển dữ liệu
+│   ├── business/      # User Story, đặc tả use case, project proposal, rubric
+│   ├── diagrams/      # Use case/activity/sequence/class diagram (.drawio.xml)
+│   ├── api/           # Đặc tả API (openapi.yaml, API_Spec_Table.md)
+│   ├── design/        # Thiết kế UI/UX
+│   ├── knowledge/     # Tri thức dự án: kiến trúc, quy ước, luồng, hạ tầng, nợ kỹ thuật
+│   ├── tien-do/       # Bàn giao tiến độ, kế hoạch coding, hướng mở rộng
+│   ├── bao-ve/        # Câu hỏi và sổ tay bảo vệ
+│   ├── README.md      # Mục lục tài liệu
+│   ├── rbac.md        # Phân quyền
+│   ├── ci-cd.md       # CI/CD và branch protection
+│   └── Trien_Khai.md  # Triển khai EC2, sao lưu, rollback
+├── deploy/     # docker-compose, Caddyfile, script dựng máy và sao lưu (EC2)
+├── specs/      # Hồ sơ từng task làm với AI: yêu cầu, thiết kế, báo cáo test, review
 └── scripts/
 ```
 

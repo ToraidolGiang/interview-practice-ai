@@ -26,8 +26,8 @@ Thứ tự đọc: A → B → C → D → F → E. Giai đoạn E đọc sau D 
 Tài liệu đi kèm:
 - [00_Tu_Dien_Khai_Niem.md](00_Tu_Dien_Khai_Niem.md): từ điển toàn bộ khái niệm, tra nhanh.
 - [Báo cáo theo giai đoạn và chức năng](../bao-cao-giai-doan/README.md): ma trận chức năng (ticket, người, PR, trạng thái), dựng từ lịch sử git và PR; mỗi giai đoạn một phiếu báo cáo.
-- [Hướng mở rộng](../Huong_Mo_Rong.md): lộ trình RAG và các hướng tiếp theo.
-- [Câu hỏi bảo vệ thiết kế](../Cau_Hoi_Bao_Ve_Thiet_Ke.md) và [Sổ tay ôn bảo vệ](../So_Tay_On_Bao_Ve_Thiet_Ke.pdf): chuẩn bị vấn đáp phần thiết kế.
+- [Hướng mở rộng](../tien-do/Huong_Mo_Rong.md): lộ trình RAG và các hướng tiếp theo.
+- [Câu hỏi bảo vệ thiết kế](../bao-ve/Cau_Hoi_Bao_Ve_Thiet_Ke.md) và [Sổ tay ôn bảo vệ](../bao-ve/So_Tay_On_Bao_Ve_Thiet_Ke.pdf): chuẩn bị vấn đáp phần thiết kế.
 
 ## Bản đồ nhanh: hệ thống làm gì
 
@@ -56,4 +56,4 @@ Ba nguyên tắc xuyên suốt, hay bị hỏi:
 - PR #24 (đối chiếu theo ý, kiểm lỗi, quote nhiều đoạn) đang chờ Tuấn Anh review.
 - Chưa đo độ chính xác của bộ chấm so với người (cần nhãn của ít nhất 2 người chấm trên 100 câu, hiện mới có người chấm 1).
 - Chưa đo AC-30 trên 14 mẫu; chưa có giọng người thật ngoài một vài lần thử.
-- TTS (#121), deploy Render (#132), CD (#133) chưa làm; Dockerfile (#131) nằm ở nhánh riêng.
+- Tại thời điểm viết: TTS (#121), deploy (#132), CD (#133) chưa làm; Dockerfile (#131) nằm ở nhánh riêng. Cập nhật 2026-12-16: đã deploy tay lên AWS EC2 thay cho Render (`docs/Trien_Khai.md`), CD đẩy image lên GHCR (`docs/ci-cd.md`); TTS vẫn chưa làm.

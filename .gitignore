@@ -28,9 +28,10 @@ data/raw/
 .DS_Store
 Thumbs.db
 
-# Claude 
-.claude/
-CLAUDE.md
+# Claude: chia sẻ cấu hình chung (settings.json, rules/), bỏ phần cục bộ
+.claude/*
+!.claude/settings.json
+!.claude/rules/
 scripts/commit-msg-hook.sh
 
 # Dataset: file CSV tạm khi duyệt câu hỏi (nguồn chính là questions_vi.jsonl)

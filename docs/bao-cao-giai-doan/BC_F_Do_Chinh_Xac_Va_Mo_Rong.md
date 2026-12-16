@@ -17,7 +17,7 @@ Làm cho điểm của AI kiểm chứng được: đo so với người, cho ng
 | Quote nhiều đoạn nối bằng `...` (prompt-v2) | #156 | Giang | PR #24, 22/11 | Chờ review |
 | Đối chiếu theo ý, điểm CORRECTNESS do server tính (V4) | #156 | Giang | PR #24 | Chờ review |
 | Kiểm lỗi kiến thức song song (V5) | #156 | Giang | PR #24 | Chờ review |
-| Đề xuất hướng RAG và đo bằng người chấm | - | Giang | `Huong_Mo_Rong.md` | Đề xuất |
+| Đề xuất hướng RAG và đo bằng người chấm | - | Giang | `docs/tien-do/Huong_Mo_Rong.md` | Đề xuất |
 
 ## 3. Kết quả và số liệu
 | Hạng mục | Số liệu |

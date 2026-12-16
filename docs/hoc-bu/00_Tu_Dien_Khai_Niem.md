@@ -74,7 +74,7 @@ Mỗi dòng: khái niệm, nghĩa bằng lời thường, nơi nó xuất hiện
 | Kiểm lỗi kiến thức | Lượt riêng tìm phát biểu sai, chạy song song | `GeminiKnowledgeErrorDetector` | F |
 | Thinking level | Mức "suy nghĩ" của model; `minimal` để nhanh | `ai.check.thinking-level` | F |
 | Luồng ảo | Luồng nhẹ của Java 21, hợp việc chờ HTTP | `AsyncConfig.knowledgeCheckExecutor` | F |
-| RAG | Truy xuất tài liệu rồi buộc LLM kết luận dựa trên đó | `docs/Huong_Mo_Rong.md` | F |
+| RAG | Truy xuất tài liệu rồi buộc LLM kết luận dựa trên đó | `docs/tien-do/Huong_Mo_Rong.md` | F |
 | Grounding | Kết luận phải có bằng chứng | `quote`, `UNVERIFIED` (đề xuất) | F |
 
 ## Frontend

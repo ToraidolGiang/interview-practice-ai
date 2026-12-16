@@ -67,7 +67,7 @@ Mục tiêu: chọn câu hỏi → ghi âm → upload → chấm điểm → xem
 
 | Giang | Vũ |
 |---|---|
-| **#131** Dockerfile → **#132** Deploy lên Render → **#133** Tự động deploy khi merge | **#126** Unit test: chấm điểm, ghi âm, xác thực |
+| **#131** Dockerfile → **#132** Deploy lên Render (thực tế: AWS EC2, xem `docs/Trien_Khai.md`) → **#133** Tự động deploy khi merge | **#126** Unit test: chấm điểm, ghi âm, xác thực |
 | **#130** Sửa lỗi theo phản hồi người dùng | **#127**, **#128** Kịch bản test, thử với người dùng thật |
 | **#129** Vòng đo 2 (chốt) trên môi trường đã deploy | Tập giữ lại (30%), script đánh giá, bảng kết quả cho báo cáo #142 |
 

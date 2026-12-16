@@ -1,6 +1,6 @@
 # Báo cáo tiến độ theo giai đoạn và chức năng
 
-Dựng ngày 22/11/2026 từ lịch sử git, PR GitHub, các bản bàn giao 17/11 và 19/11, `Ke_Hoach_Coding.md`. Chia theo **giai đoạn công việc và chức năng** thay vì theo tuần, vì khối lượng mỗi tuần chênh nhau nhiều (có tuần không có commit, có ngày 20 commit).
+Dựng ngày 22/11/2026 từ lịch sử git, PR GitHub, các bản bàn giao 17/11 và 19/11, `docs/tien-do/Ke_Hoach_Coding.md`. Chia theo **giai đoạn công việc và chức năng** thay vì theo tuần, vì khối lượng mỗi tuần chênh nhau nhiều (có tuần không có commit, có ngày 20 commit).
 
 Mỗi báo cáo giai đoạn có cùng khung: mục tiêu, chức năng đã làm (ticket, người, PR, ngày), kết quả và số liệu, quyết định, khó khăn, trạng thái và việc còn lại. Lý thuyết và khái niệm của từng giai đoạn nằm ở [`docs/hoc-bu/`](../hoc-bu/README.md).
 
@@ -38,7 +38,7 @@ Chú thích trạng thái: **Xong** = đã merge vào `main`; **Chờ review** =
 | Sửa transcript và chấm lại (rescore) | D | #155 | Giang | PR #20 | Xong |
 | TTS đọc phản hồi | D | #121 | Giang | - | Chưa làm |
 | Dockerfile | D | #131 | Giang | nhánh `feature/DLPVXVTHA-131-dockerfile` | Chưa merge |
-| Deploy Render, CD | D | #132, #133 | Giang | - | Chưa làm |
+| Deploy (đổi từ Render sang EC2), CD | D | #132, #133 | Giang | - | Đã làm (2026-12-16): deploy tay lên EC2, CD đẩy image lên GHCR; CD chưa tự deploy |
 | Khung FE, đăng nhập/đăng ký | E | #115 | Tuấn Anh | 22/10 | Xong |
 | Phòng luyện tập (ghi âm, upload) | E | #117 | Tuấn Anh | PR #5, 22/10 | Xong |
 | Màn kết quả và khối Delivery | E | #122, #125 | Tuấn Anh | PR #2, #6, 22/10 | Xong |
@@ -52,7 +52,7 @@ Chú thích trạng thái: **Xong** = đã merge vào `main`; **Chờ review** =
 | Sửa quote nhiều đoạn (prompt-v2) | F | #156 | Giang | PR #24, 22/11 | Chờ review |
 | Đối chiếu theo ý của đáp án (V4) | F | #156 | Giang | PR #24 | Chờ review |
 | Kiểm lỗi kiến thức song song (V5) | F | #156 | Giang | PR #24 | Chờ review |
-| Hướng RAG, đo bằng người chấm | F | - | cả hai | `Huong_Mo_Rong.md` | Đề xuất |
+| Hướng RAG, đo bằng người chấm | F | - | cả hai | `docs/tien-do/Huong_Mo_Rong.md` | Đề xuất |
 
 ## 3. Khối lượng theo người (từ lịch sử git trên `main`, đến 22/11)
 | Người | Commit (không tính merge) | Phần nổi bật |

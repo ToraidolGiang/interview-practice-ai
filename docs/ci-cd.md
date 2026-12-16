@@ -22,6 +22,8 @@ Cấu hình (Settings → Branches), đọc lại bằng `gh api repos/ToraidolG
 - Không áp dụng cho admin (`enforce_admins=false`) để chủ repo xử lý sự cố.
 
 ## 3. Quy trình mỗi thay đổi
+Bản tóm tắt dùng chung nằm ở `CONTRIBUTING.md`; dưới đây là chi tiết theo CI/CD.
+
 
 1. Tách nhánh từ `main` (`feature/...`, `fix/...`, `docs/...`), commit nhỏ, thông điệp mô tả thay đổi.
 2. Đẩy nhánh, mở Pull Request, mô tả thay đổi, cách kiểm và điều chưa kiểm được.
@@ -45,3 +47,11 @@ Chưa có: ảnh chụp màn hình giao diện GitHub (chặn merge), tag thực
 
 - `wget: Failed to fetch apache-maven-...zip` ở bước Build: lỗi mạng của runner, không phải lỗi code. Chạy lại job lỗi (`gh run rerun <id> --failed`).
 - Test tích hợp cần Postgres: CI dùng service container; cục bộ dùng `docker run postgres:16` và đặt `TZ=UTC`, `JAVA_TOOL_OPTIONS=-Duser.timezone=UTC`.
+
+## 6. Giới hạn đã biết (đối chiếu 2026-12-16, xem `docs/reports/Doi_Chieu_Tai_Lieu_Huong_Dan.md` phần D)
+- CD chỉ đẩy image lên GHCR; cập nhật máy EC2 làm tay (`docs/Trien_Khai.md` mục 7). Chưa có bước SSH deploy, health check hay rollback tự động, chưa có GitHub Environment hay duyệt thủ công.
+- Check bắt buộc của `main` chỉ có `backend` và `frontend`; job `docker-backend` chưa nằm trong danh sách. `strict=false`, 0 approval bắt buộc.
+- CI frontend chỉ chạy lint và build: chưa có `npm test`. CI backend chưa có bước lint.
+- JaCoCo có báo cáo và tóm tắt trong Job Summary nhưng chưa đặt ngưỡng độ phủ tối thiểu.
+- Chưa có `workflow_dispatch` (chạy tay) và matrix phiên bản.
+- Secret của repo: không có (`gh secret list` rỗng); workflow chỉ dùng `GITHUB_TOKEN`.

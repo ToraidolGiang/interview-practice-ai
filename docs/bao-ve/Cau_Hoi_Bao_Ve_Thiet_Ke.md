@@ -11,7 +11,7 @@ Quy mô đồ án 2 tháng, 2 người, một nhóm người dùng nhỏ. Micros
 Tầng Service không gọi trực tiếp Gemini, FPT.AI, SMTP, S3 mà đi qua `SttService`, `LlmService`, `TtsService`, `MailService`, `FileStorageService` và các interface provider. Đổi nhà cung cấp (hoặc mock khi test) chỉ sửa một lớp.
 
 **Vì sao chấm điểm chạy bất đồng bộ?**
-STT từng mất tới 83 giây trong lần đo thực tế và Render có cold start, nên không nên giữ một request HTTP chờ kết quả. API trả 202 ngay, client polling mỗi 2 giây rồi lấy kết quả. Thực thi bằng `ThreadPoolTaskExecutor` trong cùng tiến trình, không thêm hàng đợi ngoài để giữ hệ thống đơn giản. (Hình 4)
+STT từng mất tới 83 giây trong lần đo thực tế, quá lâu để giữ một request HTTP chờ kết quả (proxy và trình duyệt đều có giới hạn chờ). API trả 202 ngay, client polling mỗi 2 giây rồi lấy kết quả. Thực thi bằng `ThreadPoolTaskExecutor` trong cùng tiến trình, không thêm hàng đợi ngoài để giữ hệ thống đơn giản. (Hình 4)
 
 **Nếu server khởi động lại giữa lúc đang chấm thì sao?**
 Job nền bị mất. Khi khởi động, phiên `PROCESSING` quá hạn được đặt `FAILED` với `SERVER_RESTART`, người dùng bấm Chấm lại. Nếu cần bền hơn thì nâng cấp lên hàng đợi (hướng phát triển).
@@ -59,7 +59,7 @@ Chỉ lưu SHA-256 của token (`password_reset_tokens.token_hash`), dùng một
 **Migration và kiểm thử schema?**
 Flyway (`V1__init.sql`), Hibernate chỉ `validate`. Script đã chạy thử trên PostgreSQL 16 cùng 18 ca kiểm tra ràng buộc (trùng email khác hoa thường, giá trị ngoài danh sách, RESTRICT/CASCADE).
 
-**Hạn chế nên nói thẳng:** chấm lại ghi đè kết quả cũ (chỉ giữ bản mới nhất mỗi phiên); gói PostgreSQL miễn phí trên Render có thời hạn nên cần nâng gói hoặc chuyển nhà cung cấp trước khi bảo vệ cuối kỳ.
+**Hạn chế nên nói thẳng:** chấm lại ghi đè kết quả cũ (chỉ giữ bản mới nhất mỗi phiên); Postgres chạy chung một máy EC2 (đã bỏ Render), máy hỏng thì dựa vào bản sao lưu hằng ngày, tối đa mất 1 ngày dữ liệu (`docs/Trien_Khai.md` mục 8).
 
 ## 3. Class diagram
 

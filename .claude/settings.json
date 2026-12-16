@@ -1,0 +1,10 @@
+{
+  "attribution": { "commit": "", "pr": "" },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./deploy/.env)",
+      "Read(./**/*.pem)"
+    ]
+  }
+}

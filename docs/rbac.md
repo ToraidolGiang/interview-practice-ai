@@ -1,6 +1,6 @@
 # Phân quyền RBAC
 
-## Mô hình bảng (migration `V6__rbac.sql`)
+## Mô hình bảng (migration `V6__rbac.sql`; permission thêm ở V8–V11)
 - `roles(id, code, name)`: vai trò, mã duy nhất (`CANDIDATE`, `ADMIN`).
 - `permissions(id, code, description)`: quyền dạng `tainguyen.hanhdong`, mã duy nhất.
 - `user_roles(user_id, role_id)`: User - Role nhiều-nhiều, khóa chính kép, xóa user thì xóa dòng (CASCADE).
@@ -26,11 +26,10 @@
 | `users.reset` | Gửi email đặt lại mật khẩu cho người dùng (`POST /admin/users/{userId}/password-reset`), migration V10 | | có |
 | `operations.manage` | Thông báo cho ứng viên, giới hạn chấm điểm, lịch sử đăng nhập quản trị (`/admin/announcements`, `/admin/limits`, `/admin/login-events`), migration V11 | | có |
 
-Hiện `/admin/**` kiểm 12 permission, mỗi permission đều đã có endpoint (`questions.write`, `questions.restore`,
-`analytics.read`, `users.read`, `users.lock`, `roles.manage`, `audit.read`, `scoring.read`, `monitoring.read`,
-`scoring.retry`, `users.reset`, `operations.manage`); `questions.read`
+Hiện `/admin/**` kiểm 12 permission (tất cả trừ `questions.read` và `sessions.own`), mỗi permission đều đã có endpoint;
+mọi đường dẫn `/admin/**` còn lại bị `denyAll()` (`SecurityConfig.java:78`). `questions.read`
 và `sessions.own` được nạp vào authority nhưng các endpoint thí sinh hiện chỉ yêu cầu đăng nhập, quyền sở hữu
-phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**` chưa có quy tắc riêng bị từ chối.
+phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`).
 
 ## Cách hoạt động
 1. `JwtAuthenticationFilter` đọc JWT chỉ để biết user là ai, rồi nạp user từ CSDL ở mỗi request; user không

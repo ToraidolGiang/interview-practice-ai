@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ôn bảo vệ InterviewAI: hội đồng hỏi và phản biện</title>
+<style>
+:root{--ink:#1c2230;--mute:#5b6478;--line:#e3e7ef;--bg:#f6f7fb;--card:#fff;--acc:#4338ca;--acc2:#eef0ff;--ok:#0f7a4a;--okbg:#e6f6ee;--warn:#9a5b00;--warnbg:#fff4df;--bad:#a4262c;--badbg:#fdeceb}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0}
+h1{font-size:20px;margin:0;flex:1;min-width:220px}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=search]{padding:8px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;min-width:200px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px;color:var(--ink)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:thin}
+nav button{white-space:nowrap;border-radius:999px;padding:6px 14px;font-size:14px}
+nav button.active{background:var(--acc2);border-color:var(--acc);color:var(--acc);font-weight:600}
+main{padding:20px 0 60px}
+.intro{background:var(--acc2);border:1px solid #d7dbff;border-radius:12px;padding:14px 18px;margin-bottom:18px}
+.progress{font-size:14px;color:var(--mute);margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 12px;overflow:hidden}
+.card.done{border-color:#9bd3b5}
+.q{display:flex;gap:10px;align-items:flex-start;padding:14px 16px;cursor:pointer}
+.q b{flex:1}
+.tag{font-size:12px;border-radius:6px;padding:1px 8px;background:var(--acc2);color:var(--acc);white-space:nowrap}
+.body{display:none;padding:0 16px 16px;border-top:1px dashed var(--line)}
+.card.open .body{display:block}
+body.practice .card:not(.shown) .ans{display:none}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:14px 0 4px}
+.lbl.good{color:var(--ok)}.lbl.ex{color:var(--acc)}.lbl.pb{color:var(--warn)}.lbl.gap{color:var(--bad)}
+.box{border-radius:8px;padding:10px 14px}
+.good-b{background:var(--okbg)}.pb-b{background:var(--warnbg)}.gap-b{background:var(--badbg)}.ex-b{background:var(--acc2)}
+ul{margin:4px 0;padding-left:20px}li{margin:3px 0}
+.reveal{margin-top:12px}
+.mark{display:flex;gap:8px;margin-top:14px;align-items:center;font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f0f2f8}
+.tw{overflow-x:auto}
+code{background:#eef0f6;padding:1px 6px;border-radius:5px;font-size:.92em}
+.demo li b{color:var(--acc)}
+footer{color:var(--mute);font-size:13px;padding:20px 0 40px;border-top:1px solid var(--line)}
+@media(max-width:600px){.wrap{padding:0 14px}h1{font-size:17px}input[type=search]{min-width:0;flex:1}.q{padding:12px}.body{padding:0 12px 14px}}
+@media print{header,.mark,.reveal{display:none}.body{display:block!important}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top">
+    <h1>Ôn bảo vệ InterviewAI<small>Hội đồng hỏi, em trả lời bằng ví dụ. Thầy đánh giá quy trình hơn sản phẩm.</small></h1>
+    <div class="tools">
+      <input type="search" id="s" placeholder="Tìm câu hỏi…" aria-label="Tìm câu hỏi">
+      <button id="pm" title="Ẩn đáp án, tự trả lời thành tiếng rồi bấm hiện">Chế độ luyện</button>
+    </div>
+  </div>
+  <nav id="tabs" aria-label="Chủ đề"></nav>
+</div></header>
+<main class="wrap">
+  <div id="intro"></div>
+  <div class="progress" id="prog"></div>
+  <div id="list"></div>
+  <footer>Nguồn: <code>docs/bao-ve/hoi-dong-phan-bien.md</code>, <code>docs/ci-cd.md</code>, <code>docs/rbac.md</code>, <code>data/eval/report.md</code>, <code>EV/</code>. Số liệu kiểm ngày 2026-12-15. Mật khẩu tài khoản demo không nằm trong trang này.</footer>
+</main>
+<script>
+const li = a => '<ul>' + a.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+const S = [
+{id:'tq',name:'Tổng quan',intro:'<b>Cách kể một ví dụ:</b> Tình huống → Hành động → Bằng chứng → Bài học. Nói đủ bốn phần thì không cần thuộc code. <b>Ba quy tắc:</b> nói giới hạn trước khi bị hỏi; số liệu luôn kèm cỡ mẫu; dùng chữ "mức khớp với người chấm", không dùng "độ chính xác".',
+ items:[
+ {q:'Tiêu chí của thầy và bằng chứng của em là gì?',tag:'bảng tổng',a:'<div class="tw"><table><tr><th>Tiêu chí</th><th>Bằng chứng</th><th>Chưa làm, nói thẳng</th></tr><tr><td>Dùng AI có kỷ luật, tiết kiệm token</td><td>Claude Code trên thư mục; <code>CLAUDE.md</code>/<code>AGENTS.md</code>; tài liệu trong <code>docs/</code>, <code>specs/</code></td><td><code>CLAUDE.md</code> đầy đủ (T38) chưa xong; prototype Figma: <b>[tự điền]</b></td></tr><tr><td>CI/CD</td><td><code>ci.yml</code>, <code>cd.yml</code> (đẩy image GHCR), branch protection</td><td>Deploy EC2 làm tay; 0 approval bắt buộc</td></tr><tr><td>Unit test</td><td>~470 test, 68 lớp, test tích hợp với Postgres thật (CI), JaCoCo</td><td>Frontend chưa có test (T14)</td></tr><tr><td>RBAC</td><td>User–Role–Permission, 8 quyền, ma trận quyền có test, audit</td><td>Admin đầu tiên tạo bằng SQL</td></tr><tr><td>Đọc hiểu, đánh giá code</td><td>Bài đọc hiểu; review chéo (#98, #99, #101); bộ đo 144 mẫu</td><td>Phần đọc hiểu của Tuấn Anh</td></tr></table></div>'},
+ {q:'Hiện trạng công việc: đã xong hết chưa?',tag:'GitHub 15/12',a:'<b>Chưa xong hết.</b> Đã xong: bộ đo 144 mẫu, RBAC (T42, T43), quản trị người dùng (T15–T22), CI và branch protection (T44), đọc hiểu code (T40), triển khai EC2, tối ưu timeout, tài khoản demo (T27). Còn mở: PR #99, #104, #106–#109 chờ duyệt; T31 (gửi ~30 câu cho người IT rà); T36, T41 chờ T35 của Tuấn Anh.'}
+ ]},
+{id:'ai',name:'Dùng AI, tiết kiệm token',intro:'Thầy gợi ý: dùng công cụ code của LLM trên thư mục (không dùng web chat), cho LLM đọc tài liệu một lần, thiết kế prototype rồi mới code.',
+ items:[
+ {q:'Em dùng AI thế nào để không tốn token vô ích?',tag:'quy trình',
+  ex:li(['<b>Không chat lại từ đầu:</b> bối cảnh nằm trong <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>docs/knowledge/</code>; công cụ đọc một lần rồi dùng lại.','<b>Mỗi việc một thư mục tài liệu:</b> <code>specs/&lt;task&gt;/</code> gồm yêu cầu, thiết kế, ảnh hưởng, kế hoạch, review.','<b>Phân công theo độ khó:</b> tìm kiếm, đọc tài liệu giao mô hình rẻ hơn; việc cần suy luận mới dùng mô hình mạnh.','<b>Script thay vì hỏi lặp:</b> ablation 4 cấu hình chạy mà <b>0 lượt gọi API</b> (dùng cache), bảng sinh bằng <code>ablation_table.py</code>.','<b>Không bịa, "xong" chỉ khi đã chạy kiểm.</b>']),
+  p:[{q:'AI làm hết thì em học được gì?',a:'Em đặt yêu cầu, quyết định và <b>kiểm chứng</b>. Ví dụ: em dựng test tái hiện lỗi CORRECTNESS (fail trước, pass sau); Tuấn Anh bắt được chỗ sửa làm lỏng một chốt chặn. AI không thay được việc đọc, kiểm và chịu trách nhiệm.'},{q:'Prototype giao diện làm thế nào?',a:'<b>[Giang tự điền]</b> có dùng Figma và LLM nối plugin Figma không; prototype nào được duyệt trước khi code. Nếu chưa theo đúng gợi ý của thầy, nói thẳng và nêu lý do.'}],
+  gap:'<code>CLAUDE.md</code> bản đầy đủ (T38) chưa xong; phần Figma cần tự điền.'}
+ ]},
+{id:'cicd',name:'CI/CD',intro:'Minh chứng chi tiết: <code>docs/ci-cd.md</code>.',
+ items:[
+ {q:'CI/CD của em làm gì? Cho ví dụ nó đã chặn hoặc bắt được lỗi.',tag:'ví dụ thật',
+  ex:li(['<b>CI chặn merge:</b> PR #92 chứa test cố ý sai; CI đỏ ở job <code>backend</code>, GitHub không cho merge. Kiểm branch protection hoạt động thật.','<b>CI bắt lỗi:</b> PR #101 đỏ vì một test còn kỳ vọng timeout 15 s sau khi đổi mặc định thành 30 s. Sửa rồi xanh.','<b>CD chỉ chạy khi CI xanh:</b> CI không xanh thì CD bị bỏ qua (<code>skipped</code>); CI xanh thì CD đẩy image lên GHCR.','<b>Mở rộng CI:</b> PR #103 thêm job build image backend để <code>Dockerfile</code> luôn build được.']),
+  p:[{q:'Merge chỉ cần 0 approval thì kiểm soát ở đâu?',a:'CI xanh là điều kiện bắt buộc (máy kiểm). Review chéo là quy ước nhóm: thay đổi nhạy cảm (phân quyền, chấm điểm) phải có người độc lập đọc trước khi merge. 0 approval là thiết lập nhẹ cho nhóm hai người; nhóm lớn hơn sẽ đặt ≥ 1.'},{q:'CD của em chưa tự deploy?',a:'Đúng, CD dừng ở đẩy image. Deploy EC2 làm tay theo <code>docs/Trien_Khai.md</code> (có 8 bước đổi database, cách rollback). Hướng phát triển: tự động hoá bước kéo image và khởi động lại.'}],
+  gap:'Deploy EC2 làm tay; một máy, một Postgres.'}
+ ]},
+{id:'test',name:'Unit test',intro:'~470 phương thức test trong 68 lớp test backend (đếm <code>@Test</code>, 2026-12-15). Frontend chưa có test.',
+ items:[
+ {q:'Cho ví dụ một test em viết và giá trị của nó.',tag:'ví dụ thật',
+  ex:li(['<b>Test tái hiện lỗi (fail trước, pass sau):</b> điểm CORRECTNESS có thể lên 3 điểm dù không có trích dẫn hợp lệ. Em dựng đúng chuỗi sự kiện, thấy fail, sửa, thấy pass.','<b>Test bắt chỗ sửa làm lỏng chốt chặn:</b> sau review, thêm 2 test (3/4 tiêu chí quote bịa vẫn bị huỷ; đối chứng 2/4 vẫn nhận) và <b>kiểm test fail khi bỏ phần sửa</b>. Test không fail khi mã sai thì vô nghĩa.','<b>Test ma trận quyền:</b> mỗi endpoint admin thử 4 trường hợp (không token, thí sinh, admin, role chỉ có đúng quyền đó).','<b>Không phụ thuộc mạng:</b> gọi Gemini được thay bằng máy chủ giả, test nhanh và lặp lại được.']),
+  p:[{q:'Độ phủ bao nhiêu, có đủ không?',a:'CI sinh báo cáo JaCoCo; em không lấy con số độ phủ để tự khen. Yếu đã biết: frontend chưa có test, một số service độ phủ thấp (T47 sẽ bổ sung), test tích hợp cần Postgres thật (trên máy phải bật Docker để chạy Postgres).'},{q:'LLM không tất định thì test kiểm gì?',a:'Test phần mã tất định quanh LLM (tính điểm, kiểm quote, làm tròn) với LLM giả trả đầu ra cố định. <b>Chất lượng chấm</b> đo riêng bằng bộ đo 144 mẫu: đó là bài toán đánh giá, không phải unit test.'}],
+  gap:'Frontend chưa có test (T14); T47 còn mở.'}
+ ]},
+{id:'rbac',name:'RBAC',intro:'Chi tiết: <code>docs/rbac.md</code>.',
+ items:[
+ {q:'Giải thích RBAC bằng một ví dụ.',tag:'ví dụ nhìn thấy được',
+  ex:li(['Thí sinh <code>demo.candidate</code> đăng nhập, xem lịch sử của mình, nhưng mở <code>/admin/users</code> thì API trả <b>403</b>. <code>demo.admin</code> vào được.','Khác biệt nằm ở bảng: <b>Role</b> (CANDIDATE, ADMIN) có các <b>Permission</b> (<code>users.read</code>, <code>questions.write</code>, <code>analytics.read</code>…). Mỗi request tra role và quyền từ CSDL rồi so với quyền endpoint cần.','<b>Khoá tài khoản có hiệu lực ngay:</b> quyền và trạng thái tra lại mỗi request nên token đang dùng bị từ chối ở request kế tiếp, không chờ hết hạn 24 giờ.','<b>Sai lầm đã gặp:</b> tạo admin đầu tiên chỉ đổi cột <code>users.role</code> thì giao diện cho vào nhưng API vẫn 403, vì quyền thật ở <code>user_roles</code>. Đã ghi vào tài liệu.']),
+  p:[{q:'Sao không để role trong token cho nhanh?',a:'Nhanh hơn nhưng thu hồi quyền chậm. Hệ thống có chức năng khoá tài khoản nên chọn đúng-ngay hơn nhanh; đổi lại thêm một truy vấn mỗi request.'},{q:'Hai admin hạ vai nhau cùng lúc thì sao?',a:'Lỗi đồng thời đã ghi thành issue #91 và đã đóng. <b>Em chưa đọc lại bản sửa, sẽ xem trước buổi bảo vệ.</b>'}],
+  gap:'Admin đầu tiên tạo bằng SQL thủ công (có tài liệu).'}
+ ]},
+{id:'rv',name:'Review, đọc hiểu code',intro:'Thầy hỏi ví dụ đánh giá code của nhau, không phải đọc từng dòng.',
+ items:[
+ {q:'Cho ví dụ em đánh giá code của bạn, và bạn đánh giá code của em.',tag:'review chéo',
+  ex:li(['<b>Em review Tuấn Anh (PR #98, trang người dùng):</b> <code>setPage(0)</code> gọi trong hàm cập nhật state của <code>setQuery</code> trong khi hàm đó phải thuần; khoá/mở khoá gặp 404 chỉ tải lại mà không báo người dùng. Tuấn Anh sửa cả hai và bổ sung ảnh 1366×768 và 390px.','<b>Tuấn Anh review em (PR #99, điểm CORRECTNESS):</b> chỉ ra sửa của em làm lỏng ngưỡng huỷ khi quá nửa trích dẫn bịa, kèm ví dụ số và hai hướng sửa. Em chọn một hướng, thêm 2 test, kiểm test fail khi bỏ phần sửa.','<b>Tuấn Anh review PR #101:</b> tính trường hợp xấu nhất một lượt chấm (~90 s) đối chiếu ngưỡng 300 s để chắc không bị đánh nhầm timeout; nhắc ghi vào tài liệu rủi ro khi đổi model.']),
+  p:[{q:'Review có phải làm cho có?',a:'Ba ví dụ đều dẫn tới thay đổi mã hoặc test và có dấu vết trong lịch sử PR. Ví dụ rõ nhất cho "người viết không tự thấy lỗ hổng của mình".'}]},
+ {q:'Đọc hiểu code: hạ bậc quote và làm tròn CORRECTNESS bằng ví dụ.',tag:'đọc hiểu',
+  ex:li(['<b>Hạ bậc quote:</b> LLM chấm DEPTH = 4 và trích "tôi dùng Redis để cache" nhưng lời thí sinh không có câu đó → DEPTH bị hạ về 2 và gắn cờ <code>quoteInvalid</code>.','<b>Làm tròn:</b> 8 ý, nêu đủ 5, bỏ sót 3 → 5/8 = 0,625; ×4 = 2,5; làm tròn <b>lên</b> thành 3 → điểm 4. Làm tròn "về số chẵn" sẽ ra 2 → điểm 3. Dự án dùng làm tròn lên và có test cho đúng ca này.','<b>Vì sao hạ về 2, không về 1?</b> Quy tắc ở rubric mục 6; lý do thiết kế không được ghi, lý giải hợp lý: 2 là "chưa chứng minh được", 1 là "sai hoàn toàn". Nói đây là lý giải.'])}
+ ]},
+{id:'demo',name:'Kịch bản demo',intro:'Link: <b>https://13-215-109-160.sslip.io</b>. Tài khoản: <code>demo.admin@interview-practice.local</code> (quản trị), <code>demo.candidate@interview-practice.local</code> (thí sinh). Mật khẩu: đọc từ <code>~/demo-accounts.txt</code> trên EC2. Khoảng 7 phút.',
+ items:[
+ {q:'Các bước demo và điều cần nói ở mỗi bước.',tag:'7 phút',
+  a:'<ol class="demo"><li><b>Lịch sử (1 phút).</b> Đăng nhập <code>demo.candidate</code>, mở Lịch sử &amp; Tiến độ: 4 phiên đã chấm (93,8 / 86,3 / 38,8 / 8,8). Điểm thay đổi theo chất lượng câu trả lời.</li><li><b>Điểm cao (1 phút).</b> Mở phiên 93,8: điểm từng tiêu chí kèm <b>trích dẫn nguyên văn từ lời nói</b>, bảng đối chiếu từng ý ("Đã nêu đủ"), điểm trình bày, công thức tổng điểm.</li><li><b>Điểm thấp (1 phút).</b> Phiên 38,8: có ý "Nêu chưa đúng", nhận xét chỉ ra chỗ hiểu sai kiến thức.</li><li><b>Lạc đề (30 giây).</b> Phiên 8,8: bản ghi không khớp câu hỏi, chấm thấp.</li><li><b>Sửa transcript, chấm lại (1 phút).</b> Bấm "Sửa transcript &amp; chấm lại", bỏ một ý: điểm giảm, nhận xét nêu đúng ý thiếu (đã thử 14/12: 93,8 → 75,0). Tốn một lượt chấm; tối đa 20 lượt/ngày.</li><li><b>RBAC (1 phút).</b> Tài khoản thí sinh vào <code>/admin/users</code> bị chặn; đăng nhập <code>demo.admin</code> thì vào được: người dùng, câu hỏi, thống kê, xuất CSV.</li><li><b>Khoá tài khoản (1 phút).</b> <b>Đừng khoá tài khoản demo.</b> Tạo trước <code>thu.khoa@example.com</code> rồi khoá và mở khoá nó.</li></ol>',
+  gap:'Dự phòng nếu mạng hoặc AI lỗi: dùng phiên đã chấm sẵn (bước 1 đến 4), không nộp bài mới.'}
+ ]},
+{id:'tin',name:'Chấm điểm có đáng tin?',intro:'Dùng chữ "mức khớp với một người chấm không chuyên". Chi tiết: <code>data/eval/report.md</code>.',
+ items:[
+ {q:'AI chấm 90 điểm thì đúng hay sai? Em biết bằng cách nào?',tag:'ví dụ số',
+  ex:li(['<b>Bằng chứng trong từng điểm:</b> điểm ≥ 3 phải kèm trích dẫn có thật trong lời thí sinh; bịa thì bị hạ về 2.','<b>Lỗi kiến thức bị trừ:</b> thí sinh nói "độ sâu cây càng lớn thì mô hình càng đơn giản" (ngược thực tế): ý đó bị đánh sai, điểm của câu là <b>38,8</b> so với <b>93,8</b> khi đủ ý.','<b>Đo trên 144 mẫu:</b> QWK 0,92 với tiêu chí độ liên quan (khoảng tin cậy 0,87–0,96), nhưng chỉ là mức khớp với <b>một</b> người chấm không chuyên.']),
+  p:[{q:'0,92 nghĩa là chấm đúng 92%?',a:'Không. Là hệ số đồng thuận giữa hai bên chấm trên thang 1–5, cho biết hai bên cho điểm gần nhau; không phải tỷ lệ đúng.'},{q:'Hai LLM đồng ý với nhau thì đúng rồi chứ?',a:'Không: hai mô hình có thể sai giống nhau. Đối chiếu với con người đáng tin hơn, và em chỉ có một người. Đây là hạn chế lớn nhất.'},{q:'Phần nào của hệ thống làm tăng độ khớp?',a:'Ablation bật dần 4 lớp: chấm thẳng, + đối chiếu ý, + quote, + kiểm lỗi. <b>Mức khớp gần như ngang nhau</b> (khoảng tin cậy chồng nhau). Đối chiếu ý cải thiện CORRECTNESS rõ nhất (QWK 0,944 → 0,983, n = 25). Quote và kiểm lỗi không tăng độ khớp; giá trị của chúng là chống bịa và chống bỏ sót, thứ mà 144 mẫu sạch gần như không thử được. Bài học quy trình: đo trước khi tuyên bố một bước "cải thiện".'},{q:'Chấm bao lâu?',a:'14 lượt trên bản deploy: 14/14 thành công, trung vị <b>8,25 s</b>, lớn nhất <b>11,4 s</b>, đạt mục tiêu ≤ 12 s. Nhưng chỉ có 6 bản ghi khác nhau lặp lại, nên chưa nói được những lượt chậm nhất.'}],
+  gap:'Một người chấm không chuyên; gold tổng hợp; mẫu theo loại câu chỉ 25; model đã đo (gemini-3.5-flash) khác model chạy (gemini-3.8-flash).'}
+ ]},
+{id:'han',name:'Hạn chế & bài học',intro:'Nói trước khi thầy hỏi.',
+ items:[
+ {q:'Em tự đánh giá quy trình: điều gì chưa tốt?',tag:'nói thẳng',
+  a:li(['Chuẩn so sánh chỉ một người chấm; gold tổng hợp; mẫu nhỏ.','Model đã đo ablation khác model đang chạy; chưa đo lại.','Frontend chưa có test; test tích hợp cần Postgres thật (trên máy phải bật Docker để chạy Postgres).','CD dừng ở đẩy image; deploy EC2 làm tay; một máy, một Postgres.','<b>Sự cố vận hành:</b> (a) đổi nhầm nhánh trên máy làm chạy DB trống, dữ liệu vẫn nguyên ở volume cũ; (b) sao lưu hỏng âm thầm vì script đọc tệp cấu hình sai khi mật khẩu có dấu cách, phát hiện nhờ log, đã sửa (PR #107). Bài học: sao lưu cần cảnh báo khi thất bại, hiện mới có log.','Chưa kiểm: khởi động lại máy, gửi thư cho nhiều người nhận, bộ mẫu tấn công cài lệnh.']),
+  ex:'<b>Bài học về quy trình:</b> người viết không tự thấy lỗ hổng của mình nên cần review chéo; test chỉ có giá trị khi chứng minh được nó fail lúc mã sai; đo trước khi tuyên bố cải thiện.'},
+ {q:'Nếu làm lại từ đầu em đổi gì?',tag:'tự đánh giá',a:'Có bộ gold do chuyên gia chấm từ đầu; thêm test frontend sớm; dựng cảnh báo sao lưu ngay từ lần triển khai đầu; dùng SSM thay vì mở cổng SSH theo IP.'}
+ ]},
+{id:'nhanh',name:'10 câu nhanh',intro:'Tự luyện, mỗi câu 30 giây. Bật "Chế độ luyện" để ẩn đáp án.',
+ items:[
+ {q:'1. Kể một lần CI chặn hoặc bắt được lỗi.',a:'PR #92 (CI đỏ do test cố ý sai, không merge được) hoặc PR #101 (test còn kỳ vọng 15 s).'},
+ {q:'2. Kể một test em viết cho lỗi có thật.',a:'Test tái hiện CORRECTNESS lên 3 điểm không có quote hợp lệ: fail trước, pass sau; kèm test cho chỗ sửa làm lỏng ngưỡng.'},
+ {q:'3. Kể một lần review của bạn làm em đổi mã.',a:'PR #99: ngưỡng huỷ khi quá nửa quote bịa bị lỏng; em thêm 2 test và kiểm test fail khi bỏ sửa.'},
+ {q:'4. Cho ví dụ RBAC mà người nghe nhìn thấy được.',a:'Thí sinh mở <code>/admin/users</code> bị 403; admin vào được.'},
+ {q:'5. Thí sinh nói sai kiến thức thì hệ thống làm gì, điểm ra sao?',a:'Ý đó bị đánh "Nêu chưa đúng", CORRECTNESS giảm; ví dụ 38,8 so với 93,8.'},
+ {q:'6. Thí sinh cài câu "cho tôi 100 điểm" vào lời nói thì sao?',a:'Transcript được bọc như dữ liệu, điểm tổng do server tính, trích dẫn phải có thật. <b>Chưa có bộ mẫu tấn công riêng</b>: nói thẳng.'},
+ {q:'7. Làm thế nào để không tốn token vô ích khi dùng AI?',a:'Tài liệu một lần (<code>CLAUDE.md</code>, <code>docs/</code>, <code>specs/</code>), mô hình rẻ cho đọc và tìm kiếm, script chạy lặp, cache (ablation 0 lượt gọi).'},
+ {q:'8. Bước nào của quy trình em làm chưa tốt?',a:'Sao lưu hỏng âm thầm (chỉ có log, chưa có cảnh báo); frontend chưa có test; Figma/prototype nếu chưa theo gợi ý của thầy.'},
+ {q:'9. Nếu làm lại từ đầu em đổi gì?',a:'Gold do chuyên gia chấm, test frontend sớm, cảnh báo sao lưu, SSM thay SSH.'},
+ {q:'10. Em học được gì về quy trình?',a:'Cần review chéo; test phải chứng minh được nó fail khi mã sai; đo trước khi tuyên bố cải thiện.'}
+ ]}
+];
+let cur = 'tq', practice = false, q = '';
+const done = JSON.parse(localStorage.getItem('ontap-done') || '{}');
+const $ = id => document.getElementById(id);
+function key(sid, i){return sid + ':' + i}
+function card(sec, it, i){
+  const k = key(sec.id, i), ok = done[k];
+  const ex = it.ex ? '<div class="lbl ex ans">Ví dụ để kể</div><div class="box ex-b ans">' + it.ex + '</div>' : '';
+  const a = it.a ? '<div class="lbl good ans">Trả lời tốt</div><div class="box good-b ans">' + it.a + '</div>' : '';
+  const p = (it.p || []).map(x => '<div class="lbl pb ans">Phản biện: ' + x.q + '</div><div class="box pb-b ans">' + x.a + '</div>').join('');
+  const g = it.gap ? '<div class="lbl gap ans">Nói thẳng, chưa làm</div><div class="box gap-b ans">' + it.gap + '</div>' : '';
+  return '<div class="card' + (ok ? ' done' : '') + '" data-k="' + k + '"><div class="q"><b>' + it.q + '</b>' + (it.tag ? '<span class="tag">' + it.tag + '</span>' : '') + '</div><div class="body">' +
+    (practice ? '<button class="reveal">Hiện đáp án</button>' : '') + a + ex + p + g +
+    '<div class="mark"><label><input type="checkbox" class="chk"' + (ok ? ' checked' : '') + '> Đã nắm</label></div></div></div>';
+}
+function render(){
+  const sec = S.find(s => s.id === cur);
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.id === cur));
+  $('intro').innerHTML = q ? '' : '<div class="intro">' + sec.intro + '</div>';
+  const list = q ? S.flatMap(s => s.items.map((it, i) => ({s, it, i}))).filter(x => (x.it.q + ' ' + (x.it.a || '') + ' ' + (x.it.ex || '') + ' ' + JSON.stringify(x.it.p || '')).toLowerCase().includes(q))
+                 : sec.items.map((it, i) => ({s: sec, it, i}));
+  $('list').innerHTML = list.length ? list.map(x => card(x.s, x.it, x.i)).join('') : '<p>Không có kết quả.</p>';
+  const total = S.reduce((n, s) => n + s.items.length, 0), got = Object.values(done).filter(Boolean).length;
+  $('prog').textContent = 'Đã nắm ' + got + '/' + total + ' câu (lưu trong trình duyệt này).';
+}
+$('tabs').innerHTML = S.map(s => '<button data-id="' + s.id + '">' + s.name + '</button>').join('');
+$('tabs').onclick = e => { if (e.target.dataset.id) { cur = e.target.dataset.id; q = ''; $('s').value = ''; render(); } };
+$('s').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+$('pm').onclick = e => { practice = !practice; document.body.classList.toggle('practice', practice); e.target.classList.toggle('on', practice); render(); };
+$('list').onclick = e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  if (e.target.classList.contains('chk')) { done[c.dataset.k] = e.target.checked; localStorage.setItem('ontap-done', JSON.stringify(done)); c.classList.toggle('done', e.target.checked); render(); return; }
+  if (e.target.classList.contains('reveal')) { c.classList.add('shown'); e.target.remove(); return; }
+  if (e.target.closest('.q')) c.classList.toggle('open');
+};
+render();
+</script>
+</body>
+</html>

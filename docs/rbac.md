@@ -19,9 +19,16 @@
 | `users.read` | Danh sách người dùng (`GET /admin/users`) | | có |
 | `users.lock` | Khóa/mở khóa tài khoản (`PATCH /admin/users/{userId}/status`) | | có |
 | `roles.manage` | Xem role và gán/thu hồi role (`GET /admin/roles`, `PUT /admin/users/{userId}/roles`) | | có |
+| `audit.read` | Xem Nhật ký thao tác (`GET /admin/audit-logs`, `/admin/audit-logs/admins`), migration V8 | | có |
+| `scoring.read` | Xem Cấu hình chấm điểm (`GET /admin/scoring-config`), migration V8 | | có |
+| `monitoring.read` | Xem trang Giám sát (`GET /admin/monitoring`), migration V9 | | có |
+| `scoring.retry` | Chấm lại hàng loạt phiên lỗi (`POST /admin/monitoring/retry-failed`), migration V9 | | có |
+| `users.reset` | Gửi email đặt lại mật khẩu cho người dùng (`POST /admin/users/{userId}/password-reset`), migration V10 | | có |
+| `operations.manage` | Thông báo cho ứng viên, giới hạn chấm điểm, lịch sử đăng nhập quản trị (`/admin/announcements`, `/admin/limits`, `/admin/login-events`), migration V11 | | có |
 
-Hiện `/admin/**` kiểm 6 permission, mỗi permission đều đã có endpoint (`questions.write`, `questions.restore`,
-`analytics.read`, `users.read`, `users.lock`, `roles.manage`); `questions.read`
+Hiện `/admin/**` kiểm 12 permission, mỗi permission đều đã có endpoint (`questions.write`, `questions.restore`,
+`analytics.read`, `users.read`, `users.lock`, `roles.manage`, `audit.read`, `scoring.read`, `monitoring.read`,
+`scoring.retry`, `users.reset`, `operations.manage`); `questions.read`
 và `sessions.own` được nạp vào authority nhưng các endpoint thí sinh hiện chỉ yêu cầu đăng nhập, quyền sở hữu
 phiên vẫn kiểm ở service (`SessionAccess`, `HistoryService`). `/admin/**` chưa có quy tắc riêng bị từ chối.
 

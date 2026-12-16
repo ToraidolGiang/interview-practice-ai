@@ -120,7 +120,7 @@ Hai thứ dễ nhầm:
 | Mục tiêu | Luyện tập, biết câu trả lời yếu ở đâu, thấy tiến bộ | Giữ chất lượng ngân hàng câu hỏi, theo dõi mức sử dụng, chi phí và vận hành |
 | Phong cách giao diện | Rộng rãi, khích lệ; một hành động chính mỗi màn; giải thích điểm minh bạch | Bảng mật độ cao, lọc nhanh; xác nhận trước thao tác khó hoàn tác |
 | Đặc tả chính | UC1 đến UC7; yêu cầu tài khoản, câu hỏi, ghi âm, chấm điểm, lịch sử | UC8, UC9; quản trị ngân hàng câu hỏi, thống kê hoạt động; quy tắc phân quyền và nhật ký |
-| Hệ thống tương tự làm tham chiếu | Google Interview Warmup, Yoodli, Huru, Big Interview (đã khảo sát) | Bằng chứng công khai hạn chế (GAP-03); dùng mẫu giao diện quản trị phổ biến, bộ tham chiếu phải được ghi lại (mục 3.2.8) |
+| Hệ thống tương tự làm tham chiếu | Google Interview Warmup, Yoodli, Huru, Big Interview (đã khảo sát); X-Interview (`x-interview.com`) làm tham chiếu giao diện | Bằng chứng công khai hạn chế (GAP-03); dùng mẫu giao diện quản trị phổ biến, bộ tham chiếu phải được ghi lại (mục 3.2.8) |
 | Trang Figma | `ứng viên` | `admin` (16 màn gốc, 24 màn ⊕) |
 | Backend chính | `/auth`, `/questions`, `/practice-sessions`, `/history`; chấm điểm bất đồng bộ | `/admin/**`, `/account`; phân quyền theo permission, ghi nhật ký |
 | Rủi ro chính | Ghi âm trên trình duyệt, độ trễ và lỗi dịch vụ AI, dữ liệu giọng nói | Thao tác phá huỷ, phân quyền, lộ dữ liệu nhạy cảm |
@@ -231,6 +231,9 @@ Khi tham chiếu thêm theo **loại màn hình** (ví dụ màn đăng nhập, 
 | `SYS-02` | Yoodli | Roleplay, câu hỏi tiếp theo, chỉ số trình bày | Chỉ số định lượng (tốc độ, độ súc tích), theo dõi tiến bộ, rubric tuỳ chỉnh | Roleplay thời gian thực phức tạp, tốn chi phí AI: để sau |
 | `SYS-03` | Huru | Mock interview theo vị trí, STAR, thư viện câu hỏi | Gần bài toán nhất: luồng mock interview, thư viện câu hỏi, phản hồi STAR | Video và subscription làm tăng phạm vi; tuyên bố về độ tự tin cần kiểm chứng |
 | `SYS-04` | Big Interview | Học, luyện, nhận phản hồi; lộ trình | Mô hình ba bước rõ; không chỉ cho điểm mà chỉ cách cải thiện | Body language cần webcam, dữ liệu nhạy cảm; phạm vi đào tạo quá lớn cho MVP |
+| `SYS-05` | X-Interview (`x-interview.com`) | **Tham chiếu giao diện** cho khu ứng viên: sản phẩm tiếng Việt, cùng thị trường | Thẻ ba bước, mỗi bước có bản xem trước nhỏ; bảng phản hồi có thanh điểm từng tiêu chí kèm điểm mạnh và điểm cần cải thiện; "Câu 2 / 5" cho biết vị trí trong buổi luyện; bước kiểm tra thiết bị trước khi bắt đầu; mục hỏi đáp dạng xổ xuống; ghi rõ phản hồi AI chỉ để tham khảo; bộ câu hỏi theo vị trí và ngân hàng câu hỏi riêng | Gắn luyện phỏng vấn với tìm việc và tạo CV (ngoài phạm vi); luyện theo mô tả công việc dán vào và hội thoại tự nhiên (khác luồng một câu, một bản ghi); quyền luyện theo gói trả phí |
+
+Ghi chú về `SYS-05`: được bổ sung làm tham chiếu giao diện, không nằm trong báo cáo khảo sát gốc. Nội dung ghi ở trên chỉ lấy từ trang chủ công khai (truy cập 16/12/2026). Chưa xác nhận từ nguồn công khai: ghi âm bằng giọng hay video, transcript, điểm tổng của cả buổi, màn lịch sử, bảng giá, nội dung chính sách bảo mật. Bảng điểm trên trang trông là ảnh minh hoạ, chưa chắc là kết quả thật của sản phẩm. Muốn kết luận về các mục này phải đăng nhập dùng thử và ghi thêm bằng chứng.
 
 #### 3.2.6 Khoảng trống và bài học thiết kế
 
@@ -303,9 +306,9 @@ Bảng này nối **đặc tả** với **tham chiếu** cho từng màn, và l�
 
 | Màn (khu) | Use case và yêu cầu | Quy tắc cần thể hiện | Trạng thái cần có | Tham chiếu và điều học |
 |---|---|---|---|---|
-| Ngân hàng câu hỏi (ứng viên) | UC3; chọn và lọc câu hỏi theo ngành, vị trí, độ khó | Chỉ câu hỏi đang hiển thị; giá trị lọc theo danh mục | Danh sách; không có kết quả | `SYS-03` thư viện câu hỏi theo vị trí; `SYS-04` practice sets theo nhóm |
+| Ngân hàng câu hỏi (ứng viên) | UC3; chọn và lọc câu hỏi theo ngành, vị trí, độ khó | Chỉ câu hỏi đang hiển thị; giá trị lọc theo danh mục | Danh sách; không có kết quả | `SYS-03` thư viện câu hỏi theo vị trí; `SYS-04` bộ câu hỏi theo nhóm; `SYS-05` bộ câu hỏi theo vị trí và ngân hàng câu hỏi |
 | Phòng luyện tập (ứng viên) | UC4; ghi âm 10 giây đến 3 phút | Giới hạn thời lượng, mốc nhắc, nghe lại và ghi lại trước khi nộp | Chưa có quyền micro, sẵn sàng, đang ghi, còn 30 giây, nghe lại | Bài học "cho nghe lại và ghi lại trước khi nộp"; luồng chọn, ghi, xem lại, nộp |
-| Kết quả (ứng viên) | UC5; điểm tổng, điểm từng tiêu chí, tốc độ nói, từ đệm, gợi ý | Mỗi tiêu chí kèm lý do và trích dẫn; công thức tính; tuyên bố hỗ trợ luyện tập | Đang chấm; lỗi chấm; sửa transcript | `SYS-03` báo cáo STAR; `SYS-02` chỉ số trình bày; `SYS-01` transcript |
+| Kết quả (ứng viên) | UC5; điểm tổng, điểm từng tiêu chí, tốc độ nói, từ đệm, gợi ý | Mỗi tiêu chí kèm lý do và trích dẫn; công thức tính; tuyên bố hỗ trợ luyện tập | Đang chấm; lỗi chấm; sửa transcript | `SYS-03` báo cáo STAR; `SYS-02` chỉ số trình bày; `SYS-01` transcript; `SYS-05` thanh điểm từng tiêu chí kèm điểm mạnh và điểm cần cải thiện |
 | Lịch sử (ứng viên) | UC7; xem phiên của chính mình | Không xem được phiên của người khác | Có dữ liệu; rỗng | `SYS-02`, `SYS-03`, `SYS-04` theo dõi tiến bộ |
 | Quản lý câu hỏi (admin) | UC8; thêm, sửa, ẩn, xoá | Câu đã có lượt luyện chỉ được ẩn; mọi thao tác ghi nhật ký | Thêm; sửa; trùng; xác nhận ẩn, xoá; rỗng | Bộ tham chiếu quản trị (mục 3.2.8) |
 | Tổng quan hoạt động (admin) | UC9; số liệu sử dụng và chi phí AI | Không lộ dữ liệu nhạy cảm | Tải; không có dữ liệu; lỗi tải | Bộ tham chiếu quản trị (mục 3.2.8) |

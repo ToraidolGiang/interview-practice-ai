@@ -1,0 +1,49 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 24px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.banner svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.info {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.warning {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  flex-shrink: 0;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .banner {
+    padding: 10px 16px;
+  }
+}

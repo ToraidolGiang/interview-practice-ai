@@ -1736,6 +1736,283 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /announcements/active:
+    get:
+      tags: [Announcements]
+      summary: Thông báo của quản trị viên đang hiện cho người dùng (mọi role)
+      description: Chỉ thông báo đang bật và trong khoảng thời gian; tối đa 3, cảnh báo trước rồi mới nhất trước.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách (có thể rỗng)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    message:
+                      type: string
+                    level:
+                      type: string
+                      enum: [INFO, WARNING]
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /admin/announcements:
+    get:
+      tags: [Admin - Operations]
+      summary: Danh sách thông báo (kể cả đang tắt) — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Tối đa 100 thông báo mới nhất trước, kèm showingNow
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Announcement'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      tags: [Admin - Operations]
+      summary: Thêm thông báo — permission operations.manage
+      description: Ghi nhật ký CREATE (entityType ANNOUNCEMENT). endsAt phải sau startsAt.
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/announcements/{id}:
+    put:
+      tags: [Admin - Operations]
+      summary: Sửa thông báo — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '200':
+          description: Đã sửa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Announcement'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy thông báo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      tags: [Admin - Operations]
+      summary: Xoá thông báo — permission operations.manage
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Đã xoá
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Không tìm thấy thông báo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/limits:
+    get:
+      tags: [Admin - Operations]
+      summary: Giới hạn chấm điểm đang áp dụng — permission operations.manage
+      description: Giá trị lưu ở app_settings nếu đã sửa, ngược lại lấy app.scoring.* trong cấu hình; kèm giá trị mặc định.
+      security:
+        - bearerAuth: [ADMIN]
+      responses:
+        '200':
+          description: Giới hạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      tags: [Admin - Operations]
+      summary: Đổi giới hạn chấm điểm, có hiệu lực ngay — permission operations.manage
+      description: >
+        Trường bỏ trống (null) giữ nguyên. maxEvaluationsPerDay 1-500, maxProcessingPerUser 1-20, sai thì 400 trên đúng
+        trường. Mỗi giá trị đổi thật ghi nhật ký UPDATE (entityType SETTING, detail "trước → sau").
+      security:
+        - bearerAuth: [ADMIN]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                maxEvaluationsPerDay:
+                  type: integer
+                  nullable: true
+                maxProcessingPerUser:
+                  type: integer
+                  nullable: true
+      responses:
+        '200':
+          description: Giới hạn sau khi đổi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Limits'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/login-events:
+    get:
+      tags: [Admin - Operations]
+      summary: Lịch sử đăng nhập của tài khoản quản trị — permission operations.manage
+      description: Thành công và thất bại (SUCCESS, BAD_PASSWORD, TEMP_LOCKED, DISABLED), kèm IP và trình duyệt; chỉ ghi cho tài khoản ADMIN, giữ 90 ngày.
+      security:
+        - bearerAuth: [ADMIN]
+      parameters:
+        - name: userId
+          in: query
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Trang lịch sử, mới nhất trước
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        at:
+                          type: string
+                          format: date-time
+                        userId:
+                          type: string
+                          format: uuid
+                        fullName:
+                          type: string
+                        email:
+                          type: string
+                        outcome:
+                          type: string
+                          enum: [SUCCESS, BAD_PASSWORD, TEMP_LOCKED, DISABLED]
+                        ip:
+                          type: string
+                          nullable: true
+                        userAgent:
+                          type: string
+                          nullable: true
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+                    format: int64
+                  totalPages:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Không có quyền
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /account:
     get:
       tags: [Account]
@@ -2922,3 +3199,74 @@ components:
               type: integer
             retryable:
               type: integer
+    Announcement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        message:
+          type: string
+        level:
+          type: string
+          enum: [INFO, WARNING]
+        active:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        showingNow:
+          type: boolean
+          description: Đang bật và trong khoảng thời gian, tức ứng viên đang thấy
+    AnnouncementRequest:
+      type: object
+      required: [message, level, active]
+      properties:
+        message:
+          type: string
+          maxLength: 500
+        level:
+          type: string
+          enum: [INFO, WARNING]
+        active:
+          type: boolean
+        startsAt:
+          type: string
+          format: date-time
+          nullable: true
+        endsAt:
+          type: string
+          format: date-time
+          nullable: true
+    Limits:
+      type: object
+      properties:
+        maxEvaluationsPerDay:
+          type: integer
+        maxProcessingPerUser:
+          type: integer
+        defaultMaxEvaluationsPerDay:
+          type: integer
+        defaultMaxProcessingPerUser:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        updatedByName:
+          type: string
+          nullable: true

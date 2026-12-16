@@ -5,6 +5,7 @@ import AdminLayout from './layouts/AdminLayout'
 import AdminAccountPage from './pages/AdminAccountPage'
 import AdminAuditLogPage from './pages/AdminAuditLogPage'
 import AdminMonitoringPage from './pages/AdminMonitoringPage'
+import AdminOperationsPage from './pages/AdminOperationsPage'
 import AdminOverviewPage from './pages/AdminOverviewPage'
 import AdminQuestionsPage from './pages/AdminQuestionsPage'
 import AdminScoringConfigPage from './pages/AdminScoringConfigPage'
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/admin/scoring-config" element={<AdminScoringConfigPage />} />
             <Route path="/admin/account" element={<AdminAccountPage />} />
             <Route path="/admin/monitoring" element={<AdminMonitoringPage />} />
+            <Route path="/admin/operations" element={<AdminOperationsPage />} />
             <Route path="/admin/users" element={<AdminUsersPage />} />
             {/* Đường dẫn cũ: thống kê nay nằm trong Tổng quan */}
             <Route path="/admin/analytics" element={<Navigate to="/admin" replace />} />

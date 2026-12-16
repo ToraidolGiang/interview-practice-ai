@@ -63,6 +63,9 @@ public class SecurityConfig {
                         .hasAuthority(Permissions.SCORING_RETRY)
                         .requestMatchers(HttpMethod.GET, "/admin/users", "/admin/users/export")
                         .hasAuthority(Permissions.USERS_READ)
+                        .requestMatchers("/admin/announcements", "/admin/announcements/**", "/admin/limits",
+                                "/admin/login-events")
+                        .hasAuthority(Permissions.OPERATIONS_MANAGE)
                         .requestMatchers(HttpMethod.POST, "/admin/users/bulk-status").hasAuthority(Permissions.USERS_LOCK)
                         .requestMatchers(HttpMethod.POST, "/admin/users/*/password-reset")
                         .hasAuthority(Permissions.USERS_RESET)
